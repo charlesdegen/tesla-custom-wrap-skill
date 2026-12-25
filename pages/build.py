@@ -1,0 +1,106 @@
+"""Build the static GitHub Pages viewer from pinned templates and verified Three.js modules."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from PIL import Image
+from tesla_wrap import data, preview3d
+from tesla_wrap.common import MODELS
+from tesla_wrap.utils import WrapTemplate
+
+PAGES = Path(__file__).resolve().parent
+ROOT = PAGES.parent
+PALETTES = {
+    "cybertruck": ("#232832", "#ffd258"),
+    "model3": ("#1e3249", "#afd9ff"),
+    "model3-2024-base": ("#2d5074", "#b5f2fd"),
+    "model3-2024-performance": ("#7c1d0d", "#ffaf52"),
+    "modely": ("#142632", "#79dac8"),
+    "modely-2025-base": ("#1b4139", "#c3f7a5"),
+    "modely-2025-premium": ("#082654", "#36e4ff"),
+    "modely-2025-performance": ("#620f2d", "#ff8a97"),
+    "modely-l": ("#493120", "#ffd694"),
+    "models-2021": ("#272846", "#cbc9ff"),
+    "models-2025-plaid": ("#282163", "#b1acff"),
+    "modelx-2021": ("#254157", "#d2eeff"),
+}
+
+
+def sample(slug: str, stage: Path) -> dict:
+    template = WrapTemplate(ROOT / "templates" / slug / "template.png")
+    meta = preview3d.preview_meta(template, template.size, slug)
+    if meta["model"] != slug:
+        raise SystemExit(f"Unrecognized template for {slug}. Check the pinned Tesla revision.")
+
+    relative = f"./samples/{slug}.png"
+    target = stage / relative
+    base, accent = PALETTES[slug]
+    data.main(
+        [
+            "topo",
+            "--template",
+            str(template.path),
+            "--output",
+            str(target),
+            "--seed",
+            "7",
+            "--base-color",
+            base,
+            "--accent-color",
+            accent,
+        ]
+    )
+    # The browser uses this exact alpha channel to validate user-selected artwork.
+    with Image.open(target, formats=["PNG"]) as image:
+        alpha = image.convert("RGBA").getchannel("A")
+        if alpha.size != template.size or alpha.tobytes() != template.alpha.tobytes():
+            raise SystemExit(f"Sample mask mismatch for {slug}")
+    return {**meta, "sample": relative}
+
+
+def vendor(directory: Path) -> None:
+    directory.mkdir()
+    (directory / "LICENSE").write_bytes(preview3d._download(f"{preview3d.THREE_CDN}/LICENSE"))
+    for specifier, url in preview3d.MODULE_URLS.items():
+        # Keep relative imports (GLTFLoader -> ../utils) intact.
+        name = "three.module.js" if specifier == "three" else specifier.removeprefix("three/addons/")
+        target = directory / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(preview3d._download(url))
+
+
+def build(output: Path) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent, prefix="pages-build-") as temp:
+        stage = Path(temp)
+        for name in ("index.html", "site.css", "site.js"):
+            shutil.copyfile(PAGES / name, stage / name)
+        shutil.copyfile(ROOT / "tesla_wrap/assets/viewer.js", stage / "viewer.js")
+        vendor(stage / "vendor")
+        catalog = {slug: sample(slug, stage) for slug in MODELS}
+        (stage / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+
+        # Avoid publishing stray files or replacing unrelated data on a repeat build.
+        if output.is_symlink() or (output.exists() and not output.is_dir()):
+            raise SystemExit(f"Choose a dedicated output directory instead of {output}")
+        for existing in output.rglob("*"):
+            expected = stage / existing.relative_to(output)
+            if existing.is_symlink() or not expected.exists() or existing.is_dir() != expected.is_dir():
+                raise SystemExit(f"Unexpected file in publish directory: {existing}")
+        for item in stage.rglob("*"):
+            if item.is_file():
+                target = output / item.relative_to(stage)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                item.replace(target)
+    print(f"Built {len(catalog)} vehicle previews in {output}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / "dist/pages")
+    build(parser.parse_args().output)

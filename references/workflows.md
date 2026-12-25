@@ -1,6 +1,6 @@
 # Design and verification workflows
 
-Start with the [installation steps](../README.md#install). Commands below use a POSIX shell and the same `$template` variable throughout. Keep designs and review files in a separate output directory. Existing outputs at the same path can be replaced.
+To inspect an existing wrap, [open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/). For command-line work, start with the [installation steps](../README.md#install). Commands below use a POSIX shell and the same `$template` variable throughout. Keep designs and review files in a separate output directory. Existing outputs at the same path can be replaced.
 
 ## Manage templates
 
@@ -111,14 +111,27 @@ tesla-wrap validate output/holiday/Holiday_Plate.png --asset-type plate
 
 ## Inspect the 3D preview
 
+### Check a PNG in Wrap Studio
+
+1. Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose **Model** and **Year & trim**. **Get template** links to Tesla’s layout. Changing the selection reloads that vehicle’s sample.
+2. Drop a transparent wrap PNG (512–1024 pixels per side) onto the page or choose **Open wrap PNG**. Review mask coverage and any spill. Partial designs can pass this check. Validate the original PNG against the selected template before transfer.
+3. Turn on **Numbered grid**, zoom in and point or tap on the paint on both sides of a seam. Use the highlighted pixels on the flat map to adjust your source art. Choose **Replace wrap PNG** to inspect the revision or **Use sample** to reset.
+4. Use **Save view** for a screenshot. Only the original flat wrap PNG goes to the car. Confirm seams and orientation in Paint Shop.
+
+The browser downloads a sample and a verified third-party mesh for the selected vehicle. WebGL and a connection are required for the live 3D view. Your PNG and its filename stay in the tab. A link such as [Model 3 Performance](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=model3-2024-performance) shares only the [vehicle slug](tesla-wrap-specs.md#vehicle-templates).
+
+### Generate a standalone preview
+
+The CLI identifies the vehicle from the template’s alpha channel. Renaming the template preserves its identity. For an offline preview, run this command while connected.
+
 ```bash
 tesla-wrap preview3d --wrap output/Contour.png --template "$template" \
   --model modely-2025-premium --title "Contour · Model Y" --vendor-three -o output/Studio.html
 ```
 
-The default page embeds your artwork. It loads Three.js r160 from jsDelivr and one [pinned Wrap Factory GLB](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models) from GitHub or jsDelivr when opened. The mesh download ranges from 3.3 to 24.2 MB. The viewer checks its SHA-256 before loading it. The PNG stays local.
+With `--vendor-three`, the generator verifies and embeds the modules, license and selected mesh. Open the resulting HTML file in a WebGL browser. To reuse a downloaded mesh, add `--mesh /path/to/modely-2025-premium.glb`. The file must match the digest for the selected trim. The HTML contains artwork and third-party mesh data. Keep it private unless you have permission to share the contents.
 
-**For offline review**, use `--vendor-three` while connected. The generator verifies and embeds the modules, license and selected mesh. Open the single HTML file in a WebGL browser. To reuse a downloaded mesh, add `--mesh /path/to/modely-2025-premium.glb`. The file must match the digest for the selected trim. The HTML contains artwork and, in offline mode, third-party mesh data. Keep it private unless you have permission to share the contents.
+Omit `--vendor-three` for a smaller HTML file. It embeds your artwork and loads Three.js r160 from jsDelivr and one [pinned Wrap Factory GLB](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models) from GitHub or jsDelivr when opened. The mesh download ranges from 3.3 to 24.2 MB. The viewer checks its SHA-256 before loading it. The PNG stays local.
 
 | Symptom | Resolution |
 | --- | --- |
@@ -129,6 +142,19 @@ The default page embeds your artwork. It loads Three.js r160 from jsDelivr and o
 | Artwork jumps at a seam | Turn on **Alignment grid**, zoom and point at both edges. Note the coordinates and edit the corresponding islands in the original art. Rebuild and validate the PNG. |
 
 The map uses zero-based pixels from the PNG’s top left. Grid cells are 64 pixels wide and high. Column A starts at x = 0, row 1 at y = 0. The viewer follows the [vehicle’s UV coordinates](vehicle-profiles.md#alignment-checks), including the Model Y L hatch rotation. Open or drop another PNG for the same template to compare. Controls, grid and snapshots never rewrite the wrap.
+
+## Run Wrap Studio locally
+
+From the repository root with your [virtual environment](../README.md#install) active, build and serve only the static output directory.
+
+```bash
+python -m pip install -e ".[dev]"
+tesla-wrap fetch
+python pages/build.py --output dist/pages
+python -m http.server 8000 --bind 127.0.0.1 --directory dist/pages
+```
+
+Open [localhost](http://127.0.0.1:8000/) and rerun the build after edits. The build downloads verified Three.js modules, generates the catalog and checks each sample’s alpha against its Tesla template. The browser fetches meshes on demand. Stop the server with Ctrl+C.
 
 ## Run from source
 
@@ -181,3 +207,5 @@ export NODE_PATH="$PWD/build/viewer/node_modules"
 export CHROME_BIN="$(command -v google-chrome)"
 bash tests/preview_browser.sh
 ```
+
+With [Wrap Studio running locally](#run-wrap-studio-locally), run `node tests/pages_browser.cjs http://127.0.0.1:8000/ --all` in a second terminal with the same Node and Chrome settings. Omit `--all` for a shorter smoke test. Set `TESLA_MESH_DIR` to use local GLBs instead of fetching them in the browser.

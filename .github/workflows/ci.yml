@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -77,7 +78,7 @@ jobs:
           sparse-checkout: '/docs/models/*.glb'
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - name: Test UV registration, offline WebGL and flat fallback in Chrome
+      - name: Test UV registration, offline previews and Pages in Chrome
         if: matrix.python-version == '3.12'
         run: |
           export TESLA_MESH_DIR="$PWD/build/mesh-fixtures/docs/models"
@@ -87,6 +88,14 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome)"
           test -x "$CHROME_BIN"
           bash tests/preview_browser.sh
+          python pages/build.py --output dist/pages
+          # Serve the site under a project path to catch root-relative URLs.
+          python -m http.server 8765 --bind 127.0.0.1 --directory dist &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+          url=http://127.0.0.1:8765/pages/
+          curl --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 1 -o /dev/null "$url"
+          node tests/pages_browser.cjs "$url"
       - name: Build agent skill from tracked sources
         if: matrix.python-version == '3.12'
         run: |
@@ -102,3 +111,30 @@ jobs:
           name: tesla-custom-wraps
           path: dist/skill/
           if-no-files-found: error
+      - name: Upload tested Pages site
+        if: >-
+          matrix.python-version == '3.12' && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/pages
+
+  deploy:
+    needs: test
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy the tested site to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -2,19 +2,21 @@
 
 Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. Start from a photo, texture, logo or generated pattern. Check it against the exact vehicle template, then inspect the result before copying it to your phone or USB drive.
 
+**[Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/)** to preview all 12 vehicle templates in your browser. Choose your model and trim, then drop in a transparent wrap PNG. Your image and filename stay in the tab. No installation required.
+
 [![CI](https://github.com/charlesdegen/tesla-custom-wrap-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/charlesdegen/tesla-custom-wrap-skill/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![MIT license](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
 [Quickstart](#make-your-first-wrap) · [Agent setup](#install-as-an-agent-skill) · [12 vehicle templates](references/tesla-wrap-specs.md#vehicle-templates) · [Design recipes](references/workflows.md) · [Transfer to Tesla](references/tesla-wrap-specs.md#transfer-a-wrap)
 
-![Studio preview of a teal contour design on the 2025+ Model Y Premium preview mesh, beside its flat panel layout](docs/images/studio.png)
+[![Open Wrap Studio with a blue contour design on the 2025+ Model Y Premium and its flat panel layout](docs/images/studio.png)](https://charlesdegen.github.io/tesla-custom-wrap-skill/)
 
 *Contour on the Model Y Premium. Each of the [12 templates](references/vehicle-profiles.md) selects its own [Wrap Factory mesh](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models). Check final seams in Tesla Paint Shop.*
 
 ## Install
 
-Use Python 3.10+ and a recent Git with sparse checkout support. These commands use a macOS or Linux shell.
+To create and validate wraps from the command line, use Python 3.10+ and a recent Git with sparse checkout support. These commands use a macOS or Linux shell.
 
 ```bash
 git clone https://github.com/charlesdegen/tesla-custom-wrap-skill.git
@@ -65,7 +67,7 @@ Save the original wrap PNG to your phone or computer. In Tesla app 4.59.0+, choo
 
 For a smaller package, use the **`tesla-custom-wraps/`** folder from a successful [CI run](https://github.com/charlesdegen/tesla-custom-wrap-skill/actions/workflows/ci.yml) under **Artifacts → tesla-custom-wraps**, or [build a clean folder from Git](references/workflows.md#package-the-skill). Extract the archive first.
 
-- **Grok Bot** — In the target bot’s skill manager, use [SKILL.md](SKILL.md) and its companion files. Preserve relative paths, including `tesla_wrap/assets/preview3d.html`. A copy saved in a bot stays separate from this repository.
+- **Grok Bot** — In the target bot’s skill manager, use [SKILL.md](SKILL.md) and its companion files. Preserve relative paths, including `tesla_wrap/assets/preview3d.html` and `tesla_wrap/assets/viewer.js`. A copy saved in a bot stays separate from this repository.
 - **Cursor / Grok Build** — Place the folder under `.cursor/skills/` for one project or `~/.cursor/skills/` for your user. The [agent skills guide](https://docs.grok.com/build/agents-window/skills#where-each-surface-looks-for-skills) also lists `.agents/skills/`.
 - **Other compatible agents** — Keep `SKILL.md` directly inside `tesla-custom-wraps/`. Install the package in the environment that executes the skill. The [script wrappers](references/workflows.md#run-from-source) also work with only the runtime dependencies.
 
@@ -73,12 +75,14 @@ Try asking the agent to “Make a deep teal contour wrap for my 2025 Model Y Pre
 
 ## Inspect a wrap in 3D
 
-The viewer identifies the trim from the template’s transparency, even if you rename the file. It applies the original artwork to the mesh’s paint surfaces and leaves glass, lamps and wheels alone. A mismatched full mask is rejected before it replaces your preview.
+Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) in a WebGL browser. The page downloads the selected vehicle’s sample and verified third-party mesh. Copy the URL to share your vehicle selection, for example [Model 3 Performance (2024+)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=model3-2024-performance).
 
-1. Select **Left side** and **Right side** to check lettering. Point or tap on a body panel to find the source pixel on the wrap map.
-2. Turn on **Alignment grid** to follow numbered 64-pixel cells across the hood, doors and bumpers. Switch to **True colors** to remove lighting from the paint.
-3. Choose **Rear** to check the hatch. On **Model Y L**, the central hatch artwork must be upside down on the flat template to appear upright on the vehicle.
-4. Use **Open PNG** to compare another design for the same trim. **Export 2× PNG** saves the current view, including the grid if enabled. Transfer the validated wrap file to the car.
+1. Choose **Model** and **Year & trim**. **Get template** opens Tesla’s matching layout. Changing vehicles restores the sample.
+2. Choose **Open wrap PNG** or drop a transparent wrap onto the page. Check coverage and any pixels outside the mask. A mismatched full mask leaves the previous preview in place.
+3. Check lettering from **Left** and **Right**. Turn on **Numbered grid** to follow 64-pixel cells across seams. Point or tap on paint to locate the source pixel on the flat map. **True colors** removes lighting from the paint.
+4. Choose **Rear** to check the hatch. On **Model Y L**, the central hatch artwork must be upside down on the flat template to appear upright on the vehicle.
+
+**Save view** exports a screenshot. [Transfer the validated flat wrap PNG](#load-it-in-paint-shop) and confirm final placement in Paint Shop.
 
 [How alignment is tested](references/vehicle-profiles.md#alignment-checks) · [Offline setup and troubleshooting](references/workflows.md#inspect-the-3d-preview)
 
@@ -97,6 +101,6 @@ The viewer identifies the trim from the template’s transparency, even if you r
 
 ## Development
 
-Use `python -m pip install -e ".[dev]"` for an editable checkout. [Run the tests](references/workflows.md#test-the-package) before contributing. CI exercises installed builds, source wrappers, all 12 masks and meshes, and actual rendered pixels in headless Chrome. The vehicle remains the final check for placement and compatibility.
+Use `python -m pip install -e ".[dev]"` for an editable checkout. [Run Wrap Studio locally](references/workflows.md#run-wrap-studio-locally) and [run the tests](references/workflows.md#test-the-package) before contributing. CI exercises installed builds, source wrappers, all 12 masks and meshes, and actual rendered pixels in headless Chrome. The vehicle remains the final check for placement and compatibility.
 
 This independent project is [MIT licensed](LICENSE) and has no affiliation with Tesla, Inc. Tesla supplies the [official templates](https://github.com/teslamotors/custom-wraps) separately. External preview meshes stay outside the Git repository and skill package. Their owners retain their rights. The [Three.js license](https://github.com/mrdoob/three.js/blob/r160/LICENSE) accompanies the embedded offline viewer.

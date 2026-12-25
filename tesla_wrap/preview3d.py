@@ -129,7 +129,10 @@ def main(argv: list[str] | None = None) -> int:
     require_file(args.wrap, "wrap")
     require_file(args.template, "template")
     asset = Path(__file__).parent / "assets" / "preview3d.html"
-    protect_inputs(args.output, args.wrap, args.template, asset)
+    viewer = asset.with_name("viewer.js")
+    protect_inputs(args.output, args.wrap, args.template, asset, viewer)
+    if not viewer.is_file():
+        raise SystemExit(f"viewer module missing: {viewer}")
     if not asset.is_file():
         raise SystemExit(f"viewer template missing: {asset}")
 
@@ -156,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.vendor_three and slug:
         mesh = download_mesh(slug)
     title = html.escape(args.title or f"Wrap preview: {args.wrap.stem}", quote=True)
-    page = asset.read_text(encoding="utf-8")
+    page = asset.read_text(encoding="utf-8").replace("__VIEWER_JS__", viewer.read_text(encoding="utf-8"))
     page = page.replace("__WRAP_DATA__", png_data_url(wrap))
     page = page.replace("__MASK_DATA__", png_data_url(tpl.image.getchannel("A")))
     page = page.replace("__MESH_DATA__", base64.b64encode(mesh).decode("ascii"))

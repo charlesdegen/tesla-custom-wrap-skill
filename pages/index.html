@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Preview a Tesla Paint Shop PNG on your model and trim. Orbit the car, inspect panel alignment and trace a point back to the wrap map. Images stay in your browser."
+    />
+    <title>Wrap Studio for Tesla</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232654da'/%3E%3Cpath d='m5 12 11-6 11 6-11 6zM5 17l11 6 11-6M5 22l11 6 11-6' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./site.css" />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/" } }
+    </script>
+    <script type="module" src="./site.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+          <path fill="#2153dc" d="M1 10 18 1l17 9-17 9z" />
+          <path fill="#417afa" d="m1 14 17 9 17-9v5l-17 9-17-9z" />
+          <path fill="#8bb2ff" d="m1 23 17 9 17-9v4l-17 9-17-9z" />
+        </svg>
+        <h1>Wrap Studio <span>for Tesla</span></h1>
+      </div>
+      <nav>
+        <button id="help" aria-label="How to check a wrap">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5m0 3v.1" />
+          </svg>
+          <span>Guide</span>
+        </button>
+        <a
+          id="github"
+          href="https://github.com/charlesdegen/tesla-custom-wrap-skill"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="View on GitHub"
+        >
+          <svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" /></svg>
+          <span>GitHub</span>
+        </a>
+        <button id="snapshot" disabled aria-label="Save the current 3D view as a PNG">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 8h4l2-3h6l2 3h4v12H3z" />
+            <circle cx="12" cy="14" r="3.5" />
+          </svg>
+          <span>Save view</span>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section id="view" aria-label="3D preview">
+        <canvas id="gl" aria-label="Vehicle preview. Drag to rotate and scroll or pinch to zoom."></canvas>
+        <canvas id="fallback" aria-label="Flat preview"></canvas>
+        <div class="identity">
+          <h2 id="vehicle">Model Y</h2>
+          <p id="variant">Premium · 2025+</p>
+        </div>
+        <div class="stage-actions">
+          <label class="tool" title="Auto-rotate"
+            ><input id="spin" type="checkbox" aria-label="Auto-rotate" disabled />
+            <svg viewBox="0 0 24 24"><path d="M20 12c0-2-4-4-9-4S2 10 2 13s4 5 10 5 10-2 10-5M16 12h4V8" /></svg>
+          </label>
+          <button class="tool" id="resetCamera" aria-label="Reset camera" title="Reset camera" disabled>
+            <svg viewBox="0 0 24 24"><path d="M3 5v5h5M4 9a8 8 0 1 1 0 6" /></svg>
+          </button>
+          <button
+            class="tool"
+            id="appearance"
+            aria-label="Adjust light and finish"
+            title="Light and finish"
+            aria-expanded="false"
+            aria-controls="lighting"
+            disabled
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M3 7h5m4 0h9M3 17h9m4 0h5" />
+              <circle cx="10" cy="7" r="2.3" />
+              <circle cx="14" cy="17" r="2.3" />
+            </svg>
+          </button>
+        </div>
+        <div id="lighting" class="settings" hidden>
+          <label
+            >Finish
+            <select id="finish">
+              <option value="glossy">Glossy</option>
+              <option value="metallic">Metallic</option>
+              <option value="satin">Satin</option>
+              <option value="matte">Matte</option>
+            </select>
+          </label>
+          <label>Light <input id="light" type="range" min=".25" max="2.25" value="1" step=".05" /></label>
+        </div>
+        <div class="feedback" role="status">
+          <span id="status">Loading 3D preview…</span>
+          <button id="retry" hidden>Retry</button>
+        </div>
+        <div id="viewtools">
+          <select id="viewpreset" aria-label="Camera view" hidden>
+            <option value="iso">3/4</option>
+            <option value="front">Front</option>
+            <option value="side">Left</option>
+            <option value="right">Right</option>
+            <option value="rear">Rear</option>
+            <option value="top">Top</option>
+          </select>
+          <div id="angles" role="group" aria-label="Camera angles"></div>
+          <p id="gestures">Drag to rotate <span>·</span> Pinch or scroll to zoom</p>
+        </div>
+      </section>
+      <aside>
+        <section class="vehicle-form">
+          <h2>Vehicle</h2>
+          <div class="fields">
+            <label
+              >Model<select id="model" disabled>
+                <option value="model3">Model 3</option>
+                <option value="modely" selected>Model Y</option>
+                <option value="models">Model S</option>
+                <option value="modelx">Model X</option>
+                <option value="cybertruck">Cybertruck</option>
+              </select></label
+            >
+            <label>Year &amp; trim<select id="trim" disabled></select></label>
+          </div>
+        </section>
+        <section class="artwork">
+          <div class="row">
+            <h2>Wrap map</h2>
+            <a id="template" target="_blank" rel="noopener noreferrer"
+              >Get template
+              <svg viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11" /></svg>
+            </a>
+          </div>
+          <div class="sheet">
+            <div id="map"><img id="uv" alt="Flat wrap for the selected vehicle" /><i id="pin" hidden></i></div>
+            <div class="row details"><span id="filename">Sample wrap</span><output id="coords"></output></div>
+          </div>
+          <div class="row" id="result" hidden><span id="fit"></span><button id="clear">Use sample</button></div>
+          <input id="upload" type="file" accept="image/png,.png" hidden />
+          <button id="swap" disabled>
+            <svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M4 15v5h16v-5" /></svg>
+            <span>Open wrap PNG</span>
+          </button>
+          <p class="local">
+            <svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zm3 0V7a4 4 0 1 1 8 0v3m-4 4v3" /></svg> Drop a PNG
+            anywhere. It stays in your browser.
+          </p>
+        </section>
+        <section class="settings checks">
+          <h2>Alignment</h2>
+          <label><span>Numbered grid</span><input type="checkbox" id="grid" disabled /></label>
+          <label><span>True colors</span><input type="checkbox" id="truecolor" disabled /></label>
+          <p>Point or tap on the paint to find that pixel on the map. Check the final fit in Paint Shop.</p>
+          <p id="trimNote" hidden></p>
+        </section>
+        <footer>
+          Independent viewer · Meshes by
+          <a
+            href="https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Wrap Factory</a
+          >
+        </footer>
+      </aside>
+    </main>
+    <dialog id="guide" aria-labelledby="guideTitle">
+      <div class="row">
+        <h2 id="guideTitle">Check a wrap</h2>
+        <button id="close" aria-label="Close guide">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <ol>
+        <li>
+          <b>Select your model and trim.</b> Use <b>Get template</b> for Tesla’s original layout. Changing vehicles
+          restores that trim’s sample.
+        </li>
+        <li>
+          <b>Open a transparent wrap PNG.</b> Use 512–1024 pixels per side. Keep the original shape and transparent
+          background. Uploading a photo or a mismatched mask won’t replace the preview.
+        </li>
+        <li>
+          <b>Inspect the body.</b> Check lettering from both sides. Follow the numbered 64-pixel grid across seams.
+          Point or tap on the car to locate the corresponding pixel on the flat map.
+        </li>
+        <li>
+          <b>Check the original file in Paint Shop.</b> These are third-party preview models. Save view exports a
+          screenshot. Only the flat wrap PNG goes to your car.
+        </li>
+      </ol>
+      <p>
+        Share the URL to share your vehicle selection. Your PNG and its name stay in this tab. There is no upload
+        service.
+      </p>
+      <a
+        href="https://github.com/charlesdegen/tesla-custom-wrap-skill#make-your-first-wrap"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Create a wrap with the free toolkit ↗</a
+      >
+    </dialog>
+    <noscript>This 3D preview needs JavaScript and WebGL.</noscript>
+  </body>
+</html>
