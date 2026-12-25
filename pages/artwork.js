@@ -1,3 +1,4 @@
+import { muralUV } from "./mural.js";
 import { tilePartners } from "./surface.js";
 // Read only raster formats. Check the frame size before asking the browser
 // to allocate decoded pixels, including images with a misleading extension.
@@ -5,7 +6,11 @@ function dimensions(bytes) {
   const view = new DataView(bytes);
   if (bytes.byteLength < 24) return;
   const u = (i) => view.getUint8(i);
-  if (view.getUint32(0) === 0x89504e47 && view.getUint32(4) === 0x0d0a1a0a && view.getUint32(12) === 0x49484452)
+  if (
+    view.getUint32(0) === 0x89504e47 &&
+    view.getUint32(4) === 0x0d0a1a0a &&
+    view.getUint32(12) === 0x49484452
+  )
     return [view.getUint32(16), view.getUint32(20), "image/png"];
   if (view.getUint16(0) === 0xffd8) {
     for (let i = 2; i + 9 < view.byteLength && u(i) === 255;) {
@@ -109,7 +114,8 @@ export function assetCanvas(asset, limit = 2048) {
   const image = new ImageData(data.slice(), width, height);
   for (let i = 0; i < data.length; i += 4) {
     const alpha = data[i + 3];
-    if (alpha > 0 && alpha !== 255) for (let c = 0; c < 3; c++) image.data[i + c] = (data[i + c] * 255) / alpha;
+    if (alpha > 0 && alpha !== 255)
+      for (let c = 0; c < 3; c++) image.data[i + c] = (data[i + c] * 255) / alpha;
   }
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -136,16 +142,28 @@ export function anchorFor(hit) {
   return { x, y, z, axis: 3, sign: Math.sign(z) || 1 };
 }
 
+// Reflect at image edges so zooming out or moving a mural never leaves
+// hard seams or unpainted strips at the image boundary.
+function reflect(value, size) {
+  const fold = Math.abs(value % (2 * size));
+  return Math.min(size - 0.00001, fold > size ? 2 * size - fold : fold);
+}
+
 // Project from a body-space plane into native UV texels, never from the
 // screenshot. Reject back faces to stop the image bleeding through the car.
-export function project(surface, frame, image, state, length) {
+export function project(surface, frame, image, state, length, mural = null) {
   const { positions: p, normals: n, indices } = surface;
   const { anchor: a, scale, rotate, layout } = state;
   const tile = layout === "tile",
     both = a.axis === 1 && (layout === "copy" || layout === "mirror");
   const { width: w, height: h, data: source } = image;
   const peers = tile ? tilePartners(surface, length) : null;
+  const center = state.muralCenter ?? { u: 0.5, v: 0.5 };
+  // Fit the subject into the narrow painted door band. Compress only the
+  // outer margins of square images to preserve more of their height.
   const width = (length * scale) / 100;
+  const extent = length * Math.min(1.52, (2 * h) / w);
+  const spread = extent > length ? 4 * ((extent / length) ** 2 - 1) : 0;
   const angle = (rotate * Math.PI) / 180,
     cos = (Math.cos(angle) * w) / width,
     sin = (Math.sin(angle) * w) / width;
@@ -175,18 +193,26 @@ export function project(surface, frame, image, state, length) {
       axis = ny > nx && ny > nz ? 2 : nx > nz ? 1 : 3;
       sign = axis === 1 ? Math.sign(x) : axis === 3 ? Math.sign(z) : 1;
     } else if (both) sign = x < 0 ? -1 : 1;
-    if (!tile && n[j + axis - 1] * sign < 0.1) continue;
+    if (!tile && !mural && n[j + axis - 1] * sign < 0.1) continue;
     // The projected graphic spans panel boundaries, but does not extend
     // to unrelated parallel surfaces facing the same direction.
-    if (!tile) {
+    if (!tile && !mural) {
       const depth = axis === 1 ? x - a.x * a.sign * sign : axis === 2 ? y - a.y : z - a.z;
       if (Math.abs(depth) > length * 0.16) continue;
     }
-    const dx = axis === 1 ? -(layout === "mirror" ? a.sign : sign) * (z - a.z) : sign * (x - a.x);
-    const dy = axis === 2 ? z - a.z : a.y - y;
+    const offset = mural ? mural[2 * index] - center.u : 0;
+    const dx = mural
+      ? (offset * extent) / Math.sqrt(1 + spread * offset * offset)
+      : axis === 1
+        ? -(layout === "mirror" ? a.sign : sign) * (z - a.z)
+        : sign * (x - a.x);
+    const dy = mural ? (mural[2 * index + 1] - center.v) * extent * 0.5 : axis === 2 ? z - a.z : a.y - y;
     let u = cos * dx + sin * dy + w / 2,
       v = -sin * dx + cos * dy + h / 2;
-    if (tile) {
+    if (mural) {
+      u = reflect(u, w);
+      v = reflect(v, h);
+    } else if (tile) {
       u -= Math.floor(u / w) * w;
       v -= Math.floor(v / h) * h;
     }
@@ -256,7 +282,14 @@ export function compositor(surface, size) {
       let stamp = cache.get(layer);
       if (!stamp) {
         const pixels = new ImageData(mask.width, mask.height);
-        const painted = project(surface, pixels, layer.pixels, { ...layer, anchor }, size.z);
+        const painted = project(
+          surface,
+          pixels,
+          layer.pixels,
+          { ...layer, anchor },
+          size.z,
+          layer.layout === "mural" ? muralUV(surface, size) : null,
+        );
         stamp = { pixels, painted };
       }
       stamps.set(layer, stamp);
