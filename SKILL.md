@@ -12,10 +12,10 @@ All paths below are relative to this skill's folder. Full specifications are in 
 ## Setup
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m pip install -e .
 ```
 
-Requires Python 3.10+, Pillow, NumPy and SciPy. `git` is needed only to download the templates.
+Requires Python 3.10+, Pillow, NumPy and SciPy. `git` is needed only to download the templates. After install, the unified `tesla-wrap` CLI is available. Every `scripts/*.py` file remains a runnable wrapper, so the commands below keep working.
 
 ## Supported models
 
@@ -41,7 +41,7 @@ Use the folder slug from [teslamotors/custom-wraps](https://github.com/teslamoto
 - PNG format.
 - 512x512 to 1024x1024 pixels. Use the template size for best results (1024x1024; Cybertruck's template is 1024x768, and Tesla's own Cybertruck examples include both 1024x768 and 1024x1024).
 - No larger than 1 MB.
-- File name: letters, digits, underscores, dashes and spaces only, max 30 characters.
+- File name: letters, digits, underscores, dashes and spaces only. The 30-character limit includes the `.png` extension, so keep the stem at most 26 characters. `--sanitize-filename` rewrites a bad name to fit.
 - Up to 10 wraps from the mobile app and up to 10 from a USB drive.
 - The template's alpha channel is the UV mask: transparent pixels are outside the car's panels. Keep those pixels transparent and paint the visible areas.
 
@@ -53,6 +53,7 @@ Use the folder slug from [teslamotors/custom-wraps](https://github.com/teslamoto
 ```bash
 python3 scripts/fetch_templates.py --list
 python3 scripts/fetch_templates.py --model modely-2025-premium
+# equivalent: tesla-wrap fetch --list
 ```
 
 The second command prints the path to that model's `template.png`. To reuse a clone that already exists elsewhere, add `--source /path/to/custom-wraps`. Use `--update` to pull the latest templates.
@@ -99,18 +100,16 @@ Use this when the user describes a theme, colors or mood instead of supplying an
 1. Turn the brief into a short design spec: base color, accent colors, motifs, symmetry, and how bold it should be. Dark designs read well on dark cars; keep fine detail large enough to see on the car.
 2. Choose one of two approaches:
    - **Generate artwork, then convert it.** Generate a square image of the design (a texture or pattern works best, since the template splits the car into separate panels), then run Step 2A on it.
-   - **Draw it procedurally** with `scripts/wrap_utils.py`. This gives precise control over lines, stripes, text and symmetry.
+   - **Draw it procedurally** with `tesla_wrap.utils`. This gives precise control over lines, stripes, text and symmetry.
 
-Procedural example (save as a script and run it from the skill folder):
+Procedural example (save as a script and run it from the skill folder after `pip install -e .`):
 
 ```python
-import sys
-sys.path.insert(0, "scripts")
 import numpy as np
-from wrap_utils import WrapTemplate, Layer, over, smooth01, noise, save_wrap
+from tesla_wrap.utils import WrapTemplate, Layer, over, smooth01, noise, save_wrap
 
 tpl = WrapTemplate("templates/modely-2025-premium/template.png")
-base = tpl.blank((16, 18, 22))                       # dark base coat
+base = tpl.blank((16, 18, 22))  # dark base coat
 
 # Soft organic shading
 n = noise(seed=7, sigma=40, shape=(tpl.height, tpl.width))
@@ -123,11 +122,11 @@ for y in range(80, 1000, 90):
 lines.circle((512, 300), 120, (80, 160, 255), w=3, a=200)
 base = over(base, lines.arr())
 
-base = tpl.mirror_left(base)                         # optional symmetry
+base = tpl.mirror_left(base)  # optional symmetry
 save_wrap(base, tpl, "output/Concept_Wrap.png")
 ```
 
-`wrap_utils.py` reference:
+`tesla_wrap.utils` reference (also re-exported from `scripts/wrap_utils.py`):
 
 - `WrapTemplate(path)`: `width`, `height`, `alpha` (template mask), `mask` (paintable pixels), `labels` and `island_count` (connected UV panels), `islands_by_area()`, `island_bbox(label)`, `blank(color)`, `mirror_left(base)`, `xx`/`yy` coordinate grids.
 - `Layer(template)`: `line`, `polygon`, `circle`, `arc`, `rect`, `text`, and `arr()` which returns a float RGBA array.
@@ -141,9 +140,11 @@ Coordinates are template pixels. Draw across the whole canvas; the mask removes 
 
 ```bash
 python3 scripts/validate_wrap.py output/My_Wrap.png --template templates/modely-2025-premium/template.png
+python3 scripts/validate_wrap.py output/Holiday_Decal.png --asset-type decal
+python3 scripts/validate_wrap.py output/Holiday_Plate.png --asset-type plate
 ```
 
-It checks PNG format, dimensions (each side 512 to 1024, square except Cybertruck's 1024x768), file size at most 1,048,576 bytes, the file name (allowed characters, at most 30 characters), and, with `--template`, that the alpha channel follows the template mask. It prints `PASS` or `FAIL` with reasons and exits non-zero if any file fails. Fix every failure before delivering. Warnings are advisory; read them and check the preview.
+`--asset-type` is `wrap` (default), `decal`, `plate`, or `auto`. Wrap mode checks PNG format, dimensions (each side 512 to 1024, square except Cybertruck's 1024x768), file size at most 1,048,576 bytes, the file name (allowed characters; the 30-character limit includes `.png`), and, with `--template`, that the alpha channel follows the template mask. Decal mode allows transparency and practical decal dimensions. Plate mode checks 420x200, 400x200, or 420x100 and the 500 KB limit. The validator prints `PASS` or `FAIL` with reasons and exits non-zero if any file fails. Fix every failure before delivering. Warnings are advisory; read them and check the preview.
 
 ## Step 4: Preview and inspect
 
@@ -188,11 +189,12 @@ python3 scripts/convert_image_to_wrap.py \
 `--finish` is one of `none`, `metallic`, `iridescent` (alias `chameleon`), `carbon`, `satin`. `--finish-strength` is 0.0 to 1.0 (default 0.6). The same finishes are available in Python:
 
 ```python
-from wrap_utils import apply_finish
+from tesla_wrap.utils import apply_finish
+
 base = apply_finish(base, "iridescent", strength=0.6)
 ```
 
-`scripts/effects.py` also exposes `metallic`, `iridescent`, `carbon` and `satin` directly. `generate_data_wrap.py` accepts the same `--finish` flags.
+`tesla_wrap.effects` also exposes `metallic`, `iridescent`, `carbon` and `satin` directly. `generate_data_wrap.py` and `tesla-wrap data` accept the same `--finish` flags. `--sanitize-filename` is available on the generators.
 
 ### Data-driven wraps
 
@@ -216,7 +218,7 @@ python3 scripts/generate_data_wrap.py waveform --template templates/modely-2025-
   --output output/Pulse.png --seed 3
 ```
 
-The star chart is a horizon view: zenith at the center, horizon at the rim, north up. Latitude is north-positive and longitude is east-positive. Use a location the user chooses; do not infer or store a private location. Waveforms are mirrored left to right by default (`--no-mirror` turns that off). WAV input must be uncompressed PCM.
+The star chart is a horizon view: zenith at the center, horizon at the rim, north up. Latitude is north-positive and longitude is east-positive. Use a location the user chooses; do not infer or store a private location. Waveforms are mirrored left to right by default. `--no-mirror` draws the waveform across the full canvas width. WAV input must be uncompressed PCM.
 
 Ask the user before using a personal route file or location, and do not put coordinates in file names.
 
@@ -252,7 +254,7 @@ Writes three coordinated PNGs:
 | `Holiday_Decal.png` | 512x512 PNG with a transparent background | Tesla app 4.63.5+: Creations > Decals. In the car, in Park: Toybox > Paint Shop > Decals. Needs car software 2026.44.25+ and is listed for Model 3, Model Y and Cybertruck with the AMD computer. |
 | `Holiday_Plate.png` | 420x200 license plate background, under 500 KB | USB folder `LicensePlate` (case-sensitive). In the car: Toybox > Paint Shop > Customize > License Plate > Background. |
 
-Tesla has not published file rules for decals. 512x512 transparent PNG is a practical default; if the app rejects it, follow the app. Plate backgrounds are commonly 420x200 or 400x200 PNG under 500 KB for North American plates, and 420x100 for longer European plates. Use `--base-color`, `--accent-color` and `--decal-text` to change the palette or decal text.
+Tesla has not published file rules for decals. 512x512 transparent PNG is a practical default; if the app rejects it, follow the app. Plate backgrounds are commonly 420x200 or 400x200 PNG under 500 KB for North American plates, and 420x100 for longer European plates. Use `--base-color`, `--accent-color` and `--decal-text` to change the palette or decal text. Validate the wrap with the default wrap rules, the decal with `--asset-type decal`, and the plate with `--asset-type plate`.
 
 ### Interactive 3D preview
 
@@ -262,7 +264,7 @@ python3 scripts/preview_3d.py --wrap output/My_Wrap.png \
   --output output/preview3d.html
 ```
 
-Open the HTML file in a browser. It shows a stylized, orbitable 3D car with the wrap on the hood, sides, front and rear, next to the 2D UV map, with auto-rotate, lighting and view presets. Three.js loads from a CDN; if the browser is offline, the page shows a flat fallback view instead. The 3D shell is approximate, so confirm the final look in the car's Paint Shop. The HTML embeds the wrap image, so share it only if the wrap itself is fine to share.
+Open the HTML file in a browser. It shows a stylized, orbitable 3D vehicle with the wrap on the hood, sides, front and rear, next to the 2D UV map. Optional flags: `--model` to pick the shell family, `--title` for the page title, and `--vendor-three` to bundle Three.js for offline viewing. The studio includes vehicle shells for Model 3, Model Y, Cybertruck, Model S and Model X, preview-only Glossy / Metallic / Satin / Matte finishes, a "Show true colors" toggle, drag-and-drop PNG wrap swap, and 2x PNG snapshot export. If Three.js or WebGL is unavailable, the page shows a flat fallback view. Glass roofs stay glass when the template center is unpainted. The 3D shell is approximate, so confirm the final look in the car's Paint Shop. The HTML embeds the wrap image, so share it only if the wrap itself is fine to share.
 
 ## Privacy
 
