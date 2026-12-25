@@ -24,13 +24,13 @@ from scipy import ndimage as ndi
 FINISHES = ("none", "metallic", "iridescent", "chameleon", "carbon", "satin")
 
 
-def _coords(shape: tuple[int, int]) -> tuple[np.ndarray, np.ndarray]:
+def _coords(shape: tuple[int, ...]) -> tuple[np.ndarray, np.ndarray]:
     h, w = shape
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     return xx / max(w - 1, 1), yy / max(h - 1, 1)
 
 
-def _direction(shape: tuple[int, int], angle_deg: float) -> np.ndarray:
+def _direction(shape: tuple[int, ...], angle_deg: float) -> np.ndarray:
     """0..1 coordinate along a direction, normalized over the image."""
     x, y = _coords(shape)
     a = np.deg2rad(angle_deg)

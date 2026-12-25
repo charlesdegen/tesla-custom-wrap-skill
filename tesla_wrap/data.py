@@ -112,8 +112,8 @@ def gpx_terrain(path: Path, h: int, w: int, seed: int) -> tuple[np.ndarray, list
 
     # Distance from every pixel to the nearest track segment, plus elevation of that point.
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    best = np.full((h, w), np.inf, np.float32)
-    elev = np.zeros((h, w), np.float32)
+    best: np.ndarray = np.full((h, w), np.inf, np.float32)
+    elev: np.ndarray = np.zeros((h, w), np.float32)
     step = max(1, len(track) // 600)
     idx = list(range(0, len(track), step))
     if idx[-1] != len(track) - 1:
@@ -126,8 +126,8 @@ def gpx_terrain(path: Path, h: int, w: int, seed: int) -> tuple[np.ndarray, list
         t = np.clip(((xx - x1) * dx + (yy - y1) * dy) / L2, 0, 1) if L2 > 0 else np.zeros_like(xx)
         dist = np.hypot(xx - (x1 + t * dx), yy - (y1 + t * dy))
         closer = dist < best
-        best = np.where(closer, dist, best)
-        elev = np.where(closer, prof[a] + t * (prof[b] - prof[a]), elev)
+        best = np.asarray(np.where(closer, dist, best), dtype=np.float32)
+        elev = np.asarray(np.where(closer, prof[a] + t * (prof[b] - prof[a]), elev), dtype=np.float32)
     scale = max(h, w) / 6
     ridge = elev * np.exp(-((best / scale) ** 2)) + 0.35 * np.exp(-((best / (scale * 2.2)) ** 2))
     terrain = fractal_terrain(h, w, seed) * 0.35
