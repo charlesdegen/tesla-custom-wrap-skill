@@ -1,3 +1,4 @@
+import { editor } from "./editor.js";
 import { mountViewer } from "./viewer.js";
 
 const $ = (id) => document.getElementById(id);
@@ -76,6 +77,7 @@ $("retry").onclick = () => (catalog ? selectVehicle(trim.value, currentFile) : l
 
 function showFile(file, fit) {
   currentFile = file;
+  editor.preview(file);
   $("result").hidden = !file;
   $("filename").textContent = file?.name || "Sample wrap";
   $("swap").querySelector("span").textContent = file ? "Replace wrap PNG" : "Open wrap PNG";
@@ -118,6 +120,7 @@ async function selectVehicle(slug, restoreFile) {
   if (new URL(location.href).searchParams.get("vehicle") !== slug) {
     history.replaceState(null, "", location.pathname + (slug === defaults.modely ? "" : "?vehicle=" + slug));
   }
+  editor.detach();
   viewer?.destroy();
   viewer = null;
   controls(false);
@@ -143,11 +146,14 @@ async function selectVehicle(slug, restoreFile) {
       useAlpha: true,
       transparentStage: true,
       onWrap: showFile,
-      onReady: () => {
+      onReady: (api) => {
         controls(true);
+        editor.attach(api, slug);
         $("view").dataset.state = "ready";
       },
       onFallback: () => {
+        editor.detach();
+        $("checkTab").click();
         controls(false);
         $("view").dataset.state = "flat";
         $("retry").hidden = false;

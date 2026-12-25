@@ -78,7 +78,15 @@ def build(output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent, prefix="pages-build-") as temp:
         stage = Path(temp)
-        for name in ("index.html", "site.css", "site.js"):
+        for name in (
+            "index.html",
+            "site.css",
+            "site.js",
+            "editor.js",
+            "artwork.js",
+            "surface.js",
+            "export.js",
+        ):
             shutil.copyfile(PAGES / name, stage / name)
         shutil.copyfile(ROOT / "tesla_wrap/assets/viewer.js", stage / "viewer.js")
         vendor(stage / "vendor")

@@ -1,6 +1,6 @@
 # Design and verification workflows
 
-To inspect an existing wrap, [open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/). For command-line work, start with the [installation steps](../README.md#install). Commands below use a POSIX shell and the same `$template` variable throughout. Keep designs and review files in a separate output directory. Existing outputs at the same path can be replaced.
+To create or inspect a wrap in your browser, [open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/). For command-line work, start with the [installation steps](../README.md#install). Commands below use a POSIX shell and the same `$template` variable throughout. Keep designs and review files in a separate output directory. Existing outputs at the same path can be replaced.
 
 ## Manage templates
 
@@ -111,10 +111,21 @@ tesla-wrap validate output/holiday/Holiday_Plate.png --asset-type plate
 
 ## Inspect the 3D preview
 
+### Create a wrap in Wrap Studio
+
+Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/), choose the exact template, then select **Create wrap → Add image** or drop a file onto the page. The browser accepts JPG, PNG and WebP up to 25 MiB, 50 megapixels and 16,384 pixels on either side. It works with one image at a time, sampling a still frame at up to 2,048 pixels on its longest side. Original image metadata stays out of the exported PNG.
+
+- Drag or tap painted bodywork in **Move image** mode. Pinch or scroll to resize. Scale is the width of the artwork as a percentage of the car’s length. Use **Orbit car** to rotate or zoom the camera, or pick an angle. Rotation of the artwork is independent of camera rotation.
+- For a door logo, choose **Both sides · readable** to keep text readable on both sides. **Both sides · mirrored** reverses the graphic on the opposite side. Place the image on a side panel first. **Repeat across car** projects a pattern on all painted surfaces. Check direction changes at corners. An image may be clipped by glass, trim, wheel openings or the edge of a panel.
+- Set the base color with the picker or choose a swatch from the image. Use **Undo** and **Redo** or Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z for recent edits. Changing trim recenters the image and resets history. Removing or replacing the image clears its history. Reloading the page discards the design.
+- **Download wrap PNG** saves only the masked artwork. Export retains the native 1024 × 1024 layout (1024 × 768 on Cybertruck) and every original alpha byte. When the PNG exceeds 980,000 bytes the editor tries reducing RGB precision, then averaging small groups of pixels. Inspect a detail-reduced file under **Check wrap** before transfer.
+
+The 3D body mesh supplies positions and normals for native template pixels. A placement is projected in vehicle coordinates so separate pieces of the flat map can receive parts of the same graphic. This is a Paint Shop preview. Confirm final placement in the car.
+
 ### Check a PNG in Wrap Studio
 
 1. Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose **Model** and **Year & trim**. **Get template** links to Tesla’s layout. Changing the selection reloads that vehicle’s sample.
-2. Drop a transparent wrap PNG (512–1024 pixels per side) onto the page or choose **Open wrap PNG**. Review mask coverage and any spill. Partial designs can pass this check. Validate the original PNG against the selected template before transfer.
+2. Select **Check wrap**. Drop a transparent wrap PNG (512–1024 pixels per side) onto the page or choose **Open wrap PNG**. Review mask coverage and any spill. Partial designs can pass this check. Validate the original PNG against the selected template before transfer.
 3. Turn on **Numbered grid**, zoom in and point or tap on the paint on both sides of a seam. Use the highlighted pixels on the flat map to adjust your source art. Choose **Replace wrap PNG** to inspect the revision or **Use sample** to reset.
 4. Use **Save view** for a screenshot. Only the original flat wrap PNG goes to the car. Confirm seams and orientation in Paint Shop.
 
@@ -209,3 +220,12 @@ bash tests/preview_browser.sh
 ```
 
 With [Wrap Studio running locally](#run-wrap-studio-locally), run `node tests/pages_browser.cjs http://127.0.0.1:8000/ --all` in a second terminal with the same Node and Chrome settings. Omit `--all` for a shorter smoke test. Set `TESLA_MESH_DIR` to use local GLBs instead of fetching them in the browser.
+
+
+To test the editor end to end, start the local site and run the following with the same browser settings. Each test generates its own image, moves it on a door, checks the rendered and exported pixels and records a real download. The Python check compares every alpha byte with Tesla’s original.
+
+```bash
+export EDITOR_OUTPUT_DIR="$PWD/output/browser-exports"
+node tests/editor_browser.cjs http://127.0.0.1:8000/ --all
+python tests/editor_exports.py "$EDITOR_OUTPUT_DIR" --all
+```
