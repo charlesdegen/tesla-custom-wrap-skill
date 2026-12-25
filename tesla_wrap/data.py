@@ -711,7 +711,12 @@ def gen_waveform(args, w, h) -> np.ndarray:
 def add_common(p):
     p.add_argument("--template", required=True, type=Path, help="official template.png")
     p.add_argument("--output", "-o", required=True, type=Path, help="output wrap PNG")
-    p.add_argument("--size", type=int, default=None, help="longer side, 512..1024 (default: template size)")
+    p.add_argument(
+        "--size",
+        type=int,
+        default=None,
+        help="longer side, 512..1024 (Cybertruck 682..1024), default: native template size",
+    )
     p.add_argument("--finish", choices=FINISHES, default="none", help="optional baked finish")
     p.add_argument("--finish-strength", type=float, default=0.6)
     p.add_argument(

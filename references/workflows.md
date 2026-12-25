@@ -159,3 +159,16 @@ pytest
 ```
 
 To test real templates, run `tesla-wrap fetch` and then `pytest tests/official_templates.py`. CI uses a [pinned upstream revision](tesla-wrap-specs.md) for these integration checks. They verify native output dimensions, size, exact alpha, shell selection and occupied preview regions. Confirm exact seams and orientation in the car.
+
+### Browser checks
+
+CI runs the viewer with the browser network disabled at desktop and phone widths. It checks the rendered canvas, controls, PNG replacement, 2× export dimensions, network isolation and the flat fallback. The generation step requires network access to retrieve the pinned Three.js files.
+
+To reproduce from a source checkout with Node.js, Chrome, the CLI and templates already available, set `CHROME_BIN` to your Chrome executable. The example uses the Ubuntu executable name.
+
+```bash
+npm install --prefix build/viewer --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+export NODE_PATH="$PWD/build/viewer/node_modules"
+export CHROME_BIN="$(command -v google-chrome)"
+bash tests/preview_browser.sh
+```

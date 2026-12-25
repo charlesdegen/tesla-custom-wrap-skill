@@ -61,7 +61,9 @@ Save the original wrap PNG to your phone or computer. In Tesla app 4.59.0+, choo
 
 ## Install as an agent skill
 
-Use the full **`tesla-custom-wraps/`** folder from a successful [CI run](https://github.com/charlesdegen/tesla-custom-wrap-skill/actions/workflows/ci.yml) under **Artifacts → tesla-custom-wraps**, or [build a clean folder from Git](references/workflows.md#package-the-skill). Extract the archive first.
+[Download the public source ZIP](https://github.com/charlesdegen/tesla-custom-wrap-skill/archive/refs/heads/main.zip), extract it and rename the top-level folder to `tesla-custom-wraps`.
+
+For a smaller package, use the **`tesla-custom-wraps/`** folder from a successful [CI run](https://github.com/charlesdegen/tesla-custom-wrap-skill/actions/workflows/ci.yml) under **Artifacts → tesla-custom-wraps**, or [build a clean folder from Git](references/workflows.md#package-the-skill). Extract the archive first.
 
 - **Grok Bot** — In the target bot’s skill manager, use [SKILL.md](SKILL.md) and its companion files. Preserve relative paths, including `tesla_wrap/assets/preview3d.html`. A copy saved in a bot stays separate from this repository.
 - **Cursor / Grok Build** — Place the folder under `.cursor/skills/` for one project or `~/.cursor/skills/` for your user. The [agent skills guide](https://docs.grok.com/build/agents-window/skills#where-each-surface-looks-for-skills) also lists `.agents/skills/`.
@@ -84,6 +86,6 @@ Try asking the agent to “Make a deep teal contour wrap for my 2025 Model Y Pre
 
 ## Development
 
-Use `python -m pip install -e ".[dev]"` for an editable checkout. [Run the tests](references/workflows.md#test-the-package) before contributing. CI exercises installed builds, source wrappers and the 12 official template masks. Browser rendering and in-car checks are separate.
+Use `python -m pip install -e ".[dev]"` for an editable checkout. [Run the tests](references/workflows.md#test-the-package) before contributing. CI exercises installed builds, source wrappers, 12 official masks and the 3D viewer in headless Chrome. The vehicle remains the final check for placement and compatibility.
 
 This independent project is [MIT licensed](LICENSE) and has no affiliation with Tesla, Inc. Tesla supplies the [official templates](https://github.com/teslamotors/custom-wraps) separately. The [Three.js license](https://github.com/mrdoob/three.js/blob/r160/LICENSE) accompanies the embedded offline viewer.
