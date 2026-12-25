@@ -13,6 +13,13 @@ from tesla_wrap import data, preview3d
 from tesla_wrap.common import MODELS
 from tesla_wrap.utils import WrapTemplate
 
+if __package__:
+    from .cutout_build import vendor_cutout
+    from .designer_build import vendor_designer
+else:
+    from cutout_build import vendor_cutout
+    from designer_build import vendor_designer
+
 PAGES = Path(__file__).resolve().parent
 ROOT = PAGES.parent
 PALETTES = {
@@ -81,6 +88,12 @@ def build(output: Path) -> None:
         for name in (
             "index.html",
             "site.css",
+            "studio.css",
+            "tools.js",
+            "projects.js",
+            "cutout.js",
+            "inspection.js",
+            "remap.js",
             "site.js",
             "editor.js",
             "artwork.js",
@@ -89,7 +102,10 @@ def build(output: Path) -> None:
         ):
             shutil.copyfile(PAGES / name, stage / name)
         shutil.copyfile(ROOT / "tesla_wrap/assets/viewer.js", stage / "viewer.js")
+        shutil.copyfile(ROOT / "community/gallery.json", stage / "gallery.json")
         vendor(stage / "vendor")
+        vendor_cutout(stage)
+        vendor_designer(stage)
         catalog = {slug: sample(slug, stage) for slug in MODELS}
         (stage / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
 

@@ -113,14 +113,20 @@ tesla-wrap validate output/holiday/Holiday_Plate.png --asset-type plate
 
 ### Create a wrap in Wrap Studio
 
-Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/), choose the exact template, then select **Create wrap → Add image** or drop a file onto the page. The browser accepts JPG, PNG and WebP up to 25 MiB, 50 megapixels and 16,384 pixels on either side. It works with one image at a time, sampling a still frame at up to 2,048 pixels on its longest side. Original image metadata stays out of the exported PNG.
+Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose the exact template. For a quick start, select **Gallery** and remix a design. Save an open project first if you want a separate copy.
 
-- Drag or tap painted bodywork in **Move image** mode. Pinch or scroll to resize. Scale is the width of the artwork as a percentage of the car’s length. Use **Orbit car** to rotate or zoom the camera, or pick an angle. Rotation of the artwork is independent of camera rotation.
-- For a door logo, choose **Both sides · readable** to keep text readable on both sides. **Both sides · mirrored** reverses the graphic on the opposite side. Place the image on a side panel first. **Repeat across car** projects a pattern on all painted surfaces. Check direction changes at corners. An image may be clipped by glass, trim, wheel openings or the edge of a panel.
-- Set the base color with the picker or choose a swatch from the image. Use **Undo** and **Redo** or Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z for recent edits. Changing trim recenters the image and resets history. Removing or replacing the image clears its history. Reloading the page discards the design.
-- **Download wrap PNG** saves only the masked artwork. Export retains the native 1024 × 1024 layout (1024 × 768 on Cybertruck) and every original alpha byte. When the PNG exceeds 980,000 bytes the editor tries reducing RGB precision, then averaging small groups of pixels. Inspect a detail-reduced file under **Check wrap** before transfer.
+1. **Create the background.** Choose **AI design**, enter a pattern and palette, and select a thumbnail. Compare the three alternatives on the car with the arrows. **Cancel** discards them. **Add design** inserts the chosen pattern above earlier patterns. **AI variations** can use a selected layer’s colors. The [AI guide](../docs/editor-roadmap.md) covers model downloads and limits.
+2. **Add artwork.** Choose **Image** or drop a JPG, PNG or WebP up to 25 MiB, 50 megapixels and 16,384 pixels per side. Each layer uses a still frame at up to 2,048 pixels on the longest side. **Remove background** isolates a subject. Brush in **Erase** or **Restore** mode and check against light and dark backgrounds. **Reset mask** returns to the model result. After applying, **Restore** brings back the original working image.
+3. **Add lettering.** Choose **Text**, type a name or number and select a typeface and color. Select the layer and choose **Edit text** to change it later. A project supports up to 12 layers within a shared 18 × 1,024² pixel budget including restored sources. Use the arrows to reorder, the eye to show or hide and the padlock to prevent edits. Undo and redo use Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z.
+4. **Position each layer.** In **Move layer**, drag on the paint and pinch or scroll to resize. Scale is a percentage of car length. Adjust rotation and opacity, then set the base color from a swatch or picker. Switch to **Orbit car** to rotate or zoom the camera. For side panels use **Both sides · readable** for lettering and **Both sides · mirrored** for directional graphics. **Repeat across car** tiles a texture.
+5. **Check the result.** Choose **Inspect**. Follow any view shortcuts, then review both doors, roof, wheel openings and corners by eye. The numbered grid and wrap map trace a point on the 3D surface to a pixel in the PNG. The preview mesh supplies positions and normals for each projected layer. Sharp corners can change projection direction. Review the actual result in Paint Shop.
+6. **Keep an editable copy.** Choose **Projects → Save project** before closing or refreshing. Open the downloaded `wrap-*.wrap.json` with **Projects → Open project**. Keep this file private. It includes hidden layers, image names and the working originals behind cutouts. For public sharing follow the [gallery guide](../community/README.md).
+7. **Export.** Choose **Download wrap PNG** for a 1024 × 1024 PNG, or 1024 × 768 on Cybertruck. The native alpha channel is retained. Above 980,000 bytes, the editor tries reducing RGB precision, then averaging small groups of pixels. Reopen a detail-reduced export under **Check wrap** before transfer. Camera lighting, guides and original photo metadata stay out of the PNG.
 
-The 3D body mesh supplies positions and normals for native template pixels. A placement is projected in vehicle coordinates so separate pieces of the flat map can receive parts of the same graphic. This is a Paint Shop preview. Confirm final placement in the car.
+#### Move a design to another model
+
+- **Editable project** — Choose **Convert design** or select another model and trim. Positions scale with the body dimensions. Reposition lettering and inspect the new seams. Save the result as a separate project. This gives you the most control.
+- **Flat PNG** — Open the file in **Check wrap** on its original model. Choose **Convert wrap to another Tesla**, select the target and review the direct match percentage. The editor estimates colors where no corresponding surface exists. A matching mask does not establish correct artwork alignment. Inspect all sides and choose **Download converted PNG**.
 
 ### Check a PNG in Wrap Studio
 
@@ -165,7 +171,7 @@ python pages/build.py --output dist/pages
 python -m http.server 8000 --bind 127.0.0.1 --directory dist/pages
 ```
 
-Open [localhost](http://127.0.0.1:8000/) and rerun the build after edits. The build downloads verified Three.js modules, generates the catalog and checks each sample’s alpha against its Tesla template. The browser fetches meshes on demand. Stop the server with Ctrl+C.
+Open [localhost](http://127.0.0.1:8000/) and rerun the build after edits. The build downloads verified Three.js modules, ONNX Runtime Web, both model files and licenses, copies the reviewed gallery, generates the catalog and checks each sample’s alpha against its Tesla template. The browser fetches meshes on demand. Stop the server with Ctrl+C.
 
 ## Run from source
 
@@ -187,7 +193,7 @@ From a Git checkout, export the committed skill without virtual environments, te
 
 ```bash
 git archive --format=zip --prefix=tesla-custom-wraps/ -o tesla-custom-wraps.zip HEAD \
-  SKILL.md README.md LICENSE pyproject.toml requirements.txt tesla_wrap scripts references docs
+  SKILL.md README.md LICENSE pyproject.toml requirements.txt tesla_wrap scripts references docs community
 ```
 
 Extract the archive and keep the `tesla-custom-wraps/` folder intact. A Python wheel installs the CLI and its viewer. Use the skill folder for agent discovery and its references.
@@ -228,4 +234,17 @@ To test the editor end to end, start the local site and run the following with t
 export EDITOR_OUTPUT_DIR="$PWD/output/browser-exports"
 node tests/editor_browser.cjs http://127.0.0.1:8000/ --all
 python tests/editor_exports.py "$EDITOR_OUTPUT_DIR" --all
+```
+
+
+For the full AI, project and model conversion tests, run the following from the checkout with Node 24 or newer. Each suite uses the real browser. The transfer cycle visits every template once as a source and once as a destination. The optional matrix test compares all 132 directed surface mappings in memory and writes a CSV. It holds all 12 meshes’ surface data in memory during the test.
+
+```bash
+node tests/inspection.mjs
+export EDITOR_OUTPUT_DIR="$PWD/output/studio-exports"
+node tests/studio_browser.cjs http://127.0.0.1:8000/ --all
+python tests/editor_exports.py "$EDITOR_OUTPUT_DIR" --all --studio
+node tests/transfer_matrix.cjs http://127.0.0.1:8000/ > output/matches.csv
+node tests/transfer_browser.cjs http://127.0.0.1:8000/ --all
+python tests/editor_exports.py "$EDITOR_OUTPUT_DIR/transfers" --all --studio
 ```

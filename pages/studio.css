@@ -1,0 +1,489 @@
+h3 {
+  font-size: 13px;
+  letter-spacing: -0.15px;
+  margin: 0;
+}
+.link {
+  color: var(--blue);
+  font-size: 13px;
+  min-height: 32px;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.insert,
+.buttons,
+.exportRow,
+.layerExtras,
+.suggestions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.insert button,
+.insert #addArt,
+.primary,
+.secondary,
+.editing .insert #addArt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  background: white;
+  color: #273751;
+  border: 1px solid #d2d9e3;
+  height: 42px;
+  margin: 0;
+  order: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  gap: 6px;
+  font-weight: 600;
+}
+.insert #designAI {
+  flex: 1.32;
+}
+.insert #designAI,
+.primary,
+#compare .primary {
+  background: var(--blue);
+  color: white;
+  border-color: transparent;
+}
+.insert #designAI:hover,
+.primary:enabled:hover,
+#compare .primary:hover {
+  background: #133fbf;
+  color: white;
+}
+.insert #addArt:hover,
+.secondary:hover,
+#addText:hover,
+.secondary[aria-pressed="true"] {
+  background: #eff4ff;
+  border-color: #afc3ff;
+  color: var(--blue);
+  text-decoration: none;
+}
+#inspiration {
+  margin-top: 15px;
+}
+.cards,
+#featured {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.cards button,
+#featured button {
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0;
+  overflow: hidden;
+  justify-content: flex-start;
+}
+.cards strong,
+#featured strong {
+  font-size: 13px;
+  margin-top: 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.cards small {
+  font-size: 11px;
+}
+.cards canvas,
+#featured canvas {
+  width: 100%;
+  display: block;
+  border-radius: 10px;
+}
+.cards button:hover canvas,
+#featured button:hover canvas {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+#featured {
+  gap: 7px;
+  margin-top: 5px;
+}
+#featured strong {
+  font-size: 12px;
+  margin-top: 5px;
+}
+#featured button {
+  align-items: center;
+}
+#artHint {
+  margin-top: 14px;
+}
+#layers {
+  display: grid;
+  gap: 3px;
+  max-height: 158px;
+  overflow: auto;
+}
+.layerRow {
+  display: flex;
+  align-items: center;
+  border: 1px solid transparent;
+  padding: 2px;
+  border-radius: 9px;
+  min-width: 0;
+}
+.layerRow[data-active="true"] {
+  background: #edf3ff;
+  border-color: #cddeff;
+}
+.layerRow button {
+  height: 33px;
+  flex: 0 0 30px;
+  border-radius: 7px;
+  color: #445470;
+}
+.layerRow button:hover:enabled,
+.filebar button:hover:enabled {
+  background: #e1ebff;
+  color: #143ebb;
+}
+.layerRow button[aria-pressed="true"] {
+  color: #164bcf;
+}
+.layerRow button[data-action="select"] {
+  flex: 1;
+  justify-content: flex-start;
+  padding: 0 4px;
+  min-width: 0;
+  color: inherit;
+  font-size: 13px;
+}
+.layerRow button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layerRow button canvas {
+  width: 29px;
+  height: 29px;
+  background: #cad3de;
+  border-radius: 6px;
+}
+.layerRow button svg {
+  width: 16px;
+  height: 16px;
+}
+.filebar strong {
+  min-width: 0;
+  font-size: 11px;
+  color: var(--text);
+  margin-left: 5px;
+  font-weight: 450;
+}
+.filebar {
+  margin: 9px 0 4px;
+}
+.filebar button {
+  border-radius: 7px;
+}
+.layerExtras {
+  margin: 4px 0 6px;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.layerExtras button {
+  font-size: 12px;
+  min-height: 32px;
+  color: var(--blue);
+}
+.layerExtras button:last-child {
+  margin-left: auto;
+}
+.exportRow #downloadWrap {
+  flex: 2.6;
+  font-size: 13px;
+  height: 43px;
+}
+#transfer,
+#downloadRemap {
+  width: 100%;
+  margin-top: 10px;
+}
+#remapInfo {
+  margin: 10px auto;
+  color: var(--text);
+  font-size: 13px;
+}
+dialog {
+  width: min(478px, 94vw);
+  max-width: 94vw;
+  max-height: 91dvh;
+  overscroll-behavior: contain;
+  box-shadow: 0 20px 80px #121e3d33;
+}
+dialog p,
+dialog small {
+  color: var(--text);
+}
+dialog small {
+  font-weight: 450;
+}
+dialog p[role="status"] {
+  margin: 10px 0;
+  color: #25418a;
+  font-size: 13px;
+}
+dialog p:empty {
+  display: none;
+}
+dialog .dialogHead {
+  margin-bottom: 12px;
+}
+.closeDialog {
+  height: 34px;
+  width: 34px;
+  background: #f1f4f9;
+  border-radius: 50%;
+}
+.divider {
+  border-top: 1px solid var(--edge);
+  margin: 18px 0;
+}
+dialog h3 {
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+dialog label {
+  font-weight: 600;
+  display: block;
+  margin-bottom: 15px;
+}
+dialog select,
+dialog input:not([type="checkbox"]),
+dialog textarea {
+  margin-top: 6px;
+}
+dialog select,
+dialog input,
+dialog textarea {
+  font-size: 16px;
+  font-weight: 450;
+}
+#words,
+textarea {
+  border: 1px solid #c5cfde;
+  border-radius: 10px;
+  font-family: inherit;
+  width: 100%;
+  padding: 11px;
+  color: inherit;
+  cursor: text;
+  display: block;
+  resize: vertical;
+}
+.textOptions {
+  gap: 16px;
+}
+.textOptions label:first-child {
+  flex: 1;
+}
+#ink {
+  display: block;
+  border: 1px solid #c5cfde;
+  border-radius: 8px;
+  height: 42px;
+  width: 70px;
+  padding: 2px;
+  background: white;
+}
+#typePreview {
+  background: linear-gradient(115deg, #dfe6f2, #93a4bc);
+  height: 116px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  margin-bottom: 18px;
+}
+#typePreview canvas {
+  max-width: 94%;
+  max-height: 96px;
+}
+form .primary,
+#applyConversion {
+  width: 100%;
+}
+#aiDialog,
+#cutDialog,
+#inspectDialog {
+  width: min(555px, 94vw);
+}
+#galleryDialog {
+  width: min(728px, 94vw);
+}
+#submitDesign {
+  margin-top: 14px;
+}
+.suggestions {
+  margin: 10px 0 16px;
+  flex-wrap: wrap;
+}
+.suggestions button {
+  font-size: 12px;
+  background: #edf3ff;
+  color: #2149b1;
+  border-radius: 20px;
+  padding: 7px 10px;
+}
+#usePaletteRow {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#choices {
+  margin-bottom: 13px;
+  gap: 10px;
+}
+#compare {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: var(--pad);
+  background: white;
+  box-shadow: var(--shadow);
+  max-width: calc(100% - 16px);
+  z-index: 3;
+}
+#compare button {
+  padding: 0 11px;
+}
+#compare #next,
+#compare #previous {
+  font-size: 21px;
+  color: var(--blue);
+}
+#choiceName {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.comparing .identity,
+.comparing .stage-actions,
+.comparing #lighting {
+  display: none;
+}
+#matte {
+  border-radius: 10px;
+  background: #e0e6ee;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+#matte.dark {
+  background: #253043;
+}
+#cutPreview {
+  max-width: 100%;
+  max-height: 36dvh;
+  touch-action: none;
+  cursor: crosshair;
+}
+.brush {
+  margin: 8px 0 12px;
+  font-size: 13px;
+}
+.brush input {
+  width: 70%;
+}
+.finding {
+  border-top: 1px solid var(--edge);
+  padding: 11px 0;
+}
+.finding.pass strong {
+  color: #0e6250;
+}
+.finding.warn strong {
+  color: #a7480b;
+}
+.finding p {
+  margin: 3px 0 0;
+  font-size: 13px;
+}
+@media (max-width: 740px) {
+  h1 span {
+    display: none;
+  }
+  nav {
+    gap: 12px;
+  }
+}
+@media (max-width: 650px) {
+  nav span {
+    display: none;
+  }
+  nav button {
+    width: 33px;
+  }
+  button#snapshot {
+    padding: 0;
+    width: 39px;
+  }
+}
+@media (max-width: 590px) {
+  dialog {
+    padding: 17px;
+  }
+  .buttons {
+    gap: 6px;
+  }
+  #galleryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cards strong {
+    font-size: 12px;
+  }
+  #choiceName {
+    font-size: 12px;
+    white-space: normal;
+    min-width: 66px;
+    text-align: center;
+  }
+  #compare button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  .insert {
+    gap: 6px;
+  }
+  .layerRow button {
+    height: 37px;
+    flex-basis: 34px;
+  }
+  .editing .layerExtras button {
+    min-height: 38px;
+  }
+  .suggestions {
+    gap: 5px;
+  }
+  .suggestions button {
+    font-size: 11px;
+    padding: 6px 7px;
+  }
+}
+@media (max-width: 370px) {
+  nav {
+    gap: 3px;
+  }
+  .insert button,
+  .insert #addArt {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .layerExtras {
+    gap: 0 6px;
+  }
+  #compare {
+    gap: 0;
+  }
+}

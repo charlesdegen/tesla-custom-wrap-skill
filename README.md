@@ -2,7 +2,7 @@
 
 Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. Start from a photo, texture, logo or generated pattern. Check it against the exact vehicle template, then inspect the result before copying it to your phone or USB drive.
 
-**[Create a wrap in your browser](https://charlesdegen.github.io/tesla-custom-wrap-skill/)** · Choose from 12 vehicle templates. Drag a photo or logo onto the 3D car and download the flat PNG for Paint Shop. Your image and filename stay in the tab. No account or installation required.
+**[Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/)** · Pick one of 12 Tesla templates. Describe a pattern, remix a gallery design or bring your own artwork. Edit it directly on the car and download the masked PNG. No account or API key required.
 
 [![CI](https://github.com/charlesdegen/tesla-custom-wrap-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/charlesdegen/tesla-custom-wrap-skill/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
@@ -10,18 +10,20 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 
 [3D editor](#design-on-the-car) · [CLI quickstart](#make-your-first-wrap) · [Agent setup](#install-as-an-agent-skill) · [12 vehicle templates](references/tesla-wrap-specs.md#vehicle-templates) · [Design recipes](references/workflows.md) · [Transfer to Tesla](references/tesla-wrap-specs.md#transfer-a-wrap)
 
-[![Edit a two-door graphic on Model 3 Performance in Wrap Studio](docs/images/studio.png)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=model3-2024-performance)
+[![Deep Current with editable number 27 on Model 3 Performance in Wrap Studio](docs/images/studio.png)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=model3-2024-performance)
 
-*An original two-sided design on Model 3 Performance. Each of the [12 templates](references/vehicle-profiles.md) selects its own [Wrap Factory mesh](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models). Check final seams in Tesla Paint Shop.*
+*Deep Current from the gallery with an editable number on both doors of a Model 3 Performance. Each of the [12 templates](references/vehicle-profiles.md) selects its own [Wrap Factory mesh](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models). Check final seams in Tesla Paint Shop.*
 
 ## Design on the car
 
-1. Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/), choose **Model** and **Year & trim**, then use **Create wrap → Add image**. JPG, PNG and WebP are supported. Use a transparent PNG for a freestanding logo.
-2. Drag on painted bodywork to move the image. Scroll or pinch to scale it, or use **Scale** and **Rotate**. Select **Orbit car** or a camera angle to reach another panel. Switch back to **Move image** and tap its new location.
-3. Choose a base color or sample one of the swatches extracted from the artwork. Use **Both sides · readable** for lettering, **Both sides · mirrored** for directional graphics, or **Repeat across car** for patterns. Verify seams and both sides before exporting.
-4. Select **Download wrap PNG**. The browser applies the exact native mask and targets ≤980,000 bytes. It may reduce color detail to fit. [Load that PNG in Paint Shop](#load-it-in-paint-shop). **Save view** captures a screenshot for sharing.
+1. Choose **Model** and **Year & trim**. Open **AI design** and try “teal ocean waves with gold accents.” Compare three options on the car. Choose **Add design**, or start from **Gallery**.
+2. Add a JPG, PNG or WebP with **Image**. Select **Remove background** for a cutout. Brush to erase or restore details. Add **Text** above it. Drag on a painted panel to place a layer, pinch or scroll to scale, and use **Orbit car** to change the view.
+3. Set lettering to **Both sides · readable**. Choose **Inspect** to flag reversed text, likely seam breaks and missing coverage. Check both doors and the rear. Use **Convert design** to try another trim.
+4. **Projects → Save project** keeps the editable layers and original backgrounds in a private file. Save before leaving the page. **Download wrap PNG** writes the native mask and targets ≤980,000 bytes, reducing color detail when needed. [Transfer the PNG to Paint Shop](#load-it-in-paint-shop). **Save view** captures a screenshot.
 
-The editor keeps one active image over a base color. Replacing it starts a new edit history. [Editing details](references/workflows.md#create-a-wrap-in-wrap-studio) · [Feature review and AI roadmap](docs/editor-roadmap.md)
+**How AI works** · On first use, the browser downloads a language model to match your prompt to 14 pattern families, or a segmentation model to isolate a subject. Each runs locally. Prompts and images stay on your device. A gallery submission is a separate public action.
+
+[Editing and conversion](references/workflows.md#create-a-wrap-in-wrap-studio) · [AI models, privacy and checks](docs/editor-roadmap.md) · [Submit a remix](community/README.md)
 
 ## Install
 
@@ -86,7 +88,7 @@ Try asking the agent to “Make a deep teal contour wrap for my 2025 Model Y Pre
 
 Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) in a WebGL browser. The page downloads the selected vehicle’s sample and verified third-party mesh. Copy the URL to share your vehicle selection, for example [Model 3 Performance (2024+)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=model3-2024-performance).
 
-1. Choose **Model** and **Year & trim**. **Get template** opens Tesla’s matching layout. Changing vehicles restores the sample.
+1. Choose **Model** and **Year & trim**. **Get template** opens Tesla’s matching layout. In Check wrap, changing vehicles restores the sample. Choose **Convert wrap to another Tesla** to transfer a loaded PNG.
 2. Select **Check wrap**, then choose **Open wrap PNG** or drop a transparent wrap onto the page. Check coverage and any pixels outside the mask. A mismatched full mask leaves the previous preview in place.
 3. Check lettering from **Left** and **Right**. Turn on **Numbered grid** to follow 64-pixel cells across seams. Point or tap on paint to locate the source pixel on the flat map. **True colors** removes lighting from the paint.
 4. Choose **Rear** to check the hatch. On **Model Y L**, the central hatch artwork must be upside down on the flat template to appear upright on the vehicle.
@@ -110,6 +112,6 @@ Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) in a
 
 ## Development
 
-Use `python -m pip install -e ".[dev]"` for an editable checkout. [Run Wrap Studio locally](references/workflows.md#run-wrap-studio-locally) and [run the tests](references/workflows.md#test-the-package) before contributing. CI exercises installed builds, source wrappers, all 12 masks and meshes, and actual rendered pixels in headless Chrome. The vehicle remains the final check for placement and compatibility.
+Use `python -m pip install -e ".[dev]"` for an editable checkout. [Run Wrap Studio locally](references/workflows.md#run-wrap-studio-locally) and [run the tests](references/workflows.md#test-the-package) before contributing. CI exercises installed builds, source wrappers, all 12 masks and meshes, both AI models, project recovery and real PNG downloads in headless Chrome. The vehicle remains the final check for placement and compatibility.
 
 This independent project is [MIT licensed](LICENSE) and has no affiliation with Tesla, Inc. Tesla supplies the [official templates](https://github.com/teslamotors/custom-wraps) separately. External preview meshes stay outside the Git repository and skill package. Their owners retain their rights. The [Three.js license](https://github.com/mrdoob/three.js/blob/r160/LICENSE) accompanies the embedded offline viewer.

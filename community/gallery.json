@@ -1,0 +1,362 @@
+[
+  {
+    "id": "alpine-glow",
+    "title": "Alpine Glow",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "modely-2025-premium",
+      "baseColor": "#131332",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "tile",
+          "rotate": 0,
+          "scale": 60,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "kind": "pattern",
+          "name": "Alpine Glow",
+          "recipe": {
+            "style": "mountains",
+            "colors": [
+              "#131332",
+              "#7859CF",
+              "#FF5F78",
+              "#FFE7A6"
+            ],
+            "seed": 54
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "chicane",
+    "title": "Chicane",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "model3-2024-performance",
+      "baseColor": "#101820",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "tile",
+          "rotate": -7,
+          "scale": 77,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "kind": "pattern",
+          "name": "Chicane",
+          "recipe": {
+            "style": "racing",
+            "colors": [
+              "#101820",
+              "#F44929",
+              "#FFF4D8",
+              "#FFBF29"
+            ],
+            "seed": 53
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "deep-current",
+    "title": "Deep Current",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "models-2025-plaid",
+      "baseColor": "#031C34",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "tile",
+          "rotate": -9,
+          "scale": 72,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "kind": "pattern",
+          "name": "Deep Current",
+          "recipe": {
+            "style": "waves",
+            "colors": [
+              "#031C34",
+              "#007BB1",
+              "#35ECD0",
+              "#E6F4CC"
+            ],
+            "seed": 43
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "night-market",
+    "title": "Night Market",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "modelx-2021",
+      "baseColor": "#10102F",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "tile",
+          "rotate": 0,
+          "scale": 61,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "kind": "pattern",
+          "name": "Night Market",
+          "recipe": {
+            "style": "city",
+            "colors": [
+              "#10102F",
+              "#5F40C2",
+              "#F8429F",
+              "#FFD892"
+            ],
+            "seed": 60
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "copper-basin",
+    "title": "Copper Basin",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "cybertruck",
+      "baseColor": "#10252E",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "tile",
+          "rotate": 14,
+          "scale": 80,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "kind": "pattern",
+          "name": "Copper Basin",
+          "recipe": {
+            "style": "topo",
+            "colors": [
+              "#10252E",
+              "#E1934E",
+              "#FFECBE",
+              "#59D3C1"
+            ],
+            "seed": 55
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "dahlia",
+    "title": "Dahlia",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "modely-l",
+      "baseColor": "#1C2B31",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "tile",
+          "rotate": 4,
+          "scale": 71,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "kind": "pattern",
+          "name": "Dahlia",
+          "recipe": {
+            "style": "floral",
+            "colors": [
+              "#1C2B31",
+              "#F75562",
+              "#FED979",
+              "#91D6AF"
+            ],
+            "seed": 56
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "polar-circuit",
+    "title": "Polar Circuit",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "model3-2024-base",
+      "baseColor": "#141E45",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "tile",
+          "rotate": -15,
+          "scale": 66,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "kind": "pattern",
+          "name": "Polar Circuit",
+          "recipe": {
+            "style": "circuits",
+            "colors": [
+              "#141E45",
+              "#51C4EA",
+              "#F4F9FF",
+              "#FF885C"
+            ],
+            "seed": 66
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "mojave",
+    "title": "Mojave",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "modely-2025-performance",
+      "baseColor": "#53362C",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "tile",
+          "rotate": 12,
+          "scale": 75,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "kind": "pattern",
+          "name": "Mojave",
+          "recipe": {
+            "style": "camo",
+            "colors": [
+              "#53362C",
+              "#A45437",
+              "#EFB875",
+              "#F8E2BA"
+            ],
+            "seed": 63
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "prism-shift",
+    "title": "Prism Shift",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "model3",
+      "baseColor": "#241B41",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "tile",
+          "rotate": 11,
+          "scale": 72,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "kind": "pattern",
+          "name": "Prism Shift",
+          "recipe": {
+            "style": "geometric",
+            "colors": [
+              "#241B41",
+              "#5638C2",
+              "#F35EB3",
+              "#1DCCE5"
+            ],
+            "seed": 64
+          }
+        }
+      ]
+    }
+  }
+]

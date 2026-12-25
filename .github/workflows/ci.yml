@@ -99,11 +99,16 @@ jobs:
           export EDITOR_OUTPUT_DIR="$RUNNER_TEMP/editor-exports"
           node tests/editor_browser.cjs "$url"
           python tests/editor_exports.py "$EDITOR_OUTPUT_DIR"
+          export EDITOR_OUTPUT_DIR="$RUNNER_TEMP/studio-exports"
+          node tests/inspection.mjs
+          node tests/studio_browser.cjs "$url"
+          python tests/editor_exports.py "$EDITOR_OUTPUT_DIR" --studio
+          node tests/transfer_browser.cjs "$url"
       - name: Build agent skill from tracked sources
         if: matrix.python-version == '3.12'
         run: |
           mkdir -p dist/skill
-          git archive --prefix=tesla-custom-wraps/ HEAD SKILL.md README.md LICENSE pyproject.toml requirements.txt tesla_wrap scripts references docs | tar -x -C dist/skill
+          git archive --prefix=tesla-custom-wraps/ HEAD SKILL.md README.md LICENSE pyproject.toml requirements.txt tesla_wrap scripts references docs community | tar -x -C dist/skill
           cd dist/skill/tesla-custom-wraps
           python -B scripts/preview_3d.py --help
           test -z "$(find . -name '*.pyc' -print -quit)"

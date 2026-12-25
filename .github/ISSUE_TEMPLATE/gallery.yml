@@ -1,0 +1,39 @@
+name: Submit a gallery remix
+description: Propose an editable text or pattern design for the Wrap Studio gallery.
+title: "[Gallery] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue becomes public when you submit it.** Maintainers review proposals before publication in the gallery.
+
+        In [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/), hide imported images and private layers, then choose **Projects → Export remix**. Review the [submission guide](https://github.com/charlesdegen/tesla-custom-wrap-skill/blob/main/community/README.md) before pasting your remix.
+  - type: input
+    id: design
+    attributes:
+      label: Design title
+      placeholder: A short name for your wrap
+    validations:
+      required: true
+  - type: input
+    id: inspiration
+    attributes:
+      label: Remix credit
+      description: If you started from a gallery design, give its title and author.
+  - type: textarea
+    id: project
+    attributes:
+      label: Public remix JSON
+      description: Paste the contents of your remix-*.wrap.json file here. Keep photos, private project files, prompts and personal information out of the issue.
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: sharing
+    attributes:
+      label: Public sharing
+      options:
+        - label: I checked that this submission contains only the visible text and pattern layers I want to publish.
+          required: true
+        - label: I have permission to share this design. Wrap Studio can credit my GitHub username and others can remix it.
+          required: true
