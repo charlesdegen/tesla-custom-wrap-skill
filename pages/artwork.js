@@ -1,3 +1,4 @@
+import { tilePartners } from "./surface.js";
 // Read only raster formats. Check the frame size before asking the browser
 // to allocate decoded pixels, including images with a misleading extension.
 function dimensions(bytes) {
@@ -80,21 +81,47 @@ export async function readArt(file) {
     const ctx = c.getContext("2d");
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(image, 0, 0, c.width, c.height);
-    const pixels = ctx.getImageData(0, 0, c.width, c.height);
-    const colors = palette(pixels);
-    // Premultiply in the source, so filtering across transparent edges
-    // doesn't mix invisible black RGB into the paint.
-    const data = pixels.data;
-    for (let i = 0; i < data.length; i += 4) {
-      const a = data[i + 3] / 255;
-      data[i] *= a;
-      data[i + 1] *= a;
-      data[i + 2] *= a;
-    }
-    return { name: file.name, colors, pixels };
+    return canvasAsset(c, file.name);
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+export function canvasAsset(c, name) {
+  const pixels = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+  const colors = palette(pixels);
+  // Premultiply in the source, so filtering across transparent edges
+  // doesn't mix invisible black RGB into the paint.
+  const data = pixels.data;
+  for (let i = 0; i < data.length; i += 4) {
+    const a = data[i + 3] / 255;
+    data[i] *= a;
+    data[i + 1] *= a;
+    data[i + 2] *= a;
+  }
+  return { name, colors, pixels };
+}
+
+// Restore straight RGB for a preview or the lossless project asset. Stored
+// working pixels are premultiplied to sample transparent logos cleanly.
+export function assetCanvas(asset, limit = 2048) {
+  const { width, height, data } = asset.pixels;
+  const image = new ImageData(data.slice(), width, height);
+  for (let i = 0; i < data.length; i += 4) {
+    const alpha = data[i + 3];
+    if (alpha > 0 && alpha !== 255) for (let c = 0; c < 3; c++) image.data[i + c] = (data[i + c] * 255) / alpha;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d").putImageData(image, 0, 0);
+  if (Math.max(width, height) <= limit) return canvas;
+  const scale = limit / Math.max(width, height);
+  const thumb = document.createElement("canvas");
+  thumb.width = Math.max(1, Math.round(width * scale));
+  thumb.height = Math.max(1, Math.round(height * scale));
+  thumb.getContext("2d").drawImage(canvas, 0, 0, thumb.width, thumb.height);
+  return thumb;
 }
 
 // Model axes are left (-X), up (+Y), front (-Z). Quantizing the frame
@@ -113,18 +140,15 @@ export function anchorFor(hit) {
 // screenshot. Reject back faces to stop the image bleeding through the car.
 export function project(surface, frame, image, state, length) {
   const { positions: p, normals: n, indices } = surface;
-  const { anchor: a, baseColor, scale, rotate, layout } = state;
+  const { anchor: a, scale, rotate, layout } = state;
   const tile = layout === "tile",
     both = a.axis === 1 && (layout === "copy" || layout === "mirror");
   const { width: w, height: h, data: source } = image;
+  const peers = tile ? tilePartners(surface, length) : null;
   const width = (length * scale) / 100;
   const angle = (rotate * Math.PI) / 180,
     cos = (Math.cos(angle) * w) / width,
     sin = (Math.sin(angle) * w) / width;
-  const color = parseInt(baseColor.slice(1), 16),
-    r = color >> 16,
-    g = (color >> 8) & 255,
-    b = color & 255;
   const data = frame.data;
   const packed = new Uint32Array(data.buffer);
   packed.fill(0);
@@ -133,15 +157,21 @@ export function project(surface, frame, image, state, length) {
     const index = indices[i],
       j = 3 * index,
       k = 4 * index;
-    const x = p[j],
+    let x = p[j],
       y = p[j + 1],
       z = p[j + 2];
     let axis = a.axis,
       sign = a.sign;
     if (tile) {
-      const nx = Math.abs(n[j]),
-        ny = Math.abs(n[j + 1]),
-        nz = Math.abs(n[j + 2]);
+      const other = peers[index] ? 3 * (peers[index] - 1) : j;
+      if (other !== j) {
+        x = (x + p[other]) / 2;
+        y = (y + p[other + 1]) / 2;
+        z = (z + p[other + 2]) / 2;
+      }
+      const nx = Math.abs(n[j] + n[other]),
+        ny = Math.abs(n[j + 1] + n[other + 1]),
+        nz = Math.abs(n[j + 2] + n[other + 2]);
       axis = ny > nx && ny > nz ? 2 : nx > nz ? 1 : 3;
       sign = axis === 1 ? Math.sign(x) : axis === 3 ? Math.sign(z) : 1;
     } else if (both) sign = x < 0 ? -1 : 1;
@@ -177,23 +207,73 @@ export function project(surface, frame, image, state, length) {
       s3 = fx * fy;
     const alpha = source[tl + 3] * s0 + source[tr + 3] * s1 + source[bl + 3] * s2 + source[br + 3] * s3;
     if (alpha < 1) continue;
-    const inv = 1 - alpha / 255;
-    data[k] = source[tl] * s0 + source[tr] * s1 + source[bl] * s2 + source[br] * s3 + r * inv;
-    data[k + 1] = source[tl + 1] * s0 + source[tr + 1] * s1 + source[bl + 1] * s2 + source[br + 1] * s3 + g * inv;
-    data[k + 2] = source[tl + 2] * s0 + source[tr + 2] * s1 + source[bl + 2] * s2 + source[br + 2] * s3 + b * inv;
-    data[k + 3] = 255;
+
+    data[k] = source[tl] * s0 + source[tr] * s1 + source[bl] * s2 + source[br] * s3;
+    data[k + 1] = source[tl + 1] * s0 + source[tr + 1] * s1 + source[bl + 1] * s2 + source[br + 1] * s3;
+    data[k + 2] = source[tl + 2] * s0 + source[tr + 2] * s1 + source[bl + 2] * s2 + source[br + 2] * s3;
+    data[k + 3] = alpha;
     painted++;
   }
-  // Supply the base color even in the extra bleed Tesla leaves around panels.
-  const alpha = surface.mask.data;
-  for (let k = 0; k < data.length; k += 4) {
-    if (!alpha[k + 3]) continue;
-    if (!data[k + 3]) {
-      data[k] = r;
-      data[k + 1] = g;
-      data[k + 2] = b;
-    }
-    data[k + 3] = alpha[k + 3];
-  }
   return painted;
+}
+
+// Model-relative anchors keep a door logo on the same side when moving
+// between meshes of different sizes. Always recompute from the same anchor.
+export function relative(anchor, size) {
+  return { ...anchor, x: anchor.x / size.x, y: anchor.y / size.y, z: anchor.z / size.z };
+}
+export function absolute(anchor, size) {
+  return { ...anchor, x: anchor.x * size.x, y: anchor.y * size.y, z: anchor.z * size.z };
+}
+
+// Reproject only changed layers. Drop unused stamps immediately so a long
+// undo history does not keep one full-size texture per pointer event.
+export function compositor(surface, size) {
+  const { mask } = surface;
+  const frame = new ImageData(mask.width, mask.height),
+    data = frame.data;
+  let cache = new Map();
+  return function compose(layers, baseColor) {
+    const color = parseInt(baseColor.slice(1), 16);
+    const r = color >> 16,
+      g = (color >> 8) & 255,
+      b = color & 255;
+    for (let i = 0; i < data.length; i += 4) {
+      const alpha = mask.data[i + 3];
+      if (alpha) {
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+      } else data[i] = data[i + 1] = data[i + 2] = 0;
+      data[i + 3] = alpha;
+    }
+    const stamps = new Map();
+    const visible = [];
+    let count = 0;
+    for (const layer of layers) {
+      if (!layer.visible || layer.opacity === 0) continue;
+      const anchor = absolute(layer.anchor, size);
+      let stamp = cache.get(layer);
+      if (!stamp) {
+        const pixels = new ImageData(mask.width, mask.height);
+        const painted = project(surface, pixels, layer.pixels, { ...layer, anchor }, size.z);
+        stamp = { pixels, painted };
+      }
+      stamps.set(layer, stamp);
+      visible.push({ ...layer, anchor, painted: stamp.painted });
+      count += stamp.painted;
+      const src = stamp.pixels.data,
+        factor = layer.opacity / 100;
+      for (const index of surface.indices) {
+        const k = index * 4;
+        if (!src[k + 3]) continue;
+        const remain = 1 - (factor * src[k + 3]) / 255;
+        data[k] = src[k] * factor + data[k] * remain;
+        data[k + 1] = src[k + 1] * factor + data[k + 1] * remain;
+        data[k + 2] = src[k + 2] * factor + data[k + 2] * remain;
+      }
+    }
+    cache = stamps;
+    return { frame, count, visible };
+  };
 }

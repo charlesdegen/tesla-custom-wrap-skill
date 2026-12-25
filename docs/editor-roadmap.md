@@ -1,26 +1,49 @@
-# Wrap Studio editor roadmap
+# Wrap Studio features and verification
 
-**Build editable layers and local project files first.** An owner should be able to mirror a graphic, keep a racing number readable on both doors, then reopen the design tomorrow and change just the number. That same workflow would let owners try AI suggestions without losing their original work.
+[Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) · [Step-by-step editing](../references/workflows.md#create-a-wrap-in-wrap-studio) · [Gallery submissions](../community/README.md)
 
-## Available today
+## Try a design
 
-[Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) supports all 12 vehicle templates. Add a JPG, PNG or WebP, then drag, scale and rotate the image on the car. Copy it to keep lettering readable, mirror it for directional graphics or repeat it as a texture. Pick an independent base color from the image’s extracted swatches or the color picker. Undo and redo edits, inspect the flat map and 3D preview, then export the PNG locally. The live editor uses no AI.
+Choose **AI design** and enter “midnight blue mountains with copper and teal accents.” Compare the three patterns on your Tesla. Add one, select **Text**, type a number and choose **Both sides · readable**. Try another trim with **Convert design**. Use **Inspect**, then check both doors and the rear view before downloading.
 
-## What the evidence supports
+| Tool | What you control | What to review |
+| --- | --- | --- |
+| Layers | Order, visibility, lock, duplicate, opacity, placement, rotation and scale for up to 12 image, text and pattern layers | Glass, wheel wells, hidden artwork and overlap |
+| Projects | Save and reopen a versioned local file with vehicle, editable type, recipes, images and original cutout sources | Save before refreshing. Undo history and camera settings are session-only. Fonts can differ across devices. |
+| Remove background | Local U²-Net cutout, erase and restore brushes, light and dark inspection, reset and original recovery | Fine hair, translucent edges and low contrast |
+| AI design | Prompt, palette, three generated options and a 3D preview before adding a layer | The model interprets a pattern brief. Use a photo or logo layer for a specific subject. |
+| AI variations | Reuse the selected layer’s colors, edit the prompt and compare options without changing the current design | Adding a pattern can cover earlier patterns. Adjust opacity or reorder them. |
+| Inspect | Mask coverage, projection, likely seam discontinuities, mirrored or inverted lettering and view shortcuts | Deliberate stripes can trigger warnings. Some meshes lack suitable paired seam edges. Readability inside photos requires visual review. |
+| Gallery | Remix reviewed public designs on the selected vehicle. Undo returns to the preceding design within the history budget. | Nine originals ship with the studio. New submissions require public GitHub issue review. |
+| Convert | Reproject editable layers or estimate a flattened PNG on a different vehicle | The match rate measures surface correspondence. Closely inspect any inferred areas, especially between body styles. |
 
-In a [Model Y community discussion](https://www.reddit.com/r/TeslaModelY/comments/1pyhn75/), one commenter requested mirroring across doors and reported paint spilling outside a panel. Another wanted separate paint, artwork and dirt or gloss layers. These are individual reports about another editor. They give us specific tasks to test but no measure of demand.
+## Local AI
 
-[TeslaWrap.art](https://teslawrap.art/about) describes local editing with layers, shapes and text. [Tesla Wrap Studio](https://teslawrap.studio/en-GB) advertises editable designs, cloud saves and AI generation from prompts or reference images. These products demonstrate possible workflows. Whether owners want AI in this editor remains an open question.
+The browser uses [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) to compare prompt meaning with design and color descriptions. The pattern renderer combines those matches with explicit colors, a palette and a seed. The 14 families cover racing stripes, mountains, contours, florals, waves, lightning, pixel art, skylines, animal markings, space, camouflage, geometry, flames and circuits. This approach supports reproducible pattern recipes. Free-form photographic generation is outside its scope.
 
-## Proposed priorities and acceptance tests
+[U²-Net](https://github.com/xuebinqin/U-2-Net) predicts a foreground mask on a 320 × 320 working copy. The studio scales this mask onto the artwork, preserving existing transparency. Restore the working original at any point after applying a cutout.
 
-1. **Editable image and text layers.** Reorder, hide and lock layers. Mirror a graphic independently of the number above it. Verify both doors in 3D and undo each change separately.
-2. **Local save and reopen.** Download a versioned project containing the trim, original assets, colors and layer settings. Reopen it in a fresh tab on the same browser and reproduce identical pixels on the flat wrap map. Reject invalid files without replacing the open project.
-3. **On-device subject cutout.** Remove the background from a photo, refine the edge over light and dark paint, then restore the original in one action. Verify that no image data leaves the browser. Keep manual editing available on unsupported devices.
-4. **Optional AI variations.** Start with a selected layer, palette and short prompt. Compare three proposals on the same trim. Accept one as a new layer or discard all three. Keep locked artwork, lettering and vehicle masks unchanged. If processing requires a remote service, show the destination, exact inputs and cost before asking permission for each request.
+Both models run in dedicated workers with ONNX Runtime Web, using a single WebAssembly thread. The first prompt needs about 38 MB and the first cutout about 20 MB including a shared runtime of roughly 15 MB. Actual transfers depend on browser caching. If a device lacks support or cannot fetch the weights, use the gallery, lettering and local image tools. Rendering gallery recipes and opening saved projects require no model inference.
 
-Before prioritizing AI generation, ask owners to make a two-door design with and without suggestions. Compare time to a usable export, reversed lettering and how often owners keep a suggestion. Collect feedback by consent without retaining artwork.
+The build checks asset sizes and SHA-256 digests before publishing the [prompt model](https://github.com/charlesdegen/tesla-custom-wrap-skill/blob/main/pages/designer_build.py), [cutout model and shared runtime](https://github.com/charlesdegen/tesla-custom-wrap-skill/blob/main/pages/cutout_build.py). Model files are served from the same GitHub Pages site. [MiniLM notices](https://charlesdegen.github.io/tesla-custom-wrap-skill/vendor/designer/NOTICE.txt) and [U²-Net and runtime notices](https://charlesdegen.github.io/tesla-custom-wrap-skill/vendor/CUTOUT-NOTICES.txt) accompany them.
+
+## What leaves the browser
+
+Opening the site requests static assets, samples and the selected vehicle mesh. An AI action requests the required runtime and weights. There are no accounts, analytics events or remote inference calls. A vehicle link contains the trim selection. Prompts, images and filenames stay local during editing.
+
+| File | Contents | Use |
+| --- | --- | --- |
+| `wrap-*.wrap.json` | Editable project, including hidden layers, filenames and working originals | Keep private. Save a copy before leaving. Limit 64 MiB. |
+| `remix-*.wrap.json` | Visible lettering and pattern recipes with colors and placement | Inspect before pasting into a **public** GitHub issue. Hide imported photos first. |
+| `*.png` from Download wrap PNG | Flat texture with the target vehicle’s exact alpha mask | Transfer to Paint Shop. |
+| `*-preview.png` | Snapshot of the rendered car | Share a view with another person. |
 
 ## Release checks
 
-Test every template with lettering, a stripe crossing a seam and a noisy photograph. Decode each exported PNG and compare its dimensions and every alpha byte against the selected template. Keep filenames within 30 characters including `.png` and downloads within 980,000 bytes, below [Tesla’s 1 MB limit](https://github.com/teslamotors/custom-wraps#image-requirements). Verify that grids and lighting stay out of the export. Record in-car Paint Shop results separately from browser checks.
+[Browser and CLI test commands](../references/workflows.md#test-the-package) exercise real model workers, cutout recovery, project replay, gallery undo, network destinations, camera controls, surface transfer and actual downloads. The full browser cycle visits each of the 12 vehicles as a source and a destination. The surface matrix checks all 132 ordered pairs of different templates. The independent validator compares native dimensions and every alpha byte to the pinned Tesla template. CI runs representative end-to-end browser cases alongside the 12-template mask and mesh checks.
+
+Keep exports within 980,000 bytes and filenames within 30 characters including the extension. See [Tesla’s official image requirements](https://github.com/teslamotors/custom-wraps#image-requirements). The vehicle remains the final test for Paint Shop acceptance, orientation and panel fit.
+
+## Next evidence to collect
+
+With owner consent, measure time to the first accepted export, reversed lettering caught before transfer and how often designers keep a generated option. Record trim, software version and any visible panel offset when reporting an in-car mismatch. Keep private artwork out of public reports.

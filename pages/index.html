@@ -6,7 +6,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       name="description"
-      content="Design a Tesla Paint Shop wrap from your own image and download a PNG for your model and trim. Orbit the car, inspect panel alignment and trace a point back to the wrap map. Images stay in your browser."
+      content="Create a layered Tesla Paint Shop wrap with local AI patterns, photos and lettering. Save projects and export native PNGs. Orbit the car, inspect panel alignment and trace a point back to the wrap map. Images stay in your browser."
     />
     <title>Wrap Studio for Tesla</title>
     <link
@@ -14,6 +14,7 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232654da'/%3E%3Cpath d='m5 12 11-6 11 6-11 6zM5 17l11 6 11-6M5 22l11 6 11-6' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="./site.css" />
+    <link rel="stylesheet" href="./studio.css" />
     <script type="importmap">
       { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/" } }
     </script>
@@ -30,6 +31,13 @@
         <h1>Wrap Studio <span>for Tesla</span></h1>
       </div>
       <nav>
+        <button id="projects" aria-label="Projects" title="Projects">
+          <svg viewBox="0 0 24 24"><path d="M3 6V4h7l2 3h9v13H3V6Zm0 4h18" /></svg><span>Projects</span>
+        </button>
+        <button id="gallery" aria-label="Community gallery" title="Community gallery">
+          <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z" /></svg
+          ><span>Gallery</span>
+        </button>
         <button id="help" aria-label="How to check a wrap">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9" />
@@ -37,16 +45,6 @@
           </svg>
           <span>Guide</span>
         </button>
-        <a
-          id="github"
-          href="https://github.com/charlesdegen/tesla-custom-wrap-skill"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="View on GitHub"
-        >
-          <svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" /></svg>
-          <span>GitHub</span>
-        </a>
         <button id="snapshot" disabled aria-label="Save the current 3D view as a PNG">
           <svg viewBox="0 0 24 24">
             <path d="M3 8h4l2-3h6l2 3h4v12H3z" />
@@ -104,12 +102,17 @@
           <button id="moveArt" aria-pressed="true">
             <svg viewBox="0 0 24 24">
               <path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4" /></svg
-            >Move image
+            >Move layer
           </button>
           <button id="orbit" aria-pressed="false">
             <svg viewBox="0 0 24 24"><path d="M20 12c0-2-4-4-9-4S2 10 2 13s4 5 10 5 10-2 10-5M16 12h4V8" /></svg
             >Orbit car
           </button>
+        </div>
+        <div id="compare" class="switcher" hidden>
+          <button id="previous" aria-label="Previous variation">‹</button><strong id="choiceName"></strong
+          ><button id="next" aria-label="Next variation">›</button><button id="discard">Cancel</button
+          ><button class="primary" id="applyDesign">Add design</button>
         </div>
         <div class="feedback" role="status">
           <span id="status">Loading 3D preview…</span>
@@ -130,7 +133,10 @@
       </section>
       <aside>
         <section class="vehicle-form">
-          <h2>Vehicle</h2>
+          <div class="row">
+            <h2>Vehicle</h2>
+            <button class="link" id="convert" hidden>Convert design ↗</button>
+          </div>
           <div class="fields">
             <label
               >Model<select id="model" disabled>
@@ -151,58 +157,99 @@
           </div>
           <div id="createPanel">
             <input id="artFile" type="file" accept="image/jpeg,image/png,image/webp" hidden />
-            <button id="addArt" disabled>
-              <svg viewBox="0 0 24 24">
-                <path d="M3 3h18v18H3zM3 17l6-6 4 4 3-3 5 5" />
-                <circle cx="15" cy="8" r="1.5" />
-              </svg>
-              <span>Add image</span>
-            </button>
+            <div class="insert">
+              <button id="designAI">
+                <svg viewBox="0 0 24 24">
+                  <path d="M10 3c0 5 3 9 9 9-6 0-9 3-9 9 0-6-3-9-9-9 6 0 9-4 9-9Zm9-2v6m-3-3h6" /></svg
+                >AI design
+              </button>
+              <button id="addArt" disabled>
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 3h18v18H3zM3 17l6-6 4 4 3-3 5 5" />
+                  <circle cx="15" cy="8" r="1.5" />
+                </svg>
+                <span>Image</span>
+              </button>
+              <button id="addText">
+                <svg viewBox="0 0 24 24"><path d="M4 8V4h16v4M12 4v16m-4 0h8" /></svg>Text
+              </button>
+            </div>
+            <div id="inspiration">
+              <div class="row">
+                <h3>Start with a design</h3>
+                <button class="link" id="allDesigns">View gallery ↗</button>
+              </div>
+              <div id="featured"></div>
+            </div>
+            <button id="recoverProject" class="link" hidden>Undo last edit</button>
             <p class="hint" id="artHint">Drop a JPG, PNG or WebP here. Images stay in this tab.</p>
             <div id="editTools" hidden>
               <div class="row filebar">
+                <h3 id="layerCount">Layers</h3>
                 <strong id="artName"></strong>
+                <button id="duplicate" title="Duplicate layer" aria-label="Duplicate layer">
+                  <svg viewBox="0 0 24 24"><path d="M8 8h13v13H8zm8-4V3H3v13h1" /></svg>
+                </button>
                 <button id="undo" title="Undo" aria-label="Undo">
                   <svg viewBox="0 0 24 24"><path d="M8 5l-5 5 5 5M3 10h12a5 5 0 0 1 0 10h-5" /></svg>
                 </button>
                 <button id="redo" title="Redo" aria-label="Redo">
                   <svg viewBox="0 0 24 24"><path d="M16 5l5 5-5 5M21 10H9a5 5 0 0 0 0 10h5" /></svg>
                 </button>
-                <button id="removeArt" title="Remove image" aria-label="Remove image">
+                <button id="removeArt" title="Remove layer" aria-label="Remove layer">
                   <svg viewBox="0 0 24 24"><path d="M4 7h16M6 7l1 14h10l1-14M9 7V3h6v4M10 11v5m4-5v5" /></svg>
                 </button>
               </div>
-              <label class="adjust"
-                >Scale<input id="scale" type="range" min="5" max="200" value="30" step="1" /><output
-                  id="scaleValue"
-                  for="scale"
-                  >30%</output
-                ></label
-              >
-              <label class="adjust"
-                >Rotate<input id="rotate" type="range" min="-180" max="180" value="0" step="1" /><output
-                  id="rotateValue"
-                  for="rotate"
-                  >0°</output
-                ></label
-              >
-              <label class="row"
-                >Layout<select id="layout">
-                  <option value="single">One placement</option>
-                  <option value="copy">Both sides · readable</option>
-                  <option value="mirror">Both sides · mirrored</option>
-                  <option value="tile">Repeat across car</option>
-                </select></label
-              >
+              <div id="layers" aria-label="Layers in front to back order"></div>
+              <div class="layerExtras">
+                <button id="editText" hidden>Edit text</button>
+                <button id="cutout" hidden>Remove background</button>
+                <button id="restoreArt" hidden>Restore</button>
+                <button id="variations">AI variations</button>
+              </div>
+              <div id="props">
+                <label class="adjust"
+                  >Scale<input id="scale" type="range" min="5" max="200" value="30" step="1" /><output
+                    id="scaleValue"
+                    for="scale"
+                    >30%</output
+                  ></label
+                >
+                <label class="adjust"
+                  >Rotate<input id="rotate" type="range" min="-180" max="180" value="0" step="1" /><output
+                    id="rotateValue"
+                    for="rotate"
+                    >0°</output
+                  ></label
+                >
+                <label class="adjust"
+                  >Opacity<input type="range" id="opacity" min="0" max="100" value="100" /><output
+                    id="opacityValue"
+                    for="opacity"
+                    >100%</output
+                  ></label
+                >
+                <label class="row"
+                  >Layout<select id="layout">
+                    <option value="single">One placement</option>
+                    <option value="copy">Both sides · readable</option>
+                    <option value="mirror">Both sides · mirrored</option>
+                    <option value="tile">Repeat across car</option>
+                  </select></label
+                >
+              </div>
               <div class="row colors">
                 <label for="baseColor">Base color</label>
                 <div id="swatches"></div>
                 <input id="baseColor" type="color" value="#f1f3f6" />
               </div>
-              <button id="downloadWrap" disabled>
-                <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
-                Download wrap PNG
-              </button>
+              <div class="exportRow">
+                <button id="inspect" class="secondary">Inspect</button>
+                <button id="downloadWrap" disabled>
+                  <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
+                  Download wrap PNG
+                </button>
+              </div>
             </div>
             <p class="hint" id="editStatus" role="status"></p>
           </div>
@@ -213,6 +260,11 @@
               <svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M4 15v5h16v-5" /></svg>
               <span>Open wrap PNG</span>
             </button>
+            <button class="secondary" id="transfer" hidden>Convert wrap to another Tesla</button>
+            <div id="remapped" hidden>
+              <p id="remapInfo" role="status"></p>
+              <button class="primary" id="downloadRemap">Download converted PNG</button>
+            </div>
             <p class="local">
               <svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zm3 0V7a4 4 0 1 1 8 0v3m-4 4v3" /></svg> Drop a PNG
               anywhere. It stays in your browser.
@@ -243,7 +295,11 @@
           <p id="trimNote" hidden></p>
         </section>
         <footer>
-          Independent editor · Meshes by
+          <a href="https://github.com/charlesdegen/tesla-custom-wrap-skill" target="_blank" rel="noreferrer"
+            >GitHub</a
+          >
+          · <a href="./vendor/designer/NOTICE.txt" target="_blank" rel="noreferrer">MiniLM</a> ·
+          <a href="./vendor/CUTOUT-NOTICES.txt" target="_blank" rel="noreferrer">U²-Net</a> · Meshes by
           <a
             href="https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models"
             target="_blank"
@@ -253,6 +309,171 @@
         </footer>
       </aside>
     </main>
+    <dialog id="projectDialog" aria-labelledby="projectDialogTitle">
+      <div class="row dialogHead">
+        <h2 id="projectDialogTitle">Projects</h2>
+        <button class="closeDialog" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <p>
+        Save an editable copy with this vehicle, text, images, hidden layers and original backgrounds. Save before
+        closing this tab.
+      </p>
+      <div class="buttons">
+        <button class="primary" id="saveProject">Save project</button
+        ><button class="secondary" id="openProject">Open project</button>
+      </div>
+      <input type="file" id="projectFile" accept=".json,application/json" hidden />
+      <p id="projectStatus" role="status"></p>
+      <div class="divider"></div>
+      <h3>Share with the community</h3>
+      <p>
+        Export a public copy containing visible patterns and text only. Review the file, then paste it into a
+        public GitHub issue. A maintainer reviews submissions before adding them to the gallery.
+      </p>
+      <div class="buttons">
+        <button id="shareProject" class="secondary">Export remix</button
+        ><a
+          class="secondary"
+          id="submit"
+          target="_blank"
+          rel="noreferrer"
+          href="https://github.com/charlesdegen/tesla-custom-wrap-skill/issues/new?template=gallery.yml"
+          >Submit on GitHub ↗</a
+        >
+      </div>
+      <div class="divider"></div>
+      <button class="link" id="newProject">Start a blank design</button>
+    </dialog>
+    <dialog id="textDialog" aria-labelledby="textDialogTitle">
+      <div class="row dialogHead">
+        <h2 id="textDialogTitle">Text layer</h2>
+        <button class="closeDialog" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <form id="textForm">
+        <label
+          >Lettering<input
+            id="words"
+            maxlength="60"
+            required
+            placeholder="Enter a name or number"
+            autocomplete="off"
+        /></label>
+        <div class="row textOptions">
+          <label
+            >Typeface<select id="font">
+              <option value="sport">Sport italic</option>
+              <option value="bold">Bold</option>
+              <option value="classic">Serif</option>
+              <option value="mono">Monospace</option>
+              <option value="clean">Regular</option>
+            </select></label
+          ><label>Color<input id="ink" type="color" value="#ffffff" /></label>
+        </div>
+        <div id="typePreview"></div>
+        <button id="applyText" type="submit" class="primary">Add lettering</button>
+      </form>
+    </dialog>
+    <dialog id="aiDialog" aria-labelledby="aiDialogTitle">
+      <div class="row dialogHead">
+        <h2 id="aiDialogTitle">AI design studio</h2>
+        <button class="closeDialog" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <p>
+        Describe a pattern and colors. A local language model interprets the prompt and guides a pattern generator.
+        Try lettering separately with Text.
+      </p>
+      <form id="promptForm">
+        <textarea
+          id="prompt"
+          aria-label="Design prompt"
+          rows="3"
+          maxlength="380"
+          placeholder="Midnight blue mountain ridges with copper and teal accents"
+          required
+        ></textarea>
+        <div class="suggestions">
+          <button type="button">Sunset racing stripes</button><button type="button">Teal ocean waves</button
+          ><button type="button">Neon circuits</button>
+        </div>
+        <label id="usePaletteRow"
+          ><input type="checkbox" id="usePalette" checked />Use selected layer colors</label
+        >
+        <button class="primary" id="generate">Generate 3 designs</button>
+      </form>
+      <p id="genStatus" role="status"></p>
+      <div id="choices" class="cards"></div>
+      <small
+        >Runs on this device. The first use downloads the model and runtime (about 38 MB). Your prompt stays
+        private.</small
+      >
+    </dialog>
+    <dialog id="galleryDialog" aria-labelledby="galleryDialogTitle">
+      <div class="row dialogHead">
+        <h2 id="galleryDialogTitle">Community gallery</h2>
+        <button class="closeDialog" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <p>Remix a published design on the selected Tesla. Your current project can be restored with Undo.</p>
+      <div id="galleryGrid" class="cards"></div>
+      <p id="galleryStatus" role="status"></p>
+      <button id="submitDesign" class="link">Share your design ↗</button>
+    </dialog>
+    <dialog id="cutDialog" aria-labelledby="cutDialogTitle">
+      <div class="row dialogHead">
+        <h2 id="cutDialogTitle">Remove background</h2>
+        <button class="closeDialog" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <p>
+        U²-Net runs locally. The first cutout may download about 20 MB. Drag to refine the mask before applying.
+      </p>
+      <div id="matte"><canvas id="cutPreview" aria-label="Cutout brush preview"></canvas></div>
+      <p id="cutStatus" role="status"></p>
+      <div class="buttons">
+        <button id="erase" class="secondary" aria-pressed="true">Erase</button
+        ><button id="recover" class="secondary" aria-pressed="false">Restore</button
+        ><button id="contrast" class="secondary">Light / dark</button>
+      </div>
+      <label class="row brush">Brush size<input type="range" min="1" max="35" value="8" id="brush" /></label>
+      <div class="buttons">
+        <button class="secondary" id="resetCut">Reset mask</button
+        ><button class="primary" id="applyCut" disabled>Apply cutout</button>
+      </div>
+    </dialog>
+    <dialog id="inspectDialog" aria-labelledby="inspectDialogTitle">
+      <div class="row dialogHead">
+        <h2 id="inspectDialogTitle">Alignment report</h2>
+        <button class="closeDialog" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <p id="summary"></p>
+      <div id="findings"></div>
+      <small>Preview mesh checks are estimates. Inspect both sides in Tesla Paint Shop.</small>
+    </dialog>
+    <dialog id="convertDialog" aria-labelledby="convertDialogTitle">
+      <div class="row dialogHead">
+        <h2 id="convertDialogTitle">Convert design</h2>
+        <button class="closeDialog" aria-label="Close" title="Close">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <p id="convertDetails"></p>
+      <label>Target model and trim<select id="destination"></select></label>
+      <p>
+        Check edges, lettering and panel fit on the new vehicle before transfer. Save your current project if you
+        want a separate copy.
+      </p>
+      <button class="primary" id="applyConversion">Convert to this vehicle</button>
+    </dialog>
     <dialog id="guide" aria-labelledby="guideTitle">
       <div class="row">
         <h2 id="guideTitle">Create or check a wrap</h2>
@@ -263,11 +484,21 @@
       <ol>
         <li>
           <b>Select your model and trim.</b> Use <b>Get template</b> for Tesla’s original layout. Changing vehicles
-          recenters your artwork on the new model.
+          maps editable layers to the new model. Check their alignment after conversion.
         </li>
         <li>
           <b>Create wrap.</b> Add a JPG, PNG or WebP. Tap or drag on the paint to move the image. Pinch or scroll
           to scale it. Use Orbit car or a camera preset to reach another panel.
+        </li>
+        <li>
+          <b>Build layers.</b> Add images and editable text. Use arrows to reorder layers, the eye to hide and the
+          lock to protect them. Select an image for background removal. Brush over details to erase or restore
+          them. Use Projects to save an editable file before leaving.
+        </li>
+        <li>
+          <b>Design with AI.</b> Describe a pattern. A local language model matches your prompt to a design family.
+          Compare three variations on the car and add one beneath your existing artwork. Choose Gallery for
+          remixable designs.
         </li>
         <li>
           <b>Choose a layout.</b> Place the image once, copy it to the opposite side, or repeat it as a pattern.
@@ -275,11 +506,13 @@
         </li>
         <li>
           <b>Check wrap.</b> Open an existing transparent wrap PNG with 512–1024 pixels per side. A mismatched full
-          mask leaves the current preview in place.
+          mask leaves the current preview in place. Convert wrap to another Tesla estimates the new layout and
+          reports how many pixels matched directly.
         </li>
         <li>
           <b>Inspect the body.</b> Check lettering from both sides. Follow the numbered 64-pixel grid across seams.
-          Point or tap on the car to locate the corresponding pixel on the flat map.
+          Point or tap to find a pixel on the map. Inspect checks likely seam breaks and lettering orientation.
+          Treat findings as prompts for visual review.
         </li>
         <li>
           <b>Download wrap PNG.</b> The flat template excludes lighting and grid lines. Save view makes a
@@ -288,8 +521,8 @@
         </li>
       </ol>
       <p>
-        Share the URL to share your vehicle selection. Your PNG and its name stay in this tab. There is no upload
-        service.
+        The URL shares only your vehicle selection. Artwork and prompts stay in this browser. Downloaded project
+        files contain artwork and hidden layers. Review before sharing.
       </p>
       <a
         href="https://github.com/charlesdegen/tesla-custom-wrap-skill#make-your-first-wrap"

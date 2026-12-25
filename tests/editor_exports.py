@@ -8,9 +8,10 @@ from tesla_wrap.common import MODELS, SAFE_BYTES
 from tesla_wrap.validate import validate_wrap_file
 
 
-def verify(directory: Path, all_models: bool) -> None:
+def verify(directory: Path, all_models: bool, studio: bool = False) -> None:
     targets = sorted(MODELS) if all_models else ["modely-2025-premium", "cybertruck"]
-    targets.append("noise")
+    if not studio:
+        targets.append("noise")
     for name in targets:
         slug = "modely-2025-premium" if name == "noise" else name
         png = directory / f"{name}.png"
@@ -32,5 +33,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--all", action="store_true")
+    parser.add_argument("--studio", action="store_true", help="Validate a studio or transfer batch")
     args = parser.parse_args()
-    verify(args.directory, args.all)
+    verify(args.directory, args.all, args.studio)

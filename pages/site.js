@@ -148,7 +148,7 @@ async function selectVehicle(slug, restoreFile) {
       onWrap: showFile,
       onReady: (api) => {
         controls(true);
-        editor.attach(api, slug);
+        editor.attach(api, slug, viewer.swap);
         $("view").dataset.state = "ready";
       },
       onFallback: () => {
@@ -176,6 +176,7 @@ try {
   const response = await fetch("./catalog.json");
   if (!response.ok) throw new Error("Catalog unavailable");
   catalog = await response.json();
+  editor.setup(catalog, selectVehicle);
   await selectVehicle(new URL(location.href).searchParams.get("vehicle"));
 } catch {
   status.textContent = "Couldn’t load the vehicle list.";
