@@ -1,9 +1,16 @@
 from __future__ import annotations
 
+import base64
+import hashlib
 import html
+import io
+import json
+import urllib.request
 from pathlib import Path
 
+import pytest
 from PIL import Image
+from tesla_wrap import preview3d
 from tesla_wrap.preview import main as preview_main
 from tesla_wrap.preview3d import main as preview3d_main
 from tesla_wrap.utils import WrapTemplate
@@ -25,7 +32,7 @@ def test_preview_sheet_size(tmp_path: Path, square_template: Path):
 def test_preview3d_embed_escape_roles(tmp_path: Path, square_template: Path):
     wrap = write_masked_wrap(tmp_path / "Role_Wrap.png", square_template)
     out = tmp_path / "preview3d.html"
-    title = "Wrap <script>alert(1)</script>"
+    title = "Wrap </title><script>alert(1)</script> __WRAP_DATA__ __META_JSON__ __IMPORT_MAP__"
     rc = preview3d_main(
         [
             "--wrap",
@@ -42,7 +49,67 @@ def test_preview3d_embed_escape_roles(tmp_path: Path, square_template: Path):
     text = out.read_text(encoding="utf-8")
     assert "data:image/png;base64," in text
     assert html.escape(title, quote=True) in text
-    assert "<script>alert(1)</script>" not in text.split("<title>")[1].split("</title>")[0]
+    assert "<script>alert(1)</script>" not in text
+    assert read_imports(text) == preview3d.MODULE_URLS
+    data = text.split("data:image/png;base64,", 1)[1].split('"', 1)[0]
+    with Image.open(io.BytesIO(base64.b64decode(data))) as embedded, Image.open(wrap) as original:
+        assert embedded.mode == "RGBA"
+        assert embedded.tobytes() == original.tobytes()
+
+
+def read_imports(page: str) -> dict:
+    return json.loads(page.split('<script type="importmap">', 1)[1].split("</script>", 1)[0])["imports"]
+
+
+def test_preview3d_offline_file(tmp_path: Path, cyber_template: Path, monkeypatch):
+    # Small local stand-ins exercise the real digest checks and data URL encoding.
+    files = {
+        "LICENSE": b"Example license",
+        "three.module.js": b"export const THREE = {};",
+        "OrbitControls.js": b"export class OrbitControls {}",
+        "RoomEnvironment.js": b"export class RoomEnvironment {}",
+    }
+    hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
+    monkeypatch.setattr(preview3d, "SHA256", hashes)
+    monkeypatch.setattr(urllib.request, "urlopen", lambda url, timeout: io.BytesIO(files[Path(url).name]))
+
+    wrap = write_masked_wrap(tmp_path / "Truck.png", cyber_template)
+    out = tmp_path / "offline" / "studio.html"
+    args = ["--wrap", str(wrap), "--template", str(cyber_template), "-o", str(out), "--vendor-three"]
+    assert preview3d_main(args) == 0
+    assert list(out.parent.iterdir()) == [out]
+    page = out.read_text(encoding="utf-8")
+    imports = read_imports(page)
+    assert imports.keys() == preview3d.MODULE_URLS.keys()
+    for name, src in imports.items():
+        assert src.startswith("data:text/javascript;base64,")
+        module = base64.b64decode(src.split(",", 1)[1], validate=True)
+        assert module.endswith(files[Path(preview3d.MODULE_URLS[name]).name])
+        if name == "three":
+            assert files["LICENSE"] in module
+    meta = json.loads(page.split('id="wrap-data">', 1)[1].split("</script>", 1)[0])
+    assert meta["shell"] == meta["layout"] == "cybertruck"
+
+    files["OrbitControls.js"] = b"bad download"
+    with pytest.raises(SystemExit, match="integrity check failed"):
+        preview3d_main(args)
+    assert out.read_text(encoding="utf-8") == page
+
+
+def test_preview3d_rejects_unknown_model_and_protects_sources(tmp_path: Path, square_template: Path):
+    wrap = write_masked_wrap(tmp_path / "Wrap.png", square_template)
+    args = ["--wrap", str(wrap), "--template", str(square_template)]
+    out = tmp_path / "preview.html"
+    with pytest.raises(SystemExit) as exc:
+        preview3d_main([*args, "-o", str(out), "--model", "modelz"])
+    assert exc.value.code == 2
+    assert not out.exists()
+    original = wrap.read_bytes()
+    out.symlink_to(wrap)
+    for path in (out, square_template):
+        with pytest.raises(SystemExit, match="overwrite input"):
+            preview3d_main([*args, "-o", str(path)])
+    assert original == wrap.read_bytes()
 
 
 def test_square_and_cyber_role_mapping(tmp_path: Path):

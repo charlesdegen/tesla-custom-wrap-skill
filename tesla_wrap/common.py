@@ -36,7 +36,7 @@ MODELS: dict[str, str] = {
 # Tesla Paint Shop limits (from the official repository README).
 MIN_SIDE = 512
 MAX_SIDE = 1024
-MAX_BYTES = 1024 * 1024  # 1 MB hard limit
+MAX_BYTES = 1024 * 1024  # Validator interpretation of Tesla's 1 MB limit
 SAFE_BYTES = 980_000  # stay safely under the limit
 MAX_NAME_CHARS = 30
 # Stem length that keeps "<stem>.png" within MAX_NAME_CHARS.
@@ -68,7 +68,7 @@ def parse_color(value: str) -> tuple[int, int, int]:
     return tuple(int(s[i : i + 2], 16) for i in (0, 2, 4))  # type: ignore[return-value]
 
 
-def sanitize_stem(stem: str, max_len: int = MAX_NAME_CHARS) -> str:
+def sanitize_stem(stem: str, max_len: int = MAX_STEM_CHARS) -> str:
     """Return a filename stem that satisfies Tesla's naming rule."""
     s = re.sub(r"[^A-Za-z0-9 _-]+", "_", stem)
     s = re.sub(r"_{2,}", "_", s).strip(" _-")
@@ -83,17 +83,15 @@ def filename_problems(path: str | os.PathLike) -> list[str]:
     problems = []
     if ext.lower() != ".png":
         problems.append(f"extension must be .png (got {ext or 'none'})")
-    if not stem:
+    if not stem.strip():
         problems.append("filename has no name before the extension")
-    elif not NAME_RE.match(stem):
+    elif not NAME_RE.fullmatch(stem):
         bad = sorted({c for c in stem if not re.match(r"[A-Za-z0-9 _-]", c)})
         problems.append(
             "name may only use letters, digits, spaces, underscores and dashes; "
             "invalid character(s): " + " ".join(repr(c) for c in bad)
         )
-    if len(stem) > MAX_NAME_CHARS:
-        problems.append(f"name is {len(stem)} characters; maximum is {MAX_NAME_CHARS}")
-    elif len(name) > MAX_NAME_CHARS:
+    if len(name) > MAX_NAME_CHARS:
         problems.append(f"filename including '.png' is {len(name)} characters; maximum is {MAX_NAME_CHARS}")
     return problems
 
@@ -129,6 +127,14 @@ def resolve_output_path(path: str | os.PathLike, sanitize: bool = False) -> Path
     return new
 
 
+def protect_inputs(output: Path, *inputs: Path | None) -> None:
+    """Reject an output that aliases a source, including symlinks and hard links."""
+    if output.exists():
+        for source in inputs:
+            if source is not None and source.exists() and output.samefile(source):
+                raise SystemExit(f"refusing to overwrite input {source}; choose a different output path")
+
+
 def require_file(path: str | os.PathLike, label: str = "file") -> Path:
     """Return Path if it exists; otherwise raise a clean SystemExit."""
     p = Path(path)
@@ -139,20 +145,23 @@ def require_file(path: str | os.PathLike, label: str = "file") -> Path:
 
 def load_template(template_path: str | os.PathLike) -> tuple[Image.Image, np.ndarray]:
     """Open a template and return (RGBA image, alpha array uint8 HxW)."""
-    path = Path(template_path)
-    if not path.is_file():
-        raise SystemExit(f"template not found: {path}")
+    path = require_file(template_path, "template")
     try:
-        im = Image.open(path)
-        im.load()
-    except Exception as exc:  # noqa: BLE001
+        with Image.open(path, formats=["PNG"]) as im:
+            if not (MIN_SIDE <= min(im.size) and max(im.size) <= MAX_SIDE):
+                raise ValueError(f"template sides must be {MIN_SIDE}..{MAX_SIDE} px")
+            rgba = im.convert("RGBA")
+            if "A" not in im.getbands() and "transparency" not in im.info:
+                # A grayscale mask can use luminance. An ordinary photo cannot.
+                rgb = np.asarray(rgba)[..., :3]
+                if not np.all(rgb == rgb[..., :1]):
+                    raise ValueError("use a template with an alpha channel or a grayscale mask")
+                rgba.putalpha(im.convert("L"))
+            alpha = np.array(rgba.getchannel("A"))
+            if alpha.min() != 0 or alpha.max() <= 128:
+                raise ValueError("template needs transparent background and visible panels")
+    except Exception as exc:
         raise SystemExit(f"cannot read template {path}: {exc}") from exc
-    rgba = im.convert("RGBA")
-    alpha = np.array(rgba)[..., 3]
-    if im.mode not in ("RGBA", "LA", "PA") and "transparency" not in im.info:
-        # Some exports store the mask as grayscale luminance instead of alpha.
-        alpha = np.array(im.convert("L"))
-        rgba.putalpha(Image.fromarray(alpha))
     return rgba, alpha
 
 
@@ -192,7 +201,7 @@ def apply_template_mask(rgb: np.ndarray, alpha: np.ndarray) -> Image.Image:
     """Combine an RGB array with the template alpha; zero RGB where alpha == 0."""
     rgb = np.clip(rgb, 0, 255).astype(np.uint8).copy()
     rgb[alpha == 0] = 0
-    return Image.fromarray(np.dstack([rgb, alpha.astype(np.uint8)]), "RGBA")
+    return Image.fromarray(np.dstack([rgb, alpha.astype(np.uint8)]))
 
 
 def _png_bytes(im: Image.Image) -> bytes:
@@ -214,34 +223,25 @@ def encode_png_under_limit(im: Image.Image, limit: int = SAFE_BYTES) -> tuple[by
 
     alpha = np.array(im.getchannel("A"))
     rgb = im.convert("RGB")
-    best: bytes | None = None
-    best_desc = ""
+    smallest = len(data)
     for colors in (256, 192, 128, 96, 64, 48, 32, 16):
         q = rgb.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
-        palette = q.getpalette() or []
-        pal = np.array(palette[: colors * 3], dtype=np.uint8).reshape(-1, 3)
-        rgba = np.dstack([pal[np.array(q)], alpha]).astype(np.uint8)
-        cand = Image.fromarray(rgba, "RGBA")
-        options = [cand]
-        # Palette encoding with tRNS is usually smaller; keep it only if alpha survives.
-        options.append(cand.quantize(colors=256, method=Image.Quantize.FASTOCTREE))
-        for opt in options:
-            c = _png_bytes(opt)
-            chk = np.array(Image.open(io.BytesIO(c)).convert("RGBA"))[..., 3]
-            if not np.array_equal(chk, alpha):
-                continue
-            if best is None or len(c) < len(best):
-                best, best_desc = c, f"quantized-{colors}"
-            if len(c) <= limit:
-                return c, f"quantized-{colors}"
-    if best is None:
-        raise RuntimeError("could not encode PNG while preserving alpha")
-    if len(best) > MAX_BYTES:
-        raise RuntimeError(
-            f"could not compress below 1 MB (smallest was {len(best)} bytes); "
-            "try a smaller --size or a simpler image"
-        )
-    return best, best_desc
+        cand = apply_template_mask(np.asarray(q.convert("RGB")), alpha)
+        encoded = _png_bytes(cand)
+        smallest = min(smallest, len(encoded))
+        if len(encoded) <= limit:
+            return encoded, f"quantized-{colors}"
+        # A palette can reduce size further, but may merge antialiased edge colors.
+        indexed = cand.quantize(colors=256, method=Image.Quantize.FASTOCTREE)
+        if np.array_equal(np.asarray(indexed.convert("RGBA").getchannel("A")), alpha):
+            encoded = _png_bytes(indexed)
+            smallest = min(smallest, len(encoded))
+            if len(encoded) <= limit:
+                return encoded, f"quantized-{colors}"
+    raise RuntimeError(
+        f"could not compress to {limit} bytes while preserving alpha (smallest was {smallest} bytes); "
+        "try a smaller --size or a simpler image"
+    )
 
 
 def save_png_under_limit(
@@ -254,16 +254,3 @@ def save_png_under_limit(
         path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
     return len(data), desc
-
-
-def asset_root() -> Path:
-    """Locate the repository assets directory from source or an installed layout."""
-    here = Path(__file__).resolve().parent
-    candidates = [
-        here / "assets",
-        here.parent / "assets",
-    ]
-    for c in candidates:
-        if (c / "preview3d.html").is_file():
-            return c
-    return here.parent / "assets"

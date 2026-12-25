@@ -1,97 +1,56 @@
-# Tesla custom wrap specifications
+# Tesla Paint Shop reference
 
-Source: [teslamotors/custom-wraps](https://github.com/teslamotors/custom-wraps). This page collects the official requirements and notes observed in the official templates. If Tesla changes the repository, the official repository wins.
+[Tesla’s live guide](https://github.com/teslamotors/custom-wraps#how-to-use-custom-wraps) is the authority for wraps. The [revision used in integration tests](https://github.com/teslamotors/custom-wraps/tree/86c7d31454caf0f20af6f6af105f577643f13bce) contains the 12 templates below. The CLI fetches the current upstream version. If a vehicle or trim is absent, check the live catalog before substituting a different layout.
 
-## What a wrap is
+## Vehicle templates
 
-A custom wrap changes how the car looks in the 3D vehicle visualization in Paint Shop. It is an image laid out on the vehicle's UV template. It does not change the physical paint.
+Each slug identifies a folder containing `template.png`. The template defines where the car's panels sample the flat image, also called its UV layout. Similar-looking models can use different masks.
 
-## Models and template folders
+| Vehicle | Year or variant | Slug | Native pixels |
+| --- | --- | --- | --- |
+| Cybertruck | All listed | `cybertruck` | 1024 × 768 |
+| Model 3 | Original, before 2024 refresh | `model3` | 1024 × 1024 |
+| Model 3 | 2024+ Standard or Premium | `model3-2024-base` | 1024 × 1024 |
+| Model 3 | 2024+ Performance | `model3-2024-performance` | 1024 × 1024 |
+| Model Y | Original, before 2025 refresh | `modely` | 1024 × 1024 |
+| Model Y | 2025+ Standard | `modely-2025-base` | 1024 × 1024 |
+| Model Y | 2025+ Premium | `modely-2025-premium` | 1024 × 1024 |
+| Model Y | 2025+ Performance | `modely-2025-performance` | 1024 × 1024 |
+| Model Y L | Long wheelbase | `modely-l` | 1024 × 1024 |
+| Model S | 2021+ | `models-2021` | 1024 × 1024 |
+| Model S | 2025+ Plaid | `models-2025-plaid` | 1024 × 1024 |
+| Model X | 2021+ | `modelx-2021` | 1024 × 1024 |
 
-| Folder slug | Vehicle | Template size |
+## Wrap limits and local checks
+
+| [Tesla’s published requirement](https://github.com/teslamotors/custom-wraps#image-requirements) | How this project implements it |
+| --- | --- |
+| PNG, 512 × 512 through 1024 × 1024 | Prefer native dimensions. The validator checks both sides, decodes the PNG and rejects damaged, multi-frame or fully transparent files. |
+| Maximum 1 MB | The generator targets ≤980,000 bytes. Validation warns above that target and rejects above 1,048,576 bytes. Tesla does not define the byte convention here. Stay under the generation target for delivery. |
+| Maximum 30 characters, letters and numbers plus spaces, underscores and dashes | Use ASCII. The project conservatively counts `.png` toward the 30 characters, leaving 26 for the stem. Tesla does not specify extension counting. |
+| Up to 10 wraps from each source | Count app and USB files separately. The CLI checks individual files, not the receiving library. |
+
+**Mask checks.** The template's alpha channel describes coverage, including soft edges. Generated wraps copy that channel and clear hidden RGB. With `--template`, the validator checks alignment, visible paint and transparency outside the mask. A file fails if more than 2% of outside pixels exceed alpha 32/255. Smaller leaks, low coverage and large mean alpha differences can still produce warnings. These thresholds are project choices. A pass cannot confirm where a word or emblem lands on the car.
+
+**Resizing.** `--size` sets the longer side while keeping the aspect ratio. A square layout supports 512–1024. For Cybertruck use 682–1024, so the rounded height remains at least 512. An 800 × 600 file needs the Cybertruck template for validation. A square version of that layout triggers a stretch warning.
+
+## Transfer a wrap
+
+1. Save the **original PNG** from the agent or output folder. If the agent ran remotely, download the file to your phone or computer first. Avoid screenshots, compressed messaging previews and format conversion. Keep sheets, HTML, decals and plate backgrounds out of the wrap folder.
+2. Choose one transfer method from [Tesla’s instructions](https://github.com/teslamotors/custom-wraps#how-to-use-custom-wraps).
+   - **Phone** — In Tesla app 4.59.0 or later, open **Creations → Wrap → Upload** and select the saved PNG.
+   - **USB** — Use a compatible drive with a root-level `Wraps/` folder. Copy the PNG directly inside. Tesla lists exFAT, FAT32 (MS-DOS FAT on Mac), ext3 and ext4. NTFS is unsupported. Keep map and firmware updates off this drive. Back up existing files before any reformat.
+3. In the parked vehicle, open **Toybox → Paint Shop → Wraps**. Select the design and check both sides, front and rear. Verify orientation on the actual car before relying on a precise placement.
+
+If the wrap is missing, check the exact filename, file size, PNG format, app or drive count, folder nesting and drive format. Revalidate the downloaded copy against the same template. If the design is distorted, verify the trim and start from its native mask.
+
+## Accessory checks
+
+The cited Tesla wrap guide covers full wraps. The following are **local compatibility profiles** for optional accessories. Availability and accepted formats depend on the app and car software. Check the options visible on the target vehicle.
+
+| Asset | Generator and validator | Where to look if available |
 | --- | --- | --- |
-| `cybertruck` | Cybertruck | 1024x768 |
-| `model3` | Model 3 | 1024x1024 |
-| `model3-2024-base` | Model 3 (2024+) Standard & Premium | 1024x1024 |
-| `model3-2024-performance` | Model 3 (2024+) Performance | 1024x1024 |
-| `modely` | Model Y | 1024x1024 |
-| `modely-2025-base` | Model Y (2025+) Standard | 1024x1024 |
-| `modely-2025-premium` | Model Y (2025+) Premium | 1024x1024 |
-| `modely-2025-performance` | Model Y (2025+) Performance | 1024x1024 |
-| `modely-l` | Model Y L | 1024x1024 |
-| `models-2021` | Model S (2021+) | 1024x1024 |
-| `models-2025-plaid` | Model S (2025+) Plaid | 1024x1024 |
-| `modelx-2021` | Model X (2021+) | 1024x1024 |
+| Decal | Generates a transparent 512 × 512 PNG. Checks sides of 64–2048 pixels and the wrap byte ceiling. Other dimensions or minimal transparency may warn. | Tesla app **Creations → Decals**, then **Paint Shop → Decals** while parked. |
+| Plate background | Generates 420 × 200. Accepts 420 × 200, 400 × 200 or 420 × 100 PNGs up to 512,000 bytes. | USB `LicensePlate/`, then **Paint Shop → Customize → License Plate → Background**. |
 
-Each folder contains `template.png`, `vehicle_image.png`, a short README and an `example/` folder of sample wraps.
-
-## Official workflow
-
-1. Download the template for the specific vehicle model.
-2. Edit the template with the custom design, filling in the white areas.
-3. Save the design as a PNG file (512x512 to 1024x1024 pixels, max 1 MB).
-4. Transfer the wraps to the vehicle with the mobile app or a USB drive:
-   - Mobile app (requires v4.59.0 or later): Creations, then Wrap, then Upload.
-   - USB drive: place the wraps in a folder called `Wraps`.
-5. Apply in the Tesla: Toybox, then Paint Shop, then the Wraps tab.
-
-## Image requirements
-
-- **Resolution:** 512x512 to 1024x1024 pixels (use the template size for best results).
-- **File size:** images must be no larger than 1 MB.
-- **File name:** alphanumeric characters, underscores, dashes, and spaces only (max 30 characters).
-- **File format:** PNG.
-- **File count:** up to 10 from the mobile app and up to 10 from a USB drive.
-
-## USB drive setup
-
-1. Format the USB drive as one of the following:
-   - exFAT
-   - FAT32 (for Windows)
-   - MS-DOS FAT (for Mac)
-   - ext3
-   - ext4
-   - NTFS is not currently supported.
-2. Create a folder called `Wraps` at the root level of the drive.
-3. Place the PNG files inside the `Wraps` folder.
-4. Make sure the drive does not contain map or firmware updates.
-
-## USB drive troubleshooting
-
-If wraps do not load from a USB drive:
-
-- Make sure the USB drive is formatted correctly and does not contain map update or firmware update files.
-- Check that the wrap images meet the requirements listed above.
-
-## UV masking notes
-
-- Templates are RGBA PNGs. The alpha channel defines the UV layout: fully transparent pixels are outside the vehicle panels, and opaque or partly opaque pixels are paintable. The visible template art is light gray or white on the paintable areas.
-- Panel islands are separate. A continuous picture on the flat template is split across panels, and some panels are rotated or mirrored when shown on the 3D car. Preview the result and expect seams at panel boundaries.
-- Edges of the mask are anti-aliased, so alpha values between 0 and 255 appear along panel borders. Copying the template alpha keeps those edges smooth.
-- Recommended output: use the template's alpha channel as the wrap's alpha channel, and set RGB to 0 where alpha is 0. The scripts in this repository do this.
-- Most official examples use the template alpha exactly. Some official examples intentionally change alpha inside panels for partial transparency effects, and a few leave areas outside the mask opaque. Matching the template mask is the safest choice.
-- Cybertruck: the template is 1024x768. Most official Cybertruck examples are 1024x768; a few are 1024x1024, which is the same layout stretched vertically. This skill outputs Cybertruck wraps at the template's native 1024x768 by default, and the validator accepts both.
-- The `models-2025-plaid/example/Alpha_Mask.png` file is a grayscale copy of that template's mask, not a wrap.
-
-## 2026 Holiday Update: decals
-
-The 2026 Holiday Update (car software 2026.44.25, rolling out from December 12, 2026) added a Decals tab to Paint Shop. Tesla's note: "Paint Shop now has a Decals tab, where you can add decals and customize their appearance on your Tesla while in Park."
-
-- **Car software:** 2026.44.25 or newer.
-- **Tesla app:** 4.63.5 or newer. Upload under Creations > Decals.
-- **In the car, in Park:** App Launcher > Toybox > Paint Shop > Decals.
-- **Listed vehicles:** Model 3, Model Y and Cybertruck with the AMD infotainment computer, according to published release-note coverage.
-- **File rules:** Tesla has not published decal size, format or count limits. This project writes a 512x512 PNG with a transparent background as a practical default.
-
-## Custom license plate backgrounds
-
-Custom plate backgrounds are shown on the car's on-screen visualization.
-
-- **Format:** PNG.
-- **Size:** commonly 420x200 or 400x200 pixels for North American plates; 420x100 pixels for longer European plates.
-- **File size:** under 500 KB.
-- **USB folder:** `LicensePlate` at the root of the drive, case-sensitive, no spaces.
-- **Count:** up to 10 custom plate backgrounds.
-- **In the car:** Toybox > Paint Shop > Customize > License Plate > Background.
-
-These details come from published guides, not from the custom-wraps repository.
+Use `--asset-type decal` or `--asset-type plate` for these files. `auto` uses dimensions and transparency. A transparent 512 × 512 wrap can look like a decal, so `auto` favors wrap checks for that size when a template is supplied.

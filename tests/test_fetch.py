@@ -41,7 +41,7 @@ def test_nonempty_non_clone(tmp_path: Path):
 def test_mocked_clone(tmp_path: Path):
     dest = tmp_path / "templates"
 
-    def fake_run(cmd, cwd=None, check=True):
+    def fake_run(cmd, cwd=None, check=True, stdout=None):
         dest.mkdir(parents=True, exist_ok=True)
         write_square_template(dest / "model3" / "template.png")
 
@@ -53,3 +53,33 @@ def test_mocked_clone(tmp_path: Path):
     with patch("tesla_wrap.fetch.subprocess.run", side_effect=fake_run):
         repo = ensure_repo(dest, update=False)
     assert (repo / "model3" / "template.png").is_file()
+
+
+def test_local_list_and_bad_slug_never_clone(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    with patch("tesla_wrap.fetch.run_git") as git:
+        assert main(["--list"]) == 0
+        assert "cybertruck" in capsys.readouterr().out
+        with pytest.raises(SystemExit, match="unknown model"):
+            main(["--model", "modely-2025"])
+        git.assert_not_called()
+    assert not (tmp_path / "templates").exists()
+
+
+def test_default_destination_is_callers_workspace(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    repo = _fake_repo(tmp_path / "templates")
+    with patch("tesla_wrap.fetch.run_git") as git:
+        assert main(["--model", "model3"]) == 0
+        assert Path(capsys.readouterr().out.strip()) == (repo / "model3/template.png").resolve()
+        git.assert_not_called()
+
+
+def test_source_is_read_only(tmp_path):
+    repo = _fake_repo(tmp_path / "custom-wraps")
+    with patch("tesla_wrap.fetch.run_git") as git:
+        with pytest.raises(SystemExit):
+            main(["--source", str(repo), "--update"])
+        with pytest.raises(SystemExit, match="not a Git checkout"):
+            main(["--dest", str(repo), "--update"])
+        git.assert_not_called()

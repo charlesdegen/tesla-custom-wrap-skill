@@ -23,9 +23,11 @@ from PIL import Image, ImageDraw
 
 from tesla_wrap.common import (
     DECAL_SIZE,
+    MAX_STEM_CHARS,
     PLATE_MAX_BYTES,
     apply_template_mask,
     parse_color,
+    protect_inputs,
     require_file,
     sanitize_stem,
     save_png_under_limit,
@@ -97,17 +99,17 @@ def make_decal(base, accent, text: str, seed) -> Image.Image:
     d.ellipse([92 * S, 92 * S, W - 92 * S, W - 92 * S], outline=tuple(accent) + (170,), width=3 * S)
     snowflake(d, cx, cy - 30 * S, 120 * S, accent, 9 * S)
     if text:
-        # Fit the label inside the inner ring (radius ~ 92 px at 1x).
-        max_width = W - 2 * 108 * S
-        size = int(46 * S)
+        # The label sits below the snowflake, in the narrow arc of the inner ring.
+        max_width = 184 * S
+        size = 32 * S
         font = find_font(size, bold=True)
-        while size > int(14 * S):
+        while size > S:
             box = d.textbbox((0, 0), text, font=font)
             if box[2] - box[0] <= max_width:
                 break
             size -= max(1, S)
             font = find_font(size, bold=True)
-        d.text((cx, cy + 135 * S), text, font=font, fill=tuple(accent) + (255,), anchor="mm")
+        d.text((cx, cy + 119 * S), text, font=font, fill=tuple(accent) + (255,), anchor="mm")
     return im.resize(DECAL_SIZE, Image.Resampling.LANCZOS)
 
 
@@ -126,7 +128,7 @@ def make_plate(base, accent, text: str) -> Image.Image:
     if label:
         size = 78 * S
         font = find_font(size, bold=True)
-        while size > 20 * S:
+        while size > S:
             box = d.textbbox((0, 0), label, font=font)
             if box[2] - box[0] <= w - 200 * S:
                 break
@@ -138,8 +140,9 @@ def make_plate(base, accent, text: str) -> Image.Image:
 
 
 def safe_name(prefix: str, suffix: str) -> str:
-    stem = sanitize_stem(f"{prefix}_{suffix}", max_len=26)
-    return stem + ".png"
+    # Keep the same prefix and a distinct suffix even at the filename limit.
+    stem = sanitize_stem(prefix, max_len=MAX_STEM_CHARS - len("_Decal"))
+    return f"{stem}_{suffix}.png"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -149,7 +152,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument(
         "--plate-text", default="HOLIDAY", help="text on the license plate background (max 32 chars)"
     )
-    ap.add_argument("--decal-text", default=None, help="text on the decal (default: same as --plate-text)")
+    ap.add_argument(
+        "--decal-text", default=None, help="decal text, up to 32 characters (default: same as --plate-text)"
+    )
     ap.add_argument("--prefix", default="Holiday", help="filename prefix (default Holiday)")
     ap.add_argument("--base-color", default="#0d1f17", help="deep background color")
     ap.add_argument("--accent-color", default="#e8f1ff", help="snow / text color")
@@ -159,6 +164,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    for option, text in (("--plate-text", args.plate_text), ("--decal-text", args.decal_text)):
+        if text and (len(text) > 32 or not text.isprintable()):
+            raise SystemExit(f"{option} must fit on one line of up to 32 printable characters")
     require_file(args.template, "template")
 
     try:
@@ -168,22 +176,25 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(str(e)) from e
 
     out = args.output_dir
+    wrap_path, decal_path, plate_path = (
+        out / safe_name(args.prefix, kind) for kind in ("Wrap", "Decal", "Plate")
+    )
+    protect_inputs(wrap_path, args.template, decal_path, plate_path)
+    protect_inputs(decal_path, args.template, plate_path)
+    protect_inputs(plate_path, args.template)
     out.mkdir(parents=True, exist_ok=True)
     tpl = WrapTemplate(args.template)
 
     wrap = make_wrap(tpl, base, accent, args.seed)
-    wrap_path = out / safe_name(args.prefix, "Wrap")
     n, desc = save_png_under_limit(wrap, wrap_path)
     print(f"Wrote {wrap_path} ({wrap.size[0]}x{wrap.size[1]}, {n} bytes, {desc})")
 
     decal_text = args.plate_text if args.decal_text is None else args.decal_text
     decal = make_decal(base, accent, decal_text, args.seed)
-    decal_path = out / safe_name(args.prefix, "Decal")
     decal.save(decal_path, optimize=True)
     print(f"Wrote {decal_path} ({decal.size[0]}x{decal.size[1]}, {decal_path.stat().st_size} bytes, RGBA)")
 
     plate = make_plate(base, accent, args.plate_text)
-    plate_path = out / safe_name(args.prefix, "Plate")
     plate.save(plate_path, optimize=True)
     psz = plate_path.stat().st_size
     if psz > PLATE_MAX_BYTES:

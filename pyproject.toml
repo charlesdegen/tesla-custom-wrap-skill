@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -22,11 +22,18 @@ dev = [
     "mypy>=1.8",
 ]
 
+[project.urls]
+Repository = "https://github.com/charlesdegen/tesla-custom-wrap-skill"
+Issues = "https://github.com/charlesdegen/tesla-custom-wrap-skill/issues"
+
 [project.scripts]
 tesla-wrap = "tesla_wrap.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["tesla_wrap*"]
+
+[tool.setuptools.package-data]
+tesla_wrap = ["assets/*.html"]
 
 [tool.ruff]
 line-length = 110

@@ -35,8 +35,10 @@ from scipy import ndimage as ndi
 from tesla_wrap.common import (
     apply_template_mask,
     load_template,
+    protect_inputs,
     resolve_output_path,
     save_png_under_limit,
+    template_alpha_for,
 )
 from tesla_wrap.effects import (  # re-exported for design scripts
     FINISHES,
@@ -278,12 +280,11 @@ def save_wrap(
         raise ValueError("rgb must have shape (height, width, 3)")
     rgb = rgb[..., :3]
     h, w = rgb.shape[:2]
-    alpha = tpl.alpha
-    if (w, h) != (tpl.width, tpl.height):
-        alpha = np.array(Image.fromarray(alpha).resize((w, h), Image.Resampling.LANCZOS))
+    alpha = template_alpha_for(tpl.alpha, (w, h))
     out = apply_template_mask(rgb, alpha)
 
     path = resolve_output_path(output_path, sanitize=sanitize_filename)
+    protect_inputs(path, tpl.path)
     nbytes, desc = save_png_under_limit(out, path)
     print(f"Wrote {path} ({w}x{h}, {nbytes} bytes, {desc})")
     return path

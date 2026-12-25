@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 from scipy import ndimage as ndi
 
 from tesla_wrap.common import (
@@ -31,6 +32,7 @@ from tesla_wrap.common import (
     load_template,
     output_size_for,
     parse_color,
+    protect_inputs,
     require_file,
     resolve_output_path,
     save_png_under_limit,
@@ -68,15 +70,24 @@ def read_gpx(path: Path) -> list[tuple[float, float, float | None]]:
         raise SystemExit(f"malformed GPX {path}: {exc}") from exc
     except OSError as exc:
         raise SystemExit(f"cannot read GPX {path}: {exc}") from exc
-    pts = []
+    pts: list[tuple[float, float, float | None]] = []
     for el in root.iter():
         if el.tag.rsplit("}", 1)[-1] in ("trkpt", "rtept"):
-            lat = float(el.attrib["lat"])
-            lon = float(el.attrib["lon"])
-            ele = None
-            for child in el:
-                if child.tag.rsplit("}", 1)[-1] == "ele" and child.text:
-                    ele = float(child.text)
+            try:
+                lat = float(el.attrib["lat"])
+                lon = float(el.attrib["lon"])
+                if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                    raise ValueError
+                ele = None
+                for child in el:
+                    if child.tag.rsplit("}", 1)[-1] == "ele" and child.text:
+                        ele = float(child.text)
+                        if not math.isfinite(ele):
+                            raise ValueError
+            except (ValueError, KeyError) as exc:
+                raise SystemExit(
+                    f"invalid GPX point {len(pts) + 1} in {path}. Check lat, lon and elevation."
+                ) from exc
             pts.append((lat, lon, ele))
     if len(pts) < 2:
         raise SystemExit(f"no track points found in {path}")
@@ -90,13 +101,14 @@ def gpx_terrain(path: Path, h: int, w: int, seed: int) -> tuple[np.ndarray, list
     """
     pts = read_gpx(path)
     lat = np.array([p[0] for p in pts])
-    lon = np.array([p[1] for p in pts])
+    lon = np.unwrap([p[1] for p in pts], period=360)
     # Local equirectangular projection in km-like units; used only for shape.
     x = (lon - lon.mean()) * math.cos(math.radians(float(lat.mean())))
     y = -(lat - lat.mean())
-    span = max(x.max() - x.min(), y.max() - y.min(), 1e-9)
-    px = (x - (x.max() + x.min()) / 2) / span * w * 0.8 + w / 2
-    py = (y - (y.max() + y.min()) / 2) / span * h * 0.8 + h / 2
+    # One scale preserves the route geometry on rectangular templates.
+    pixels_per_degree = 0.8 / max(np.ptp(x) / w, np.ptp(y) / h, 1e-12)
+    px = (x - (x.max() + x.min()) / 2) * pixels_per_degree + w / 2
+    py = (y - (y.max() + y.min()) / 2) * pixels_per_degree + h / 2
     track = list(zip(px.tolist(), py.tolist(), strict=False))
 
     eles = [p[2] for p in pts]
@@ -107,7 +119,7 @@ def gpx_terrain(path: Path, h: int, w: int, seed: int) -> tuple[np.ndarray, list
         # No elevation data: derive a smooth pseudo-profile from the route shape.
         d = np.concatenate([[0], np.cumsum(np.hypot(np.diff(px), np.diff(py)))])
         prof = np.sin(d / max(d[-1], 1) * 6 * np.pi) + 0.5 * np.cos(d / max(d[-1], 1) * 2.3 * np.pi)
-        print("GPX has no elevation data; using a profile derived from the route shape.")
+        print("GPX elevations are missing, incomplete or flat. Using a profile derived from the route shape.")
     prof = (prof - float(prof.min())) / max(float(prof.max() - prof.min()), 1e-6)
 
     # Distance from every pixel to the nearest track segment, plus elevation of that point.
@@ -297,6 +309,7 @@ BRIGHT_STARS = [
     ("Adhara", 6.9771, -28.9721, 1.50),
     ("Castor", 7.5766, 31.8883, 1.58),
     ("Gacrux", 12.5194, -57.1132, 1.63),
+    ("Delta Cru", 12.2524, -58.7489, 2.79),  # HIP 59747, FK6 star 455
     ("Shaula", 17.5601, -37.1038, 1.62),
     ("Bellatrix", 5.4189, 6.3497, 1.64),
     ("Elnath", 5.4382, 28.6074, 1.65),
@@ -508,14 +521,17 @@ def radec_to_altaz(ra_h, dec_d, lst_h, lat_d):
     lat = math.radians(lat_d)
     sin_alt = math.sin(dec) * math.sin(lat) + math.cos(dec) * math.cos(lat) * math.cos(ha)
     alt = math.asin(max(-1, min(1, sin_alt)))
-    cos_az = (math.sin(dec) - math.sin(alt) * math.sin(lat)) / max(math.cos(alt) * math.cos(lat), 1e-9)
-    az = math.acos(max(-1, min(1, cos_az)))
-    if math.sin(ha) > 0:
-        az = 2 * math.pi - az
-    return math.degrees(alt), math.degrees(az)
+    # Project onto east and north directly to avoid division by cos(latitude) at the poles.
+    east = -math.cos(dec) * math.sin(ha)
+    north = math.sin(dec) * math.cos(lat) - math.cos(dec) * math.cos(ha) * math.sin(lat)
+    return math.degrees(alt), math.degrees(math.atan2(east, north)) % 360
 
 
 def gen_starmap(args, w, h) -> np.ndarray:
+    if not -90 <= args.lat <= 90:
+        raise SystemExit("--lat must be between -90 and 90 degrees")
+    if not -180 <= args.lon <= 180:
+        raise SystemExit("--lon must be between -180 and 180 degrees")
     base_col = parse_color(args.base_color)
     accent = parse_color(args.accent_color)
     try:
@@ -604,12 +620,13 @@ def gen_starmap(args, w, h) -> np.ndarray:
 def read_wav_mono(path: Path) -> np.ndarray:
     require_file(path, "WAV file")
     try:
-        wf = wave.open(str(path), "rb")
-    except wave.Error as exc:
-        raise SystemExit(f"cannot read WAV {path}: {exc}") from exc
-    with wf:
-        n, ch, sw = wf.getnframes(), wf.getnchannels(), wf.getsampwidth()
-        raw = wf.readframes(n)
+        with wave.open(str(path), "rb") as wf:
+            n, ch, sw = wf.getnframes(), wf.getnchannels(), wf.getsampwidth()
+            raw = wf.readframes(n)
+    except (wave.Error, EOFError, OSError) as exc:
+        raise SystemExit(f"cannot read WAV {path}: {str(exc) or 'unexpected end of file'}") from exc
+    if len(raw) != n * ch * sw:
+        raise SystemExit(f"truncated WAV data in {path}")
     data: np.ndarray
     if sw == 1:
         data = (np.frombuffer(raw, np.uint8).astype(np.float32) - 128) / 128
@@ -719,7 +736,9 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("starmap", help="night-sky star chart")
     add_common(s)
     s.add_argument("--date", required=True, help="YYYY-MM-DD")
-    s.add_argument("--time", default="22:00", help="local time HH:MM (default 22:00)")
+    s.add_argument(
+        "--time", default="22:00", help="local mean solar time HH:MM (default 22:00), derived from longitude"
+    )
     s.add_argument("--lat", type=float, required=True, help="latitude in degrees, north positive")
     s.add_argument("--lon", type=float, required=True, help="longitude in degrees, east positive")
     s.add_argument("--seed", type=int, default=1)
@@ -744,12 +763,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    out_path = resolve_output_path(args.output, args.sanitize_filename)
+    protect_inputs(out_path, args.template, getattr(args, "gpx", None), getattr(args, "wav", None))
     tpl_im, tpl_alpha = load_template(args.template)
     try:
         size = output_size_for(tpl_im.size, args.size)
     except ValueError as e:
         raise SystemExit(str(e)) from e
-    w, h = size
+    # Draw once in template coordinates. Resizing a seeded design should
+    # preserve the terrain, stars, waveform and finish across output sizes.
+    w, h = tpl_im.size
 
     try:
         if args.kind == "topo":
@@ -769,9 +792,12 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as e:
             raise SystemExit(str(e)) from e
 
+    if size != tpl_im.size:
+        art = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
+        rgb = np.asarray(art.resize(size, Image.Resampling.LANCZOS))
+    w, h = size
     alpha = template_alpha_for(tpl_alpha, size)
     out = apply_template_mask(rgb, alpha)
-    out_path = resolve_output_path(args.output, args.sanitize_filename)
     nbytes, desc = save_png_under_limit(out, out_path)
     print(f"Wrote {out_path} ({w}x{h}, {nbytes} bytes, {desc})")
     return 0

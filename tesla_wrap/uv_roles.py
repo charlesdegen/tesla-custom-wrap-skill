@@ -114,7 +114,12 @@ def _window_pixels(
     occ = float(sub.mean())
     if not sub.any():
         return occ, None
-    ys, xs = np.nonzero(sub)
+    # Trim sparse fragments of neighboring islands from the 3D projection.
+    # Retain the full occupied extent for narrow or unusual panels.
+    xs = np.flatnonzero(sub.mean(axis=0) >= 0.32)
+    ys = np.flatnonzero(sub.mean(axis=1) >= 0.32)
+    if not xs.size or not ys.size or not sub[ys[0] : ys[-1] + 1, xs[0] : xs[-1] + 1].any():
+        ys, xs = np.nonzero(sub)
     bbox = [int(xs.min() + xa), int(ys.min() + ya), int(xs.max() + xa + 1), int(ys.max() + ya + 1)]
     return occ, bbox
 

@@ -43,3 +43,23 @@ def test_long_decal_text_fits():
     # Draw bbox of non-transparent pixels stays inside the canvas.
     bbox = alpha.getbbox()
     assert bbox is not None
+
+
+def test_long_prefix_keeps_three_distinct_assets(tmp_path, square_template):
+    out = tmp_path / "pack"
+    assert main(["--template", str(square_template), "-o", str(out), "--prefix", "X" * 50]) == 0
+    assert {p.name for p in out.iterdir()} == {
+        f"{'X' * 20}_{kind}.png" for kind in ("Wrap", "Decal", "Plate")
+    }
+
+
+def test_pack_checks_all_outputs_before_writing(tmp_path, square_template):
+    import pytest
+
+    template = tmp_path / "Holiday_Plate.png"
+    square_template.rename(template)
+    before = template.read_bytes()
+    with pytest.raises(SystemExit, match="overwrite input"):
+        main(["--template", str(template), "-o", str(tmp_path)])
+    assert template.read_bytes() == before
+    assert not (tmp_path / "Holiday_Wrap.png").exists()

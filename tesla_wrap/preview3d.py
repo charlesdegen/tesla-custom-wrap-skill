@@ -1,4 +1,4 @@
-"""Build a self-contained interactive HTML preview of a wrap on a stylized 3D car."""
+"""Build a 3D wrap preview. Use --vendor-three for a self-contained offline HTML file."""
 
 from __future__ import annotations
 
@@ -13,25 +13,38 @@ from pathlib import Path
 
 from PIL import Image
 
-from tesla_wrap.common import asset_root, require_file
+from tesla_wrap.common import MODELS, protect_inputs, require_file
 from tesla_wrap.utils import WrapTemplate
 from tesla_wrap.uv_roles import assign_panel_roles, island_records
 
 THREE_VERSION = "0.160.0"
 THREE_CDN = f"https://cdn.jsdelivr.net/npm/three@{THREE_VERSION}"
-VENDOR_FILES = {
-    "three.module.js": f"{THREE_CDN}/build/three.module.js",
-    "OrbitControls.js": f"{THREE_CDN}/examples/jsm/controls/OrbitControls.js",
-    "RoomEnvironment.js": f"{THREE_CDN}/examples/jsm/environments/RoomEnvironment.js",
+MODULE_URLS = {
+    "three": f"{THREE_CDN}/build/three.module.js",
+    "three/addons/controls/OrbitControls.js": f"{THREE_CDN}/examples/jsm/controls/OrbitControls.js",
+    "three/addons/environments/RoomEnvironment.js": (
+        f"{THREE_CDN}/examples/jsm/environments/RoomEnvironment.js"
+    ),
+}
+# SHA-256 digests of the original files in the three@0.160.0 npm tarball.
+SHA256 = {
+    "three.module.js": "76dea8151bc9352aef3528b4262e249b2604f62543828328db978d060d61a495",
+    "OrbitControls.js": "5a44a9e86a2a0fb11933eed69bc2cd33c76a496854c1aed6ed776efa87d7b064",
+    "RoomEnvironment.js": "e21f41b7ef2016f2984a5d27850b42dffa797a6a194a138e288b06576d765a7b",
+    "LICENSE": "852e0e8699169bf9f6fdc6bda3e682d078dcbc738b5d33e74df594721bff271d",
 }
 
 
 def png_data_url(path: Path) -> tuple[str, tuple[int, int]]:
-    im = Image.open(path).convert("RGBA")
-    bg = Image.new("RGBA", im.size, (58, 62, 70, 255))
-    bg.alpha_composite(im)
+    try:
+        with Image.open(path) as source:
+            im = source.convert("RGBA")
+    except OSError as exc:
+        raise SystemExit(f"cannot read wrap {path}: {exc}") from exc
+    # Keep the actual UV pixels and transparency, stripping image metadata.
+    im.info.clear()
     buf = io.BytesIO()
-    bg.convert("RGB").save(buf, format="PNG", optimize=True)
+    im.save(buf, format="PNG", optimize=True)
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
     return "data:image/png;base64," + b64, im.size
 
@@ -70,30 +83,29 @@ def preview_meta(tpl: WrapTemplate, wrap_size: tuple[int, int], model: str | Non
 
 
 def _download(url: str) -> bytes:
+    name = url.rsplit("/", 1)[-1]
     try:
-        with urllib.request.urlopen(url, timeout=30) as resp:  # noqa: S310
-            return resp.read()
-    except Exception as exc:  # noqa: BLE001
+        with urllib.request.urlopen(url, timeout=30) as resp:
+            data = resp.read(2_000_000)
+    except OSError as exc:
         raise SystemExit(f"could not download {url}: {exc}") from exc
+    if hashlib.sha256(data).hexdigest() != SHA256[name]:
+        raise SystemExit(f"integrity check failed for {url}, refusing to embed")
+    return data
 
 
-def vendor_three(dest_dir: Path) -> dict[str, str]:
-    """Write pinned Three.js files next to the HTML and return relative import URLs."""
-    vendor = dest_dir / "vendor"
-    vendor.mkdir(parents=True, exist_ok=True)
-    assets_vendor = asset_root() / "vendor"
-    urls = {}
-    for name, url in VENDOR_FILES.items():
-        target = vendor / name
-        local = assets_vendor / name
-        if local.is_file():
-            target.write_bytes(local.read_bytes())
-        elif not target.is_file():
-            target.write_bytes(_download(url))
-        urls[name] = f"vendor/{name}"
-        digest = hashlib.sha384(target.read_bytes()).digest()
-        urls[name + ".sri"] = "sha384-" + base64.b64encode(digest).decode("ascii")
-    return urls
+def import_map(offline: bool) -> str:
+    """Avoid file:// module restrictions by embedding verified modules as data URLs."""
+    if not offline:
+        return json.dumps({"imports": MODULE_URLS})
+    license_text = _download(f"{THREE_CDN}/LICENSE")
+    imports = {}
+    for specifier, url in MODULE_URLS.items():
+        module = _download(url)
+        if specifier == "three":
+            module = b"/*\n" + license_text + b"*/\n" + module
+        imports[specifier] = "data:text/javascript;base64," + base64.b64encode(module).decode("ascii")
+    return json.dumps({"imports": imports})
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -103,12 +115,15 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--output", "-o", required=True, type=Path)
     ap.add_argument("--title", default=None, help="page title (default: wrap file name)")
     ap.add_argument(
-        "--model", default=None, help="optional model slug, e.g. cybertruck or modely-2025-premium"
+        "--model",
+        choices=sorted(MODELS),
+        type=lambda slug: slug.strip().lower().replace("_", "-").replace(" ", "-"),
+        help="override model inferred from template path or dimensions",
     )
     ap.add_argument(
         "--vendor-three",
         action="store_true",
-        help="bundle pinned Three.js next to the HTML for offline viewing",
+        help="download and verify Three.js now, then embed it for offline viewing",
     )
     return ap
 
@@ -118,7 +133,8 @@ def main(argv: list[str] | None = None) -> int:
 
     require_file(args.wrap, "wrap")
     require_file(args.template, "template")
-    asset = asset_root() / "preview3d.html"
+    asset = Path(__file__).parent / "assets" / "preview3d.html"
+    protect_inputs(args.output, args.wrap, args.template, asset)
     if not asset.is_file():
         raise SystemExit(f"viewer template missing: {asset}")
 
@@ -127,23 +143,13 @@ def main(argv: list[str] | None = None) -> int:
     meta = preview_meta(tpl, size, args.model)
     title = html.escape(args.title or f"Wrap preview: {args.wrap.stem}", quote=True)
     page = asset.read_text(encoding="utf-8")
-    page = page.replace("__TITLE__", title)
     page = page.replace("__WRAP_DATA__", data_url)
-    page = page.replace("__META_JSON__", json.dumps(meta).replace("</", "<\\/"))
+    page = page.replace("__META_JSON__", json.dumps(meta).replace("<", "\\u003c"))
+    page = page.replace("__IMPORT_MAP__", import_map(args.vendor_three))
+    # Interpolate user input last so literal template tokens in titles stay literal.
+    page = page.replace("__TITLE__", title)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    if args.vendor_three:
-        urls = vendor_three(args.output.parent)
-        page = page.replace("__THREE_URL__", urls["three.module.js"])
-        page = page.replace("__ORBIT_URL__", urls["OrbitControls.js"])
-        page = page.replace("__ROOM_URL__", urls["RoomEnvironment.js"])
-        page = page.replace("__THREE_SRI__", urls["three.module.js.sri"])
-    else:
-        page = page.replace("__THREE_URL__", f"{THREE_CDN}/build/three.module.js")
-        page = page.replace("__ORBIT_URL__", f"{THREE_CDN}/examples/jsm/controls/OrbitControls.js")
-        page = page.replace("__ROOM_URL__", f"{THREE_CDN}/examples/jsm/environments/RoomEnvironment.js")
-        page = page.replace("__THREE_SRI__", "")
-
     args.output.write_text(page, encoding="utf-8")
     assigned = sum(1 for v in meta["roles"].values() if v)
     print(

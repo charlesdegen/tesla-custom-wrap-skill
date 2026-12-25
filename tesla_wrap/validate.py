@@ -1,12 +1,13 @@
-"""Validate wrap, decal, and license-plate PNGs against Tesla Paint Shop rules."""
+"""Check wrap PNGs and apply local decal and license-plate compatibility checks."""
 
 from __future__ import annotations
 
 import argparse
+import io
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 from tesla_wrap.common import (
     DECAL_SIZE,
@@ -19,6 +20,7 @@ from tesla_wrap.common import (
     SAFE_BYTES,
     filename_problems,
     load_template,
+    template_alpha_for,
 )
 
 ASSET_TYPES = ("wrap", "decal", "plate", "auto")
@@ -33,7 +35,7 @@ def check_alpha(im: Image.Image, tpl_size, tpl_alpha: np.ndarray) -> tuple[list[
     w, h = im.size
     tw, th = tpl_size
     if (w, h) != (tw, th):
-        same_aspect = abs((w / h) - (tw / th)) <= 0.01
+        same_aspect = h == round(w * th / tw) if tw >= th else w == round(h * tw / th)
         stretched_cybertruck = (tw, th) == (1024, 768) and w == h
         if not same_aspect and not stretched_cybertruck:
             errors.append(
@@ -46,9 +48,13 @@ def check_alpha(im: Image.Image, tpl_size, tpl_alpha: np.ndarray) -> tuple[list[
             )
         else:
             warnings.append(f"size {w}x{h} differs from template {tw}x{th}; comparing scaled masks")
-        tpl_alpha = np.array(Image.fromarray(tpl_alpha).resize((w, h), Image.Resampling.LANCZOS))
-    a = np.array(im.convert("RGBA"))[..., 3].astype(int)
-    t = tpl_alpha.astype(int)
+        tpl_alpha = template_alpha_for(tpl_alpha, (w, h))
+    rgba = np.asarray(im.convert("RGBA"))
+    a = rgba[..., 3]
+    t = tpl_alpha
+    if not np.any((a > 0) & (t > 0)):
+        errors.append("no visible pixels on the template panels")
+        return errors, warnings
 
     outside = t == 0
     if outside.any():
@@ -58,6 +64,8 @@ def check_alpha(im: Image.Image, tpl_size, tpl_alpha: np.ndarray) -> tuple[list[
                 f"{leak:.1%} of pixels outside the template mask are not transparent; "
                 "re-apply the template alpha"
             )
+        elif np.any(a[outside]):
+            warnings.append("some pixels extend outside the template mask; check panel edges")
     inside = t >= 250
     if inside.any():
         coverage = (a[inside] >= 128).mean()
@@ -66,14 +74,13 @@ def check_alpha(im: Image.Image, tpl_size, tpl_alpha: np.ndarray) -> tuple[list[
                 f"only {coverage:.1%} of the paintable area is opaque; parts of the car "
                 "may show the design underneath or look unpainted"
             )
-    diff = np.abs(a - t).mean()
+    diff = np.abs(a.astype(np.int16) - t).mean()
     if diff > 24:
         warnings.append(
             f"alpha differs from the template mask (mean difference {diff:.1f}/255); "
             "acceptable if intentional, otherwise copy the template alpha"
         )
-    rgb = np.array(im.convert("RGBA"))[..., :3]
-    if outside.any() and (rgb[outside].max(axis=-1) > 0).any():
+    if np.any(rgba[a == 0, :3]):
         warnings.append("hidden color data exists under fully transparent pixels (harmless, but larger)")
     return errors, warnings
 
@@ -94,119 +101,111 @@ def detect_asset_type(path: Path, im: Image.Image | None) -> str:
     return "wrap"
 
 
-def _open_image(path: Path) -> tuple[Image.Image | None, list[str]]:
-    errors: list[str] = []
-    try:
-        im = Image.open(path)
-        im.load()
-        return im, errors
-    except Exception as e:  # noqa: BLE001
-        errors.append(f"cannot read image: {e}")
-        return None, errors
+def _read_png(path: Path) -> Image.Image:
+    # Check chunk CRCs and decode the same bounded snapshot. Pillow verify()
+    # stops at the IEND header, so also require the complete PNG end marker.
+    with path.open("rb") as f:
+        data = f.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise ValueError(f"file exceeds {MAX_BYTES} bytes")
+    with Image.open(io.BytesIO(data), formats=["PNG"]) as header:
+        if max(header.size) > 2048:
+            raise ValueError(f"size is {header.width}x{header.height}; maximum supported side is 2048 px")
+        if getattr(header, "n_frames", 1) != 1:
+            raise ValueError("expected a static PNG, found multiple frames")
+        header.verify()
+    if not data.endswith(b"\x00\x00\x00\x00IEND\xae\x42\x60\x82"):
+        raise ValueError("missing or invalid PNG end marker")
+    im = Image.open(io.BytesIO(data), formats=["PNG"])
+    im.load()
+    return im
 
 
-def validate_wrap_file(
-    path: Path, template: Path | None
-) -> tuple[bool, list[str], list[str], Image.Image | None, int]:
-    errors: list[str] = []
+Validation = tuple[bool, list[str], list[str], Image.Image | None, int]
+
+
+def _validate_file(path: Path, template: Path | None, kind: str) -> tuple[str, Validation]:
+    errors = filename_problems(path)
     warnings: list[str] = []
     nbytes = path.stat().st_size
-    errors.extend(filename_problems(path))
     if nbytes > MAX_BYTES:
         errors.append(f"file is {nbytes} bytes; maximum is {MAX_BYTES} bytes (1 MB)")
-    elif nbytes > SAFE_BYTES:
-        warnings.append(f"file is {nbytes} bytes; under 1 MB but close to the limit")
+        return kind, (False, errors, warnings, None, nbytes)
+    try:
+        im = _read_png(path)
+    except UnidentifiedImageError:
+        errors.append("unrecognized PNG data. Export the image as PNG before validating")
+        return kind, (False, errors, warnings, None, nbytes)
+    except Exception as exc:
+        errors.append(f"cannot read a complete PNG: {exc}")
+        return kind, (False, errors, warnings, None, nbytes)
 
-    im, open_errors = _open_image(path)
-    errors.extend(open_errors)
-    if im is not None:
-        if im.format != "PNG":
-            errors.append(f"format is {im.format}; must be PNG")
-        w, h = im.size
+    w, h = im.size
+    if kind == "auto":
+        # A 512px masked wrap is indistinguishable from a decal by size and alpha.
+        kind = "wrap" if template is not None and im.size == DECAL_SIZE else detect_asset_type(path, im)
+        if im.size == DECAL_SIZE:
+            warnings.append(f"512x512 could be a wrap or decal. Checking as {kind}. Set --asset-type.")
+
+    has_alpha = "A" in im.getbands() or "transparency" in im.info
+    if has_alpha and im.convert("RGBA").getbbox() is None:
+        errors.append("image is fully transparent")
+
+    if kind == "wrap":
+        if nbytes > SAFE_BYTES:
+            warnings.append(f"file is {nbytes} bytes; close to the size limit")
         if not (MIN_SIDE <= w <= MAX_SIDE and MIN_SIDE <= h <= MAX_SIDE):
             errors.append(f"size is {w}x{h}; each side must be {MIN_SIDE}..{MAX_SIDE} px")
-        tpl = None
-        tpl_alpha = None
-        if template is not None:
+        elif template is not None:
             tpl_im, tpl_alpha = load_template(template)
-            tpl = tpl_im.size
-        if w != h and (w, h) not in KNOWN_NONSQUARE and (tpl is None or (w, h) != tpl):
-            errors.append(f"size is {w}x{h}; wraps must be square (Cybertruck may be 1024x768)")
-        if tpl is not None and im.format == "PNG" and tpl_alpha is not None:
-            e2, w2 = check_alpha(im, tpl, tpl_alpha)
-            errors.extend(e2)
-            warnings.extend(w2)
-        elif im.format == "PNG" and "A" not in im.getbands() and "transparency" not in im.info:
-            warnings.append("no alpha channel; pass --template to check the UV mask")
-    return (not errors), errors, warnings, im, nbytes
-
-
-def validate_decal_file(path: Path) -> tuple[bool, list[str], list[str], Image.Image | None, int]:
-    errors: list[str] = []
-    warnings: list[str] = []
-    nbytes = path.stat().st_size
-    errors.extend(filename_problems(path))
-    if nbytes > MAX_BYTES:
-        errors.append(f"file is {nbytes} bytes; maximum is {MAX_BYTES} bytes (1 MB)")
-    im, open_errors = _open_image(path)
-    errors.extend(open_errors)
-    if im is not None:
-        if im.format != "PNG":
-            errors.append(f"format is {im.format}; must be PNG")
-        w, h = im.size
-        if (w, h) != DECAL_SIZE:
-            warnings.append(
-                f"size is {w}x{h}; this project writes {DECAL_SIZE[0]}x{DECAL_SIZE[1]} decals "
-                "because Tesla has not published decal dimensions"
-            )
-        if min(w, h) < 64 or max(w, h) > 2048:
-            errors.append(f"size is {w}x{h}; decal dimensions look implausible")
-        if "A" not in im.getbands() and "transparency" not in im.info:
-            warnings.append("decal has no alpha channel; a transparent background is the usual default")
+            mask_errors, mask_warnings = check_alpha(im, tpl_im.size, tpl_alpha)
+            errors.extend(mask_errors)
+            warnings.extend(mask_warnings)
         else:
-            alpha = np.array(im.convert("RGBA"))[..., 3]
-            if (alpha == 0).mean() < 0.05:
-                warnings.append("decal is almost fully opaque; Paint Shop decals usually keep transparency")
-    return (not errors), errors, warnings, im, nbytes
-
-
-def validate_plate_file(path: Path) -> tuple[bool, list[str], list[str], Image.Image | None, int]:
-    errors: list[str] = []
-    warnings: list[str] = []
-    nbytes = path.stat().st_size
-    errors.extend(filename_problems(path))
-    if nbytes > PLATE_MAX_BYTES:
-        errors.append(
-            f"file is {nbytes} bytes; plate backgrounds must be <= {PLATE_MAX_BYTES} bytes (500 KB)"
-        )
-    im, open_errors = _open_image(path)
-    errors.extend(open_errors)
-    if im is not None:
-        if im.format != "PNG":
-            errors.append(f"format is {im.format}; must be PNG")
+            if w != h and im.size not in KNOWN_NONSQUARE:
+                errors.append(f"size is {w}x{h}; pass --template to verify a scaled non-square layout")
+            if not has_alpha:
+                warnings.append("image has no alpha channel")
+            warnings.append("UV mask unchecked; pass --template to check panel coverage")
+    elif kind == "decal":
+        if im.size != DECAL_SIZE:
+            warnings.append(f"size is {w}x{h}; this project writes {DECAL_SIZE[0]}x{DECAL_SIZE[1]} decals")
+        if min(w, h) < 64:
+            errors.append(f"size is {w}x{h}; this project checks decals with sides of 64..2048 px")
+        if not has_alpha:
+            warnings.append("decal has no alpha channel; a transparent background is the usual default")
+        elif (np.asarray(im.convert("RGBA"))[..., 3] == 0).mean() < 0.05:
+            warnings.append("decal is almost fully opaque; Paint Shop decals usually keep transparency")
+    elif kind == "plate":
+        if nbytes > PLATE_MAX_BYTES:
+            errors.append(
+                f"file is {nbytes} bytes; plate backgrounds must be <= {PLATE_MAX_BYTES} bytes (500 KB)"
+            )
         if im.size not in PLATE_SIZES:
-            allowed = ", ".join(f"{w}x{h}" for w, h in sorted(PLATE_SIZES))
-            errors.append(f"size is {im.size[0]}x{im.size[1]}; plate backgrounds must be one of {allowed}")
-    return (not errors), errors, warnings, im, nbytes
+            allowed = ", ".join(f"{sw}x{sh}" for sw, sh in sorted(PLATE_SIZES))
+            errors.append(f"size is {w}x{h}; plate backgrounds must be one of {allowed}")
+    else:
+        raise ValueError(f"unknown asset type: {kind}")
+    return kind, (not errors, errors, warnings, im, nbytes)
+
+
+def validate_wrap_file(path: Path, template: Path | None) -> Validation:
+    return _validate_file(path, template, "wrap")[1]
+
+
+def validate_decal_file(path: Path) -> Validation:
+    return _validate_file(path, None, "decal")[1]
+
+
+def validate_plate_file(path: Path) -> Validation:
+    return _validate_file(path, None, "plate")[1]
 
 
 def validate(path: Path, template: Path | None, asset_type: str = "wrap") -> bool:
     if not path.is_file():
         print(f"FAIL {path}: file not found")
         return False
-
-    kind = asset_type
-    preview_im = None
-    if kind == "auto":
-        preview_im, _ = _open_image(path)
-        kind = detect_asset_type(path, preview_im)
-
-    if kind == "decal":
-        ok, errors, warnings, im, nbytes = validate_decal_file(path)
-    elif kind == "plate":
-        ok, errors, warnings, im, nbytes = validate_plate_file(path)
-    else:
-        ok, errors, warnings, im, nbytes = validate_wrap_file(path, template)
+    kind, (ok, errors, warnings, im, nbytes) = _validate_file(path, template, asset_type)
 
     status = "PASS" if ok else "FAIL"
     dims = f"{im.size[0]}x{im.size[1]}" if im is not None else "?"
@@ -226,7 +225,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--asset-type",
         choices=ASSET_TYPES,
         default="wrap",
-        help="wrap (default), decal, plate, or auto-detect from dimensions",
+        help="wrap (default), decal, plate, or auto by size and transparency; "
+        "auto treats 512x512 as a wrap with --template",
     )
     return ap
 

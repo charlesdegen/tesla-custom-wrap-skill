@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from tesla_wrap.common import require_file
+from tesla_wrap.common import protect_inputs, require_file
 from tesla_wrap.utils import find_font
 
 BG = (58, 62, 70)
@@ -35,6 +35,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
+    protect_inputs(args.output, args.template, *args.files)
+    if args.tile <= 0 or args.columns < 0:
+        raise SystemExit("--tile must be positive and --columns cannot be negative")
+
     items: list[tuple[str, Image.Image]] = []
     if args.template:
         require_file(args.template, "template")
@@ -44,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
         items.append((f.stem, flatten(f)))
 
     n = len(items)
-    cols = args.columns if args.columns > 0 else min(4, n)
+    cols = min(args.columns or 4, n)
     rows = math.ceil(n / cols)
     pad = max(12, args.tile // 32)
     label_h = max(28, args.tile // 12)

@@ -10,3 +10,4 @@ output/
 .ruff_cache/
 dist/
 build/
+tesla-custom-wraps.zip

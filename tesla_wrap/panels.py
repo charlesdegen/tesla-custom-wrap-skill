@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import colorsys
+import math
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +24,7 @@ from PIL import Image, ImageDraw, ImageOps
 from tesla_wrap.common import (
     apply_template_mask,
     parse_color,
+    protect_inputs,
     require_file,
     resolve_output_path,
     save_png_under_limit,
@@ -142,10 +144,17 @@ def parse_place(spec: str) -> dict:
         if "=" not in p:
             raise SystemExit(f"bad option {p!r} in --place {spec!r}")
         k, v = p.split("=", 1)
-        if k == "rot":
-            rot = float(v)
-        elif k == "scale":
-            scale = float(v)
+        if k in ("rot", "scale"):
+            try:
+                value = float(v)
+                if not math.isfinite(value):
+                    raise ValueError
+            except ValueError as exc:
+                raise SystemExit(f"--place {k} must be a finite number") from exc
+            if k == "rot":
+                rot = value
+            else:
+                scale = value
         elif k == "mode":
             if v not in ("cover", "contain"):
                 raise SystemExit("--place mode must be cover or contain")
@@ -158,7 +167,8 @@ def parse_place(spec: str) -> dict:
 
 
 def place_on_island(canvas: Image.Image, tpl: WrapTemplate, row: dict, spec: dict) -> None:
-    src = ImageOps.exif_transpose(Image.open(spec["path"])).convert("RGBA")
+    with Image.open(spec["path"]) as image:
+        src = ImageOps.exif_transpose(image).convert("RGBA")
     if spec["rot"]:
         src = src.rotate(spec["rot"], expand=True, resample=Image.Resampling.BICUBIC)
     x0, y0, x1, y1 = row["bbox"]
@@ -168,22 +178,24 @@ def place_on_island(canvas: Image.Image, tpl: WrapTemplate, row: dict, spec: dic
     else:
         s = min(bw / src.width, bh / src.height)
     s *= spec["scale"]
-    nw, nh = max(1, int(round(src.width * s))), max(1, int(round(src.height * s)))
-    art = src.resize((nw, nh), Image.Resampling.LANCZOS)
-
-    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    if s == 0:
+        raise SystemExit("--place scale is too small to sample this image")
+    # Crop before scaling so a wide panorama or a large zoom never builds
+    # an intermediate canvas larger than the target island.
+    dx = max(0.0, (src.width - bw / s) / 2)
+    dy = max(0.0, (src.height - bh / s) / 2)
+    if dx >= src.width / 2 or dy >= src.height / 2:
+        raise SystemExit("--place scale is too large to sample this image")
+    nw = bw if dx else max(1, round(src.width * s))
+    nh = bh if dy else max(1, round(src.height * s))
+    art = src.resize((nw, nh), Image.Resampling.LANCZOS, box=(dx, dy, src.width - dx, src.height - dy))
     px = x0 + (bw - nw) // 2
     py = y0 + (bh - nh) // 2
-    layer.paste(art, (px, py), art)
 
-    # Clip to this island only, including soft template edges.
-    island = (tpl.labels == row["label"]).astype(np.float32)
-    edge = tpl.alpha.astype(np.float32) / 255.0
-    clip = island * np.where(tpl.mask, 1.0, edge)
-    la = np.array(layer).astype(np.float32)
-    la[..., 3] *= clip
-    layer = Image.fromarray(np.clip(la, 0, 255).astype(np.uint8), "RGBA")
-    canvas.alpha_composite(layer)
+    # Apply logo opacity exactly once. The final wrap supplies the UV edge alpha.
+    selected = tpl.labels[py : py + nh, px : px + nw] == row["label"]
+    art.putalpha(Image.fromarray(np.where(selected, np.asarray(art.getchannel("A")), 0)))
+    canvas.alpha_composite(art, (px, py))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -217,6 +229,7 @@ def main(argv: list[str] | None = None) -> int:
     by_id = {r["id"]: r for r in rows}
 
     if args.inspect:
+        protect_inputs(args.output, args.template)
         shown = [r for r in rows if r["area"] >= args.min_area]
         render_inspect(tpl, shown, args.output)
         print(f"Wrote {args.output} ({len(shown)} islands)")
@@ -231,8 +244,14 @@ def main(argv: list[str] | None = None) -> int:
     if not args.place:
         raise SystemExit("nothing to do: pass --inspect or at least one --place")
 
+    out_path = resolve_output_path(args.output, args.sanitize_filename)
+    placements = [parse_place(s) for s in args.place]
+    protect_inputs(out_path, args.template, args.base_wrap, *(spec["path"] for spec in placements))
+
     if args.base_wrap:
-        base = Image.open(args.base_wrap).convert("RGBA")
+        require_file(args.base_wrap, "base wrap")
+        with Image.open(args.base_wrap) as image:
+            base = image.convert("RGBA")
         if base.size != tpl.size:
             base = base.resize(tpl.size, Image.Resampling.LANCZOS)
         canvas = Image.new("RGBA", tpl.size, (0, 0, 0, 0))
@@ -244,8 +263,7 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(str(e)) from e
         canvas = Image.new("RGBA", tpl.size, col + (255,))
 
-    for spec_s in args.place:
-        spec = parse_place(spec_s)
+    for spec in placements:
         if spec["island"] not in by_id:
             raise SystemExit(f"unknown island {spec['island']!r}; run --inspect to list IDs")
         require_file(spec["path"], "image")
@@ -253,7 +271,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Placed {spec['path'].name} on {spec['island']} ({by_id[spec['island']]['hint']})")
 
     out = apply_template_mask(np.array(canvas.convert("RGB")), tpl.alpha)
-    out_path = resolve_output_path(args.output, args.sanitize_filename)
     nbytes, desc = save_png_under_limit(out, out_path)
     print(f"Wrote {out_path} ({tpl.width}x{tpl.height}, {nbytes} bytes, {desc})")
     return 0
