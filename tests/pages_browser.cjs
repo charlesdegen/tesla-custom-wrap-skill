@@ -131,10 +131,24 @@ async function check(browser, catalog, slug, mode) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
+    const simulateOutage = Boolean(TESLA_MESH_DIR && phone);
+    const attempts = [];
     if (TESLA_MESH_DIR) {
       await page.route(/\.glb(\?|$)/, (route) => {
         const file = basename(new URL(route.request().url()).pathname);
         if (!Object.hasOwn(catalog, basename(file, ".glb"))) return route.abort();
+        if (simulateOutage) {
+          const req = route.request();
+          attempts.push(req.url());
+          if (new URL(req.url()).hostname !== "api.github.com")
+            return route.fulfill({
+              status: attempts.length === 1 ? 503 : 403,
+              body: "unavailable",
+              headers: { "Access-Control-Allow-Origin": "*" },
+            });
+          if (req.headers().accept !== "application/vnd.github.raw+json" || req.headers().authorization)
+            return route.abort();
+        }
         return route.fulfill({
           path: resolve(TESLA_MESH_DIR, file),
           contentType: "model/gltf-binary",
@@ -147,6 +161,10 @@ async function check(browser, catalog, slug, mode) {
     assert.ok((await page.goto(url.href)).ok(), url.href);
     assert.ok((await page.title()).trim(), "Missing page title");
     await ready(page, slug);
+    if (simulateOutage) {
+      assert.deepEqual(attempts, catalog[slug].urls);
+      assert.equal(attempts.length, 3);
+    }
     if (mode !== "direct") await capture(page, mode);
     if (mode === "desktop") await inspect(page, catalog);
     else await verifyUpload(page, slug);
