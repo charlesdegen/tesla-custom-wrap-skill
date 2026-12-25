@@ -465,6 +465,76 @@ export function mountViewer(meta, initial, mask, options = {}) {
       rear: [0, 0.08, 1],
       top: [0, 1, 0.0001],
     };
+    const proofNames = {
+      iso: "Three-quarter",
+      side: "Left",
+      right: "Right",
+      front: "Front",
+      rear: "Rear",
+      top: "Top",
+    };
+    const proofWidth = 1200,
+      proofHeight = 800,
+      proofCameras = new Map();
+    function proofCamera(key) {
+      if (proofCameras.has(key)) return proofCameras.get(key);
+      if (!Object.hasOwn(presets, key)) throw new Error("Unknown preview angle.");
+      // Frame the actual car once per angle. A separate camera leaves the user's
+      // zoom, view offset and any remaining OrbitControls motion untouched.
+      const slope = 0.18;
+      const fov = 2 * THREE.MathUtils.radToDeg(Math.atan(slope));
+      const shot = new THREE.PerspectiveCamera(fov, proofWidth / proofHeight, 0.05, 100);
+      shot.lookAt(new THREE.Vector3(...presets[key]).negate());
+      shot.updateMatrixWorld();
+      const v = slope * 0.9,
+        h = v * shot.aspect;
+      const transform = new THREE.Matrix4(),
+        p = new THREE.Vector3();
+      let left = Infinity,
+        right = -Infinity,
+        bottom = Infinity,
+        top = -Infinity;
+      // For a camera distance d, each vertex must satisfy
+      // |x - centerX| <= h * (d - z), and likewise for y. This also fits the
+      // near corners of the three-quarter view without shrinking the side views.
+      car.traverseVisible((obj) => {
+        if (!obj.isMesh) return;
+        const position = obj.geometry.getAttribute("position");
+        transform.multiplyMatrices(shot.matrixWorldInverse, obj.matrixWorld);
+        for (let i = 0; i < position.count; i++) {
+          p.fromBufferAttribute(position, i).applyMatrix4(transform);
+          left = Math.min(left, p.x - h * p.z);
+          right = Math.max(right, p.x + h * p.z);
+          bottom = Math.min(bottom, p.y - v * p.z);
+          top = Math.max(top, p.y + v * p.z);
+        }
+      });
+      const d = Math.max((right - left) / (2 * h), (top - bottom) / (2 * v));
+      shot.position.set((left + right) / 2, (bottom + top) / 2, d).applyQuaternion(shot.quaternion);
+      proofCameras.set(key, shot);
+      return shot;
+    }
+    function proofViews(keys = Object.keys(proofNames)) {
+      signal.throwIfAborted();
+      if (fallbackReason || renderer.getContext().isContextLost()) throw new Error("3D preview unavailable.");
+      const previous = renderer.getSize(new THREE.Vector2());
+      const ratio = renderer.getPixelRatio(),
+        background = scene.background;
+      try {
+        // Use the same antialiased sRGB drawing buffer and tone mapping as the
+        // live preview. The returned canvases hold independent copies.
+        renderer.setDrawingBufferSize(proofWidth, proofHeight, 1);
+        scene.background = new THREE.Color(0xf1f3f6);
+        return keys.map((key) => {
+          renderer.render(scene, proofCamera(key));
+          return { name: proofNames[key], canvas: imageCanvas(canvas, canvas.width, canvas.height) };
+        });
+      } finally {
+        scene.background = background;
+        renderer.setDrawingBufferSize(previous.x, previous.y, ratio);
+        renderer.render(scene, camera);
+      }
+    }
     function aim() {
       const preset = byId("viewpreset").value;
       const direction = new THREE.Vector3(...presets[preset]).normalize();
@@ -600,6 +670,7 @@ export function mountViewer(meta, initial, mask, options = {}) {
       panels,
       mask: maskData,
       pick,
+      proofViews,
       signal,
       orbit(enabled) {
         controls.enabled = enabled;

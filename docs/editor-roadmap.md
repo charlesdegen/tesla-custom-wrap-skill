@@ -30,6 +30,14 @@ Choose **AI artwork** and enter “snowy peaks under a rose sunset, vintage trav
 - **Live preview** keeps the same random seed during edits. The dice request fresh noise. The queue retains only the latest pending prompt. Stop or collapse the panel to cancel outstanding work. Save a project to retain the resulting pixels. The prompt and seed are absent from the project.
 - **Full-body artwork** measures the painted bands on the selected mesh. It places the subject upright on each side and projects it separately across the nose and tail. A paired seam samples the same image point. Separate surfaces and sharp folds can still break a motif. Corner detail may stretch or repeat. Inspect all sides and verify the final result in Paint Shop.
 
+### Composition, placement and review
+
+**Explore 10** runs ten seeds sequentially in the same worker. Each thumbnail uses the current vehicle, other layers and camera angle appropriate for the selected panel. **Try 10 styles** runs ten more prompts with a fixed seed and a different style prefix. The text field shows the chosen instruction after applying a result. Short prompts leave more space in the 75-token context. CPU batches can take minutes. Select an early result to stop the remaining work. Switching between completed sets reuses the previews until the dialog closes.
+
+**Fit subject** weighs transparency, local detail and color contrast. The estimated center can miss a face or choose the stronger of two subjects. Drag to correct it, or try **Fill panels** for a centered crop. The **Panels** selector separates both sides, hood and front, and rear according to the model’s UV islands. Duplicate a layer to set different framing per region. The full-body design combines all three. Paired edge pixels share a projection and panel assignment.
+
+**Review all six views** uses the live model, finish, lighting and grid. Save the six views as one 1992 × 2202 comparison PNG or select a camera to keep inspecting. The ten-look sheet is 1992 × 2730. Use **Download wrap PNG** to export the native texture for Paint Shop.
+
 ### Patterns and cutouts
 
 The browser uses [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) to compare prompt meaning with design and color descriptions. The pattern renderer combines those matches with explicit colors, a palette and a seed. The 14 families cover racing stripes, mountains, contours, florals, waves, lightning, pixel art, skylines, animal markings, space, camouflage, geometry, flames and circuits. This approach supports reproducible pattern recipes.
@@ -62,4 +70,4 @@ Keep exports within 980,000 bytes and filenames within 30 characters including t
 
 With owner consent, measure time to the first accepted export, reversed lettering caught before transfer and how often designers keep a generated option. Record trim, software version and any visible panel offset when reporting an in-car mismatch. Keep private artwork out of public reports.
 
-For free-form artwork, CI checks CLIP token IDs, all 12 mesh projections, consent and a corrupted download. The full release suite generates and exports an image on each template with the real model. It also tests live prompt replacement, seed reuse, reroll, undo, movement, scale, saving and reopening a project. The validator compares every export with the original Tesla alpha channel.
+For free-form artwork, CI checks CLIP token IDs, framing, both projection modes across 12 meshes, consent, a corrupted download and six-view rendering from a local image. The full release suite generates and exports an image on each template with the real model. It also tests live prompt replacement, seed reuse, reroll, undo, movement, scale, saving and reopening a project. The validator compares every export with the original Tesla alpha channel.

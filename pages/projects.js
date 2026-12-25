@@ -81,6 +81,12 @@ function settings(l) {
   return {
     anchor,
     layout: choice(l.layout, ["single", "tile", "copy", "mirror", "mural"]),
+    ...(l.layout === "mural"
+      ? {
+          muralPanel: choice(l.muralPanel ?? "all", ["all", "sides", "nose", "rear"]),
+          muralFit: choice(l.muralFit ?? "cover", ["cover", "subject"]),
+        }
+      : {}),
     ...(l.layout === "mural" && l.muralCenter !== undefined
       ? { muralCenter: { u: bounded(l.muralCenter?.u, 0, 1), v: bounded(l.muralCenter?.v, 0, 1) } }
       : {}),

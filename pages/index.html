@@ -200,6 +200,9 @@
                     <path stroke-width="3" d="M8 8h.01M12 12h.01M16 16h.01" />
                   </svg>
                 </button>
+                <button id="explore" class="secondary" hidden title="Compare ten new variations on your car">
+                  Explore 10
+                </button>
                 <button id="stopAI" class="secondary" hidden>Stop</button>
               </div>
               <progress id="modelProgress" aria-label="Loading image model" hidden></progress>
@@ -310,11 +313,40 @@
                   </select></label
                 >
               </div>
+              <div id="muralOptions" hidden>
+                <label class="row"
+                  >Panels<select id="muralPanel">
+                    <option value="all">Full body</option>
+                    <option value="sides">Both sides</option>
+                    <option value="nose">Hood &amp; front</option>
+                    <option value="rear">Rear</option>
+                  </select></label
+                >
+                <div class="buttons">
+                  <button
+                    class="secondary"
+                    id="subjectFit"
+                    title="Frame the strongest subject inside the painted band"
+                  >
+                    Fit subject
+                  </button>
+                  <button class="secondary" id="coverFit" title="Restore a centered, edge-to-edge crop">
+                    Fill panels
+                  </button>
+                </div>
+              </div>
               <div class="row colors">
                 <label for="baseColor">Base color</label>
                 <div id="swatches"></div>
                 <input id="baseColor" type="color" value="#f1f3f6" />
               </div>
+              <button id="sixViews" class="secondary">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <path d="M9 4v16m6-16v16M3 12h18" />
+                </svg>
+                Review all six views
+              </button>
               <div class="exportRow">
                 <button id="inspect" class="secondary">Inspect</button>
                 <button id="downloadWrap" disabled>
@@ -383,6 +415,43 @@
         </footer>
       </aside>
     </main>
+    <dialog id="exploreDialog" class="review" aria-labelledby="exploreTitle">
+      <div class="row dialogHead">
+        <h2 id="exploreTitle">Explore 10 looks</h2>
+        <button class="closeDialog" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <p id="explorePrompt"></p>
+      <div class="row lookControls">
+        <p id="exploreStatus" role="status"></p>
+        <button id="otherLooks" class="link" disabled>Try 10 styles</button>
+      </div>
+      <div id="chosenLook" hidden>
+        <canvas id="chosenCar" width="800" height="400" aria-label="Selected look on the vehicle"></canvas>
+        <canvas id="chosenArt" width="512" height="512" aria-label="Selected source artwork"></canvas>
+      </div>
+      <div id="looks" class="reviewGrid"></div>
+      <div class="buttons reviewActions">
+        <button class="secondary closeDialog">Cancel</button>
+        <button class="secondary" id="saveLooks" disabled>Save sheet</button>
+        <button class="primary" id="applyLook" disabled>Use selected look</button>
+      </div>
+    </dialog>
+    <dialog id="proofDialog" class="review" aria-labelledby="proofTitle">
+      <div class="row dialogHead">
+        <h2 id="proofTitle">Review all six views</h2>
+        <button class="closeDialog" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <p id="proofModel"></p>
+      <div id="proofGrid" class="reviewGrid"></div>
+      <div class="buttons reviewActions">
+        <button class="secondary closeDialog">Back to editor</button>
+        <button class="primary" id="saveProof">Save preview sheet</button>
+      </div>
+    </dialog>
     <dialog id="modelDialog" aria-labelledby="modelTitle">
       <div class="row dialogHead">
         <h2 id="modelTitle">Generate on this device</h2>
@@ -605,7 +674,9 @@
         <li>
           <b>Generate artwork.</b> Describe a subject, palette and style in AI artwork. Select Generate wrap.
           Live preview updates after you pause typing. Drag the subject on the car, change its scale or choose
-          another layout. Select the small image to download the original.
+          another layout. Select the small image to download the original. Choose Explore 10 to compare fresh
+          compositions. Try 10 styles uses the same seed with different art directions. Select a result to
+          apply it.
         </li>
         <li>
           <b>AI patterns.</b> Describe a pattern. A local language model matches your prompt to a design
@@ -614,7 +685,9 @@
         </li>
         <li>
           <b>Choose a layout.</b> Place the image once, copy it to the opposite side, or repeat it as a
-          pattern. Readable keeps text upright on both doors. Mirrored reverses one side.
+          pattern. With Full-body artwork, choose the whole car, sides, hood and front, or rear under Panels.
+          Use Fit subject or Fill panels to reset framing. Readable keeps text upright on both doors. Mirrored
+          reverses one side.
         </li>
         <li>
           <b>Check wrap.</b> Open an existing transparent wrap PNG with 512–1024 pixels per side. A mismatched
@@ -622,9 +695,10 @@
           layout and reports how many pixels matched directly.
         </li>
         <li>
-          <b>Inspect the body.</b> Check lettering from both sides. Follow the numbered 64-pixel grid across
-          seams. Point or tap to find a pixel on the map. Inspect checks likely seam breaks and lettering
-          orientation. Treat findings as prompts for visual review.
+          <b>Inspect the body.</b> Check lettering from both sides. Select Review all six views to compare
+          angles and save a preview sheet. Follow the numbered 64-pixel grid across seams. Point or tap to
+          find a pixel on the map. Inspect checks likely seam breaks and lettering orientation. Treat findings
+          as prompts for visual review.
         </li>
         <li>
           <b>Download wrap PNG.</b> The flat template excludes lighting and grid lines. Save view makes a

@@ -33,6 +33,8 @@ const assets = [
   "diffusion.js",
   "freeform.js",
   "mural.js",
+  "review.js",
+  "framing.js",
   "tools.js",
   "remap.js",
   "vendor/three.module.js",

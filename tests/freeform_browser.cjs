@@ -142,6 +142,129 @@ async function editing(p) {
   await p.click("#removeArt");
   await p.uncheck("#liveAI");
 }
+async function sheet(p, button, width, height, name) {
+  const file = await download(p, button),
+    png = await readFile(await file.path());
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [width, height]);
+  if (PAGES_EVIDENCE_DIR) await file.saveAs(resolve(PAGES_EVIDENCE_DIR, name + ".png"));
+}
+async function explore(p, key, firstCase) {
+  const before = await pixels(p);
+  const source = await pixels(p, "#sourceImage");
+  const start = Date.now();
+  await p.click("#explore");
+  await p.waitForFunction(
+    () =>
+      document.querySelectorAll("#looks canvas").length === 10 ||
+      /error|fail|undefined|not |missing/i.test(document.querySelector("#exploreStatus").textContent),
+    null,
+    { timeout: 240000 },
+  );
+  const elapsed = Date.now() - start;
+  assert.equal(await p.locator("#looks canvas").count(), 10, await p.innerText("#exploreStatus"));
+  const thumbs = await Promise.all(
+    Array.from({ length: 10 }, (_, i) => pixels(p, "#looks button:nth-child(" + (i + 1) + ") canvas")),
+  );
+  assert.equal(new Set(thumbs).size, 10, "Every car preview should change");
+  assert.equal(before, await pixels(p), "Exploring altered the export");
+  await p.click("#looks button:nth-child(2)");
+  if (firstCase) {
+    const checkLayout = async () =>
+      assert.ok(
+        await p.evaluate(() => {
+          const box = document.querySelector("#looks");
+          return (
+            box.scrollWidth <= box.clientWidth + 1 &&
+            [...box.querySelectorAll("canvas")].every(
+              (c) => c.offsetHeight <= c.parentElement.clientHeight + 1,
+            )
+          );
+        }),
+        "Comparison cards clip previews",
+      );
+    await checkLayout();
+    await capture(p, "explore");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await checkLayout();
+    await capture(p, "explore-narrow");
+    await p.setViewportSize({ width: 1440, height: 960 });
+    await sheet(p, "#saveLooks", 1992, 2730, "ten-looks");
+  }
+  await p.click("#otherLooks");
+  await p.waitForSelector("#otherLooks:enabled", { timeout: 240000 });
+  const more = await Promise.all(
+    Array.from({ length: 10 }, (_, i) => pixels(p, "#looks button:nth-child(" + (i + 1) + ") canvas")),
+  );
+  assert.equal(new Set([...thumbs, ...more]).size, 20);
+  await p.click("#looks button:nth-child(5)");
+  if (firstCase) {
+    await capture(p, "styles");
+    await sheet(p, "#saveLooks", 1992, 2730, "ten-styles");
+  }
+  await p.click("#otherLooks");
+  assert.equal(await pixels(p, "#looks button:nth-child(2) canvas"), thumbs[1]);
+  assert.equal(await p.innerText("#applyLook"), "Use look 02");
+  await p.click("#otherLooks");
+  assert.equal(await p.innerText("#applyLook"), "Use low poly");
+  await p.click("#applyLook");
+  assert.match(await p.inputValue("#imagePrompt"), /^Faceted low poly geometric illustration of /);
+  assert.notEqual(await pixels(p, "#sourceImage"), source);
+  assert.notEqual(before, await pixels(p));
+  await p.click("#undo");
+  assert.equal(await pixels(p), before, "Undo failed after a look was applied");
+  assert.equal(await pixels(p, "#sourceImage"), source);
+  await p.click("#coverFit");
+  assert.notEqual(await pixels(p), before);
+  await p.click("#subjectFit");
+  assert.equal(await pixels(p), before);
+  for (const value of ["sides", "nose", "rear", "all"]) {
+    await p.selectOption("#muralPanel", value);
+    if (value === "all") assert.equal(await pixels(p), before);
+    else assert.notEqual(await pixels(p), before);
+    const mismatch = await p.evaluate((zone) => {
+      const c = document.querySelector("#designMap");
+      const data = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      const state = (window.projected ||= {});
+      if (zone !== "all") {
+        state[zone] = data;
+        return 0;
+      }
+      let mismatch = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const full = data[i] * 65536 + data[i + 1] * 256 + data[i + 2];
+        if (!data[i + 3] || full === 0xf1f3f6) continue;
+        let coverage = 0;
+        for (const a of Object.values(state)) {
+          const rgb = a[i] * 65536 + a[i + 1] * 256 + a[i + 2];
+          if (rgb === full) coverage++;
+        }
+        // getImageData unpremultiplies the antialiased outer border.
+        if (coverage !== 1 && data[i + 3] === 255) mismatch++;
+      }
+      delete window.projected;
+      return mismatch;
+    }, value);
+    assert.equal(mismatch, 0, key + " panel projections overlapped or lost coverage");
+  }
+  await p.click("#sixViews");
+  await p.waitForSelector("#proofGrid canvas");
+  const allViews = await Promise.all(
+    Array.from({ length: 6 }, (_, i) => pixels(p, "#proofGrid button:nth-child(" + (i + 1) + ") canvas")),
+  );
+  assert.equal(new Set(allViews).size, 6);
+  if (firstCase) {
+    await capture(p, "review");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await capture(p, "review-narrow");
+    await p.setViewportSize({ width: 1440, height: 960 });
+    await sheet(p, "#saveProof", 1992, 2202, "review-sheet");
+  }
+  await p.click("#proofGrid button:nth-child(2)");
+  assert.equal(await pixels(p), before);
+  assert.equal(await p.inputValue("#viewpreset"), "side");
+  console.log("EXPLORE", key, elapsed, "ms · 10 compositions + 10 styles · 3 disjoint zones · 6 views");
+}
+
 async function main() {
   for (const dir of [PAGES_EVIDENCE_DIR, EDITOR_OUTPUT_DIR]) if (dir) await mkdir(dir, { recursive: true });
   const c = await chromium.launchPersistentContext((full && FREEFORM_PROFILE) || "", {
@@ -220,6 +343,26 @@ async function main() {
       assert.ok(await p.isDisabled("#downloadWrap"));
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       console.log("PASS consent, retry, invalid bytes rejected, no artwork inserted");
+      // A normal image exercises the same framing, coverage and six-view
+      // rendering path without requiring model weights on CI runners.
+      const sample = await p.request.get(new URL(catalog[first].sample, base).href);
+      await p.setInputFiles("#artFile", {
+        name: "paint.png",
+        mimeType: "image/png",
+        buffer: await sample.body(),
+      });
+      await p.waitForSelector("#layout:enabled");
+      await p.selectOption("#layout", "mural");
+      await p.click("#subjectFit");
+      await p.selectOption("#muralPanel", "sides");
+      const sides = await pixels(p);
+      await p.selectOption("#muralPanel", "all");
+      assert.notEqual(await pixels(p), sides);
+      await p.click("#sixViews");
+      await p.waitForSelector("#proofGrid canvas");
+      assert.equal(await p.locator("#proofGrid canvas").count(), 6);
+      await sheet(p, "#saveProof", 1992, 2202, "review-sheet");
+      console.log("PASS mobile image fit, side and full-body placement, six views and sheet");
     } else {
       const hashes = new Set();
       for (const [i, key] of [first, ...Object.keys(catalog).filter((k) => k !== first)].entries()) {
@@ -253,6 +396,7 @@ async function main() {
         assert.ok(png.length <= 980000);
         if (EDITOR_OUTPUT_DIR) await file.saveAs(resolve(EDITOR_OUTPUT_DIR, key + ".png"));
         console.log("PASS", key, elapsed + "ms", result, png.length, digest.slice(0, 16));
+        if (process.argv.includes("--explore")) await explore(p, key, !i);
         if (!i) await editing(p);
       }
       assert.equal(hashes.size, 12);
