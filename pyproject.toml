@@ -33,7 +33,7 @@ tesla-wrap = "tesla_wrap.cli:main"
 include = ["tesla_wrap*"]
 
 [tool.setuptools.package-data]
-tesla_wrap = ["assets/*.html"]
+tesla_wrap = ["assets/*.html", "assets/*.js"]
 
 [tool.ruff]
 line-length = 110
