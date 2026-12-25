@@ -18,7 +18,7 @@ template="$(tesla-wrap fetch --model modely-2025-premium)"
 | Update the default Git checkout | `tesla-wrap fetch --update` |
 | Record the exact upstream revision | `git -C templates rev-parse HEAD` |
 
-If you already have the correct PNG, set `template="/path/to/template.png"` and skip Git. Only fetch and the optional 3D library download need network access once dependencies are installed.
+If you already have the correct PNG, set `template="/path/to/template.png"` and skip Git. After setup, only template fetching and loading the 3D dependencies require network access.
 
 ## Convert artwork
 
@@ -116,10 +116,19 @@ tesla-wrap preview3d --wrap output/Contour.png --template "$template" \
   --model modely-2025-premium --title "Contour · Model Y" --vendor-three -o output/Studio.html
 ```
 
-- The default HTML embeds your artwork and loads pinned Three.js modules from jsDelivr when opened. For a private or disconnected review, `--vendor-three` downloads those files during generation, checks their SHA-256 digests and embeds them with the license. Open that single file offline in a WebGL-capable browser. If the modules or WebGL are unavailable, the page displays a flat view.
-- Keep the original template folder name or pass the exact `--model` slug. An unrecognized square template defaults to a sedan. Changing the vehicle control changes only the shell. Rebuild from the correct template when changing vehicles.
-- Drag to orbit, scroll or pinch to zoom. Drop another PNG made for the same layout to compare designs. This swaps only the preview. The finish and lighting controls and **Export 2x PNG** also affect the preview only.
-- The 3D view samples approximate regions and fills gaps with an estimated color. Check the flat map for actual pixels and Paint Shop for final placement. The HTML contains the design, so share it only with intended recipients.
+The default page embeds your artwork. It loads Three.js r160 from jsDelivr and one [pinned Wrap Factory GLB](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models) from GitHub or jsDelivr when opened. The mesh download ranges from 3.3 to 24.2 MB. The viewer checks its SHA-256 before loading it. The PNG stays local.
+
+**For offline review**, use `--vendor-three` while connected. The generator verifies and embeds the modules, license and selected mesh. Open the single HTML file in a WebGL browser. To reuse a downloaded mesh, add `--mesh /path/to/modely-2025-premium.glb`. The file must match the digest for the selected trim. The HTML contains artwork and, in offline mode, third-party mesh data. Keep it private unless you have permission to share the contents.
+
+| Symptom | Resolution |
+| --- | --- |
+| Flat view with “Unknown mask” | Use the original template PNG. The viewer hashes its decoded alpha channel. Renaming a file works, editing or resizing the mask changes its identity. |
+| Trim mismatch | Check the folder, filename, optional `--model` and actual template. A model flag cannot override the mask. Rebuild with the target template to change vehicles. |
+| PNG rejected | Choose a transparent PNG for the same template. Check dimensions and alpha with `tesla-wrap validate`. Partial artwork can pass the mask check, so inspect the source pixels as well. |
+| Flat view with “3D unavailable” | Check WebGL and connectivity. Rebuild using `--vendor-three` to avoid browser network dependencies. |
+| Artwork jumps at a seam | Turn on **Alignment grid**, zoom and point at both edges. Note the coordinates and edit the corresponding islands in the original art. Rebuild and validate the PNG. |
+
+The map uses zero-based pixels from the PNG’s top left. Grid cells are 64 pixels wide and high. Column A starts at x = 0, row 1 at y = 0. The viewer follows the [vehicle’s UV coordinates](vehicle-profiles.md#alignment-checks), including the Model Y L hatch rotation. Open or drop another PNG for the same template to compare. Controls, grid and snapshots never rewrite the wrap.
 
 ## Run from source
 
@@ -158,11 +167,11 @@ mypy
 pytest
 ```
 
-To test real templates, run `tesla-wrap fetch` and then `pytest tests/official_templates.py`. CI uses a [pinned upstream revision](tesla-wrap-specs.md) for these integration checks. They verify native output dimensions, size, exact alpha, shell selection and occupied preview regions. Confirm exact seams and orientation in the car.
+To test real templates, run `tesla-wrap fetch` and then `pytest tests/official_templates.py`. CI uses a [pinned upstream revision](tesla-wrap-specs.md) for these integration checks. They verify native output dimensions, size, exact alpha, mask identification and rejection of all 132 ordered pairs of different full masks. Run `pytest -s tests/mesh_alignment.py` for the 12 external vehicle meshes. This downloads about 100 MB or reads the 12 pinned GLBs from `TESLA_MESH_DIR`. Confirm exact seams and orientation in the car.
 
 ### Browser checks
 
-CI runs the viewer with the browser network disabled at desktop and phone widths. It checks the rendered canvas, controls, PNG replacement, 2× export dimensions, network isolation and the flat fallback. The generation step requires network access to retrieve the pinned Three.js files.
+CI runs the viewer with the browser network disabled at desktop and phone widths. It checks the rendered canvas, controls, PNG replacement, 2× export dimensions, network isolation and the flat fallback. With `TESLA_MESH_DIR` pointing to the directory of verified GLBs, the script also checks four rendered door pixels on each of the 12 vehicles against a coordinate-coded test wrap. Generation retrieves verified Three.js files and, without a local copy, one Model Y Premium mesh.
 
 To reproduce from a source checkout with Node.js, Chrome, the CLI and templates already available, set `CHROME_BIN` to your Chrome executable. The example uses the Ubuntu executable name.
 

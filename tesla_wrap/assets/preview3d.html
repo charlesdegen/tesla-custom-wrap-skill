@@ -5,522 +5,536 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <style>
-  :root { color-scheme: dark; }
-  html, body { margin: 0; height: 100%; background: #1c1f24; color: #e8eaed; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
-  body { display: grid; grid-template-rows: auto minmax(280px, 1fr); overflow: auto; }
-  header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: #15181c; border-bottom: 1px solid #2c3138; flex-wrap: wrap; }
-  header h1 { overflow-wrap: anywhere; font-size: 16px; margin: 0; font-weight: 600; }
-  label { display: flex; gap: 6px; align-items: center; }
-  button, select { background: #2a3038; color: #e8eaed; border: 1px solid #3a424c; border-radius: 6px; padding: 4px 8px; }
-  main { display: grid; grid-template-columns: 1.4fr minmax(0, 1fr); min-height: 0; }
-  #view { position: relative; min-height: 280px; min-width: 0; }
-  #gl, #fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  #fallback { display: none; }
-  aside { border-left: 1px solid #2c3138; padding: 12px; overflow: auto; background: #20242a; min-height: 0; }
-  aside h2 { font-size: 13px; margin: 0 0 8px; color: #b8c0cc; font-weight: 600; }
-  #uv { width: 100%; height: auto; background: #3a3e46; border-radius: 6px; }
-  .note { color: #9aa3af; font-size: 12px; margin-top: 8px; }
-  #status { color: #f0c36a; font-size: 12px; }
-  #drop { outline: 2px dashed transparent; }
-  #drop.drag { outline-color: #7fd1c8; }
-  @media (max-width: 800px) {
-    html, body { overflow: auto; height: auto; }
-    body { display: block; }
-    main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(280px, 52vh) auto; height: auto; }
-    aside { border-left: 0; border-top: 1px solid #2c3138; overflow: visible; }
-    #view { min-height: 280px; height: 52vh; }
-  }
-  @media (max-width: 390px) {
-    header { padding: 8px 10px; gap: 8px; }
-    header h1 { overflow-wrap: anywhere; font-size: 14px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #19202a; background:#fafbfc; font: 14px/1.45 system-ui, sans-serif; }
+  header, .row, label, .actions, #viewtools { display:flex; align-items:center; gap:10px; }
+  header, .row { justify-content:space-between; }
+  header { padding:16px 26px; background:white; border-bottom:1px solid #dfe3e9; }
+  h1, h2, p { margin:0; }
+  h1 { font-size:18px; overflow-wrap:anywhere; letter-spacing:-.035em; }
+  h2 { font-size:15px; letter-spacing:-.02em; }
+  button, select { font:inherit; font-weight:520; border:1px solid #d9dee6; background:white; border-radius:8px; color:inherit; padding:8px 14px; cursor:pointer; }
+  button:hover,select:hover { background:#eef2f6; }
+  button:disabled,select:disabled { opacity:.55; cursor:default; }
+  input { accent-color:#17655c; cursor:pointer; margin:0; }
+  input[type=checkbox] { width:16px; height:16px; }
+  #snapshot { background:#1e2631; color:white; border-color:transparent; }
+  #snapshot:hover { background:#364354; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) clamp(320px,26vw,450px); }
+  #view { height:calc(100dvh - 72px); min-height:450px; position:sticky; top:0; background:#e6eaee; }
+  #gl, #fallback { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; }
+  #gl { cursor:grab; }
+  #gl:active { cursor:grabbing; }
+  #fallback { display:none; }
+  #vehicle { position:absolute; left:5%; top:5%; pointer-events:none; }
+  .eyebrow { font-size:11px; color:#52616d; font-weight:650; text-transform:uppercase; letter-spacing:.14em; }
+  #shell { display:block; font-size:clamp(18px,2vw,30px); font-weight:600; letter-spacing:-.04em; }
+  #viewtools { position:absolute; bottom:5%; left:50%; transform:translateX(-50%); padding:6px; background:#ffffffec;
+    border:1px solid #ffffff; box-shadow:0 6px 20px #14273812; border-radius:14px; gap:6px; white-space:nowrap; }
+  #viewtools select { border:none; background:#edf0f4; }
+  #viewtools label { padding:0 10px; }
+  #status { position:absolute; left:50%; top:19%; transform:translateX(-50%); max-width:90%; text-align:center;
+    border-radius:8px; padding:8px 14px; background:#fff; box-shadow:0 4px 16px #14273815; }
+  #status:empty { display:none; }
+  aside { padding:24px; border-left:1px solid #dfe3e9; background:white; min-width:0; }
+  aside .row { flex-wrap:wrap; }
+  #map { position:relative; margin:14px auto 10px; max-width:42vh; background:#e5eaee; border-radius:10px; }
+  #uv { display:block; width:100%; border-radius:10px; }
+  #pin { position:absolute; width:14px; height:14px; transform:translate(-50%,-50%); box-shadow:0 0 0 2px #182234;
+    border:2px solid white; background:#e85f38; border-radius:50%; }
+  #coords { font-size:12px; color:#55606e; font-variant-numeric:tabular-nums; }
+  .settings { display:grid; gap:16px; padding:20px 0; margin:20px 0; border-block:1px solid #e5e8ee; }
+  .settings label { justify-content:space-between; }
+  .settings select,.settings input[type=range] { width:54%; }
+  .note { font-size:13px; line-height:1.55; color:#536172; margin:10px 0; }
+  a { color:#166457; }
+  #drop.drag::after { content:'Drop PNG to preview'; position:fixed; inset:10px; display:grid; place-items:center; font-weight:600;
+    background:#f8fffdde; border:2px dashed #207268; border-radius:12px; pointer-events:none; }
+  @media (max-width:800px) {
+    header { padding:12px 14px; flex-wrap:wrap; }
+    h1 { font-size:16px; }
+    button { font-size:13px; padding:8px 11px; }
+    main { display:block; }
+    aside { border:none; padding:18px; }
+    #view { height:52dvh; min-height:340px; position:relative; }
+    #viewtools { font-size:13px; bottom:4%; }
+    #map { max-width:340px; }
+    #status { width:max-content; }
   }
 </style>
 </head>
 <body id="drop">
 <header>
   <h1>__TITLE__</h1>
-  <label><input type="checkbox" id="spin"> Auto-rotate</label>
-  <label>Light <input type="range" id="light" min="0.2" max="2.5" step="0.05" value="1.1"></label>
-  <label>View
-    <select id="viewpreset">
-      <option value="iso">Three-quarter</option>
-      <option value="side">Side</option>
-      <option value="front">Front</option>
-      <option value="rear">Rear</option>
-      <option value="top">Top</option>
-    </select>
-  </label>
-  <label>Vehicle
-    <select id="shell">
-      <option value="sedan">Model 3</option>
-      <option value="suv">Model Y</option>
-      <option value="cybertruck">Cybertruck</option>
-      <option value="models">Model S</option>
-      <option value="modelx">Model X</option>
-    </select>
-  </label>
-  <label>Finish
-    <select id="finish">
-      <option value="glossy">Glossy</option>
-      <option value="metallic">Metallic</option>
-      <option value="satin">Satin</option>
-      <option value="matte">Matte</option>
-    </select>
-  </label>
-  <label><input type="checkbox" id="truecolor"> Show true colors</label>
-  <button type="button" id="snapshot">Export 2x PNG</button>
-  <span id="status" role="status">Loading 3D preview…</span>
+  <div class="actions">
+    <input type="file" id="upload" accept="image/png" hidden>
+    <button id="swap">Open PNG</button>
+    <button id="snapshot" disabled>Export 2× PNG</button>
+  </div>
 </header>
 <main>
   <div id="view">
-    <canvas id="gl"></canvas>
+    <canvas id="gl" aria-label="3D wrap preview"></canvas>
     <canvas id="fallback"></canvas>
+    <div id="vehicle"><div class="eyebrow">Vehicle preview</div><output id="shell"></output></div>
+    <div id="viewtools">
+      <select id="viewpreset" aria-label="Camera">
+        <option value="iso">Three-quarter</option>
+        <option value="side">Left side</option>
+        <option value="right">Right side</option>
+        <option value="front">Front</option>
+        <option value="rear">Rear</option>
+        <option value="top">Top</option>
+      </select>
+      <label><input type="checkbox" id="spin"> Auto-rotate</label>
+    </div>
+    <span id="status" role="status">Loading 3D preview…</span>
   </div>
   <aside>
-    <h2>2D UV map</h2>
-    <img id="uv" alt="Wrap UV map" src="__WRAP_DATA__">
-    <p class="note">Drop another PNG for the same template to try it here. This changes the preview only.</p>
-    <p class="note">The shell and panel placement are approximate. Confirm orientation and seams in Paint Shop.</p>
-    <p class="note" id="gestures">Drag to orbit. Scroll or pinch to zoom.</p>
+    <div class="row"><h2>Wrap map</h2><output id="coords"></output></div>
+    <div id="map">
+      <img id="uv" alt="Original wrap PNG" src="__WRAP_DATA__">
+      <i hidden id="pin"></i>
+    </div>
+    <p class="note" id="gestures">Point or tap on the paint to locate the source pixel. Drag to orbit and pinch or scroll to zoom.</p>
+    <div class="settings">
+      <label>Finish
+        <select id="finish">
+          <option value="glossy">Glossy</option>
+          <option value="metallic">Metallic</option>
+          <option value="satin">Satin</option>
+          <option value="matte">Matte</option>
+        </select>
+      </label>
+      <label>Light <input type="range" id="light" min="0.25" max="2.25" step="0.05" value="1"></label>
+      <label>True colors <input type="checkbox" id="truecolor"></label>
+      <label>Alignment grid <input type="checkbox" id="grid"></label>
+    </div>
+    <p class="note">Open or drop a PNG for this trim. Your artwork stays on this device.</p>
+    <p class="note">Preview mesh by <a href="https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models" target="_blank" rel="noreferrer">Wrap Factory</a>. Confirm seams in Tesla Paint Shop.</p>
   </aside>
 </main>
+<img id="mask" alt="" hidden src="__MASK_DATA__">
+<script type="application/octet-stream" id="mesh">__MESH_DATA__</script>
 <script type="application/json" id="wrap-data">__META_JSON__</script>
 <script type="importmap">__IMPORT_MAP__</script>
 <script type="module">
-const meta = JSON.parse(document.getElementById("wrap-data").textContent);
-const uvImg = document.getElementById("uv");
-let setWrap;
-const status = document.getElementById("status");
-const spin = document.getElementById("spin");
-if (meta.shell) document.getElementById("shell").value = meta.shell;
+const byId = id => document.getElementById(id);
+const meta = JSON.parse(byId("wrap-data").textContent);
+const uv = byId("uv"), mask = byId("mask"), status = byId("status"), canvas = byId("gl");
+const controlsUI = document.querySelectorAll(".settings input, select, #spin, #snapshot");
+controlsUI.forEach(el => el.disabled=true);
+const coords = byId("coords"), pin = byId("pin"), grid = byId("grid"), spin = byId("spin");
+byId("shell").value = meta.vehicle;
+let setWrap, fallbackReason, current = uv, loading = 0;
 
-// Plane UVs start at bottom left. Map local (u, v) into image space (top left).
-// For square layouts the nose is at the top and doors run vertically. The
-// Cybertruck map rotates that layout a quarter turn counterclockwise.
-function panelXY(role, u, v) {
-  let x = u, y = 1 - v;
-  if (role === "left") { x = v; y = u; }
-  if (role === "right") { x = 1 - v; y = 1 - u; }
-  if (role === "front") { x = 1 - u; y = v; }
-  return meta.layout === "cybertruck" ? [y, 1 - x] : [x, y];
+function clearPin() {
+  pin.hidden = true;
+  coords.textContent = current.naturalWidth + " × " + current.naturalHeight;
 }
 
-function showFallback(reason) {
-  status.textContent = reason;
-  document.querySelectorAll("header input, header select, header button").forEach(el => el.disabled = true);
-  document.getElementById("gl").style.display = "none";
-  document.getElementById("gestures").hidden = true;
-  const fb = document.getElementById("fallback");
+function fallback(reason) {
+  fallbackReason = reason + " Showing a flat fallback view.";
+  status.textContent = fallbackReason;
+  controlsUI.forEach(el => el.disabled=true);
+  canvas.style.display = "none";
+  byId("gestures").hidden = true;
+  byId("viewtools").style.display = "none";
+  const fb = byId("fallback");
   fb.style.display = "block";
   const ctx = fb.getContext("2d");
-  // Fit the image to the available space without stretching it into a car silhouette.
   function draw() {
-    if (!uvImg.naturalWidth) return;
-    const W = fb.width = fb.clientWidth * devicePixelRatio;
-    const H = fb.height = fb.clientHeight * devicePixelRatio;
-    const scale = Math.min(W / uvImg.naturalWidth, H / uvImg.naturalHeight);
-    const w = uvImg.naturalWidth * scale, h = uvImg.naturalHeight * scale;
-    ctx.drawImage(uvImg, (W - w) / 2, (H - h) / 2, w, h);
+    const w = fb.width = fb.clientWidth * devicePixelRatio, h = fb.height = fb.clientHeight * devicePixelRatio;
+    const factor = Math.min(w * .88 / current.naturalWidth, h * .62 / current.naturalHeight);
+    const a = current.naturalWidth * factor, b = current.naturalHeight * factor;
+    ctx.drawImage(current, (w-a)/2, .6*h-b/2, a, b);
   }
-  uvImg.addEventListener("load", draw);
+  setWrap = draw;
   new ResizeObserver(draw).observe(fb);
   draw();
-  setWrap = () => { status.textContent = reason; };
 }
 
-async function applyWrapFile(file) {
-  if (!file || file.type !== "image/png") {
-    status.textContent = "Drop a PNG wrap to swap the preview.";
-    return;
+function imageCanvas(image, w=image.naturalWidth, h=image.naturalHeight) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  c.getContext("2d").drawImage(image, 0, 0, w, h);
+  return c;
+}
+
+function fits(image) {
+  const w = image.naturalWidth, h = image.naturalHeight;
+  if (Math.min(w,h)<512 || Math.max(w,h)>1024) return false;
+  if (!meta.model) return w===meta.width && h===meta.height;
+  if (w!==h && !(meta.model==="cybertruck" && Math.abs(w*3-h*4)<=3)) return false;
+  const pixels = imageCanvas(image).getContext("2d").getImageData(0,0,w,h).data;
+  const expected = imageCanvas(mask,w,h).getContext("2d").getImageData(0,0,w,h).data;
+  let outside=0, inside=0, area=0;
+  for (let i=0; i<pixels.length; i+=4) {
+    if (expected[i]>128) { area++; if (pixels[i+3]>128) inside++; }
+    else if (pixels[i+3]>128) outside++;
   }
+  return inside>0 && outside<=area*.0125;
+}
+
+async function swap(file) {
+  const version = ++loading;
+  if (!file || file.type!=="image/png") { status.textContent="Choose a PNG wrap."; return; }
   const src = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = src;
     await image.decode();
-    const prev = uvImg.src;
-    uvImg.src = src;
+    if (version!==loading) return;
+    if (!fits(image)) { status.textContent="PNG does not match this template. Check the trim and transparency."; return; }
+    const prev = current.src;
+    current = image;
+    setWrap?.(image);
+    uv.src = src;
+    document.querySelector("h1").textContent = document.title = file.name;
+    clearPin();
     if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
-    if (setWrap) setWrap(image);
+    status.textContent = fallbackReason || "";
   } catch {
-    URL.revokeObjectURL(src);
-    status.textContent = "Cannot read that PNG. Drop another wrap.";
+    if (version===loading) status.textContent="Cannot read that PNG.";
+  } finally {
+    if (current.src!==src) URL.revokeObjectURL(src);
   }
 }
-
-["dragenter", "dragover"].forEach(ev => {
-  document.body.addEventListener(ev, (e) => { e.preventDefault(); document.body.classList.add("drag"); });
-});
-["dragleave", "drop"].forEach(ev => {
-  document.body.addEventListener(ev, (e) => { e.preventDefault(); document.body.classList.remove("drag"); });
-});
-document.body.addEventListener("drop", (e) => {
-  const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-  applyWrapFile(file);
-});
-
-let THREE, OrbitControls, RoomEnvironment;
-try {
-  THREE = await import("three");
-  ({ OrbitControls } = await import("three/addons/controls/OrbitControls.js"));
-  ({ RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js"));
-  if (typeof OrbitControls !== "function") throw new Error("OrbitControls unavailable");
-} catch (e) {
-  THREE = null;
-  showFallback("3D library unavailable (offline?). Showing a flat fallback view.");
+byId("swap").onclick = () => byId("upload").click();
+byId("upload").onchange = e => { swap(e.target.files[0]); e.target.value=""; };
+for (const kind of ["dragenter","dragover","dragleave","drop"]) {
+  document.body.addEventListener(kind, e => {
+    e.preventDefault();
+    document.body.classList.toggle("drag",kind==="dragenter" || kind==="dragover");
+    if (kind==="drop") swap(e.dataTransfer.files[0]);
+  });
 }
 
-if (THREE) {
-  const canvas = document.getElementById("gl");
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  } catch (e) {
-    renderer = null;
-    showFallback("WebGL is unavailable. Showing a flat fallback view.");
+// GLB and wrap coordinates both start at top left. Pad only the space outside
+// the template to keep mip filtering from drawing bright seams along its edge.
+function paintMap(image) {
+  const c = imageCanvas(image), w = c.width, h = c.height;
+  const ctx = c.getContext("2d");
+  ctx.globalCompositeOperation="destination-over";
+  ctx.fillStyle="#a4acb5";
+  ctx.fillRect(0,0,w,h);
+  ctx.globalCompositeOperation="source-over";
+  const raw = ctx.getImageData(0,0,w,h);
+  const rgb = new Uint32Array(raw.data.buffer);
+  const alpha = imageCanvas(mask,w,h).getContext("2d").getImageData(0,0,w,h).data;
+  const distance = new Uint8Array(w*h);
+  for (let i=0; i<distance.length; ++i) distance[i] = alpha[4*i]>128 ? 0 : 255;
+  for (let ring=1; ring<=4; ++ring) {
+    for (let i=0; i<distance.length; ++i) {
+      if (distance[i]!==255) continue;
+      const x=i%w;
+      const n = x && distance[i-1]<ring ? i-1 : x+1<w && distance[i+1]<ring ? i+1 :
+        distance[i-w]<ring ? i-w : distance[i+w]<ring ? i+w : -1;
+      if (n>=0) { distance[i]=ring; rgb[i]=rgb[n]; }
+    }
   }
-
-  if (renderer) {
-    status.textContent = "";
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.shadowMap.enabled = true;
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1c1f24);
-    scene.fog = new THREE.Fog(0x1c1f24, 11, 32);
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    camera.position.set(-6.4, 3.9, -6.0);
-    const controls = new OrbitControls(camera, canvas);
-    controls.enableDamping = true;
-    controls.autoRotate = spin.checked;
-    controls.autoRotateSpeed = 1.2;
-    controls.minDistance = 3;
-    controls.maxDistance = 22;
-    controls.maxPolarAngle = Math.PI * 0.495;
-    controls.enablePan = false;
-    controls.target.set(0, 0.77, 0);
-
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x536174, 1.0);
-    scene.add(hemi);
-    const key = new THREE.DirectionalLight(0xffffff, 2.2);
-    key.position.set(-4, 7, -3);
-    key.shadow.mapSize.set(1024, 1024);
-    key.shadow.normalBias = 0.018;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    key.castShadow = true;
-    scene.add(key);
-    const fill = new THREE.DirectionalLight(0xbfd4ff, 1.0);
-    fill.position.set(4, 3, 4);
-    scene.add(fill);
-
-    // Fill only the projected texture's UV gaps with a representative paint
-    // color. Keep the flat image untouched for inspecting the original mask.
-    function paintMap(image) {
-      const map = document.createElement("canvas");
-      map.width = image.naturalWidth;
-      map.height = image.naturalHeight;
-      const ctx = map.getContext("2d");
-      ctx.drawImage(image, 0, 0);
-      const pixels = ctx.getImageData(0, 0, map.width, map.height).data;
-      let r=0, g=0, b=0, n=0;
-      for (let i=0; i<pixels.length; i+=4) {
-        if (pixels[i+3] < 128) continue;
-        r+=pixels[i]; g+=pixels[i+1]; b+=pixels[i+2]; ++n;
-      }
-      if (n) {
-        ctx.globalCompositeOperation = "destination-over";
-        ctx.fillStyle = "rgb(" + [r/n,g/n,b/n].join(",") + ")";
-        ctx.fillRect(0, 0, map.width, map.height);
-      }
-      return map;
+  ctx.putImageData(raw,0,0);
+  if (grid.checked) {
+    ctx.font="bold 14px monospace";
+    for (let y=0; y<h; y+=64) for (let x=0; x<w; x+=64) {
+      ctx.fillStyle=(x+y)%128 ? "#10233899" : "#ceeaf062";
+      ctx.fillRect(x,y,64,64);
+      ctx.strokeStyle="#ffffffcf"; ctx.strokeRect(x,y,64,64);
+      ctx.fillStyle="#081521"; ctx.fillRect(x+3,y+3,33,19);
+      ctx.fillStyle="white"; ctx.fillText(String.fromCharCode(65+x/64)+(1+y/64),x+6,y+17);
     }
-    await uvImg.decode();
-    const tex = new THREE.CanvasTexture(paintMap(uvImg));
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.flipY = true;
-    tex.anisotropy = 4;
-
-    const car = new THREE.Group();
-    scene.add(car);
-    const panelMeshes = [];
-
-    const FINISH = {
-      glossy: { roughness: 0.22, metalness: 0.18 },
-      metallic: { roughness: 0.32, metalness: 0.72 },
-      satin: { roughness: 0.48, metalness: 0.22 },
-      matte: { roughness: 0.86, metalness: 0.04 },
-    };
-
-    function panelMaterial() {
-      const trueColor = document.getElementById("truecolor").checked;
-      if (trueColor) return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
-      const f = FINISH[document.getElementById("finish").value] || FINISH.glossy;
-      return new THREE.MeshStandardMaterial({ map: tex, roughness: f.roughness, metalness: f.metalness, envMapIntensity: .8 });
-    }
-
-    // An illustrative loft, not a manufacturer mesh. Cross sections run
-    // from the nose (-Z) to the tail (+Z). Roof and side faces share edges.
-    const shells = {
-      // length, width, height, tire radius
-      sedan: [4.62, 1.85, 1.43, 0.35],
-      suv: [4.76, 1.94, 1.62, 0.38],
-      models: [4.98, 1.98, 1.42, 0.37],
-      modelx: [5.04, 2.00, 1.68, 0.39],
-      cybertruck: [5.55, 2.12, 1.82, 0.44],
-    };
-    function buildShell(kind) {
-      const used = new Set();
-      for (const obj of car.children) {
-        obj.geometry.dispose();
-        used.add(obj.material);
-      }
-      used.forEach(mat => mat.dispose());
-      car.clear();
-      panelMeshes.length = 0;
-      const truck = kind === "cybertruck";
-      const [length, width, height, radius] = shells[kind];
-      const L = length / 2, W = width / 2;
-      const dark = new THREE.MeshStandardMaterial({color: 0x11151b, roughness: 0.7});
-      const silver = new THREE.MeshStandardMaterial({color: 0xb9c1cc, roughness: 0.32, metalness: 0.72});
-      const glass = new THREE.MeshStandardMaterial({color: 0x213148, roughness: 0.27, metalness: 0.36, envMapIntensity: 0.46});
-      const white = new THREE.MeshBasicMaterial({color: 0xe6f6ff, toneMapped: false});
-      const red = new THREE.MeshBasicMaterial({color: 0xff3547, toneMapped: false});
-      const paint = panelMaterial();
-
-      function mesh(geo, mat, x=0, y=0, z=0) {
-        const obj = new THREE.Mesh(geo, mat);
-        obj.position.set(x, y, z);
-        obj.castShadow = true;
-        car.add(obj);
-        return obj;
-      }
-      function trim(points, thickness, mat) {
-        const line = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), false, "catmullrom", 0.1);
-        mesh(new THREE.TubeGeometry(line, Math.max(2, points.length * 3), thickness, 5, false), mat);
-      }
-
-      // Batch surfaces by material, preserving each face's local UV rectangle.
-      const faces = new Map();
-      function face(role, a, b, c, d, u0=0, v0=0, u1=1, v1=1) {
-        const rect = meta.roles[role];
-        const mat = rect ? paint : (role === "glass" || role === "roof" ? glass : dark);
-        if (!faces.has(mat)) faces.set(mat, {xyz: [], uv: []});
-        const {xyz, uv} = faces.get(mat);
-        xyz.push(...a, ...b, ...c, ...a, ...c, ...d);
-        if (!rect) return;
-        const [x0, y0, x1, y1] = rect;
-        for (const [u,v] of [[u0,v0],[u1,v0],[u1,v1],[u0,v0],[u1,v1],[u0,v1]]) {
-          const [x,y] = panelXY(role, u, v);
-          uv.push((x0 + x * (x1 - x0)) / meta.width, 1 - (y0 + y * (y1 - y0)) / meta.height);
-        }
-      }
-
-      // Normalized longitudinal position, half-width, shoulder and roof height.
-      const sections = (truck ? [
-        [-1,.94,.51,.51],[-.95,1,.53,.53],[-.68,1,.59,.59],[-.37,1,.63,.80],
-        [-.08,1,.66,1],[.08,1,.67,.96],[.30,1,.68,.89],[.65,1,.69,.78],
-        [.90,1,.70,.70],[.98,1,.70,.70],[1,.97,.69,.69]
-      ] : [
-        [-1,.75,.43,.43],[-.95,.91,.49,.49],[-.80,.99,.55,.55],[-.53,1,.60,.60],
-        [-.22,1,.61,.91],[-.06,1,.615,.99],[.13,1,.62,1],[.40,1,.63,.965],
-        [.66,1,.64,.83],[.83,.98,.65,.65],[.96,.91,.625,.625],[1,.82,.59,.59]
-      ]).map(([t,w,b,h]) => {
-        const z = t * L, y = b * height, x = w * W;
-        const taper = truck ? .985 : .935;
-        const side = sign => [
-          [sign*x*.92, .19, z],
-          [sign*x*.985, .29, z],
-          [sign*x, y*.85, z],
-          [sign*x*taper, y, z]
-        ];
-        const roof = sign => [sign*(x*taper - (h-b)*(truck ? .25 : .49)), h*height, z];
-        return {t, left: side(-1), right: side(1), l: roof(-1), r: roof(1)};
-      });
-      const windshield = truck ? 2 : 3;
-      const roofStart = truck ? 4 : 5, roofEnd = truck ? 5 : 7, deck = truck ? 8 : 9;
-      const from = sections[windshield].t, to = sections[deck].t;
-      const heights = [0, .1, .78, 1];
-      for (let i = 0; i < sections.length-1; ++i) {
-        const a = sections[i], b = sections[i+1];
-        const u0 = (a.t+1)/2, u1 = (b.t+1)/2;
-        for (let j = 0; j < 3; ++j) {
-          face(j ? "left" : "trim", a.left[j], b.left[j], b.left[j+1], a.left[j+1],
-               u0, heights[j], u1, heights[j+1]);
-          face(j ? "right" : "trim", b.right[j], a.right[j], a.right[j+1], b.right[j+1],
-               1-u1, heights[j], 1-u0, heights[j+1]);
-        }
-        face("trim", a.left[0], a.right[0], b.right[0], b.left[0]);
-        if (i >= windshield && i < deck) {
-          face("glass", a.left[3], b.left[3], b.l, a.l);
-          face("glass", b.right[3], a.right[3], a.r, b.r);
-        }
-        let role = "glass", start = -1, end = from;
-        if (i < windshield) role = "hood";
-        else if (i >= deck) { role = "rear"; start = to; end = 1; }
-        else if (i >= roofStart && i < roofEnd) {
-          role = "roof"; start = sections[roofStart].t; end = sections[roofEnd].t;
-        }
-        face(role, b.l, b.r, a.r, a.l, 0, (end-b.t)/(end-start), 1, (end-a.t)/(end-start));
-      }
-      for (const front of [true, false]) {
-        const end = sections[front ? 0 : sections.length-1];
-        const a = front ? end.right : end.left, b = front ? end.left : end.right;
-        for (let j=0; j<3; ++j) {
-          face(j ? (front ? "front" : "rear") : "trim", a[j], b[j], b[j+1], a[j+1],
-               0, heights[j], 1, heights[j+1]);
-        }
-        const x = Math.abs(a[2][0]), y = a[3][1], z = a[2][2] * 1.004;
-        const lamp = front ? white : red;
-        if (truck || !front) trim([[-x*.95,y*.905,z],[x*.95,y*.905,z]], .016, lamp);
-        for (const sign of [-1,1]) {
-          const tip = sections[front ? 1 : sections.length-2];
-          const point = sign < 0 ? tip.left[2] : tip.right[2];
-          trim([[sign*x*.58,y*.86,z],[sign*x*.99,y*.90,z],[point[0]*1.005,point[1]*1.06,point[2]]], .027, lamp);
-        }
-        trim([[-x*.68,.34,z],[0,.31,z],[x*.68,.34,z]], .046, dark);
-      }
-
-      for (const [mat, {xyz,uv}] of faces) {
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.Float32BufferAttribute(xyz, 3));
-        if (uv.length) geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-        geo.computeVertexNormals();
-        const obj = mesh(geo, mat);
-        if (mat === paint) panelMeshes.push(obj);
-      }
-
-      // Window surrounds, door pillars and turbine wheels.
-      for (const sign of [-1,1]) {
-        const side = sign < 0 ? "left" : "right", roof = sign < 0 ? "l" : "r";
-        const cabin = sections.slice(windshield, deck+1);
-        trim(cabin.map(s => s[roof]), .023, dark);
-        trim(cabin.map(s => s[side][3]), .017, dark);
-        const pillar = sections[truck ? 5 : 6];
-        trim([pillar[side][3], pillar[roof]], .031, dark);
-        for (const z of [-.625*L, .62*L]) {
-          function disk(r, depth, x, mat) {
-            const wheel = mesh(new THREE.CylinderGeometry(r, r, depth, 40), mat, sign*x, radius, z);
-            wheel.rotation.z = Math.PI/2;
-          }
-          disk(radius,.24,W-.073,dark);
-          disk(radius*.70,.018,W+.048,silver);
-          disk(radius*.60,.020,W+.051,dark);
-          for (let i=0; i<10; ++i) {
-            const angle = i*Math.PI/5;
-            const spoke = mesh(new THREE.BoxGeometry(.024,radius*.56,.038), silver, sign*(W+.062),
-              radius + radius*.34*Math.cos(angle), z + radius*.34*Math.sin(angle));
-            spoke.rotation.x = angle + .22*sign;
-          }
-          disk(radius*.17,.04,W+.07,silver);
-          const arch = [];
-          for (let i=0; i<=16; ++i) {
-            const angle = i*Math.PI/16;
-            arch.push([sign*(W+.01),radius + radius*1.08*Math.sin(angle),z+radius*1.08*Math.cos(angle)]);
-          }
-          trim(arch, truck ? .055 : .026, dark);
-        }
-      }
-    }
-
-    buildShell(document.getElementById("shell").value);
-
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(42, 64),
-      new THREE.MeshStandardMaterial({ color: 0x262a30, roughness: 1 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
-
-    const presets = {
-      iso: [-6.4, 3.9, -6.0],
-      side: [-9.3, 1.68, 0],
-      front: [0, 1.56, -7.5],
-      rear: [0, 1.56, 7.5],
-      top: [0, 10.5, 0.01],
-    };
-    document.getElementById("viewpreset").addEventListener("change", (e) => {
-      controls.autoRotate = spin.checked = false;
-      controls.target.set(0, 0.77, 0);
-      camera.position.set(...presets[e.target.value]);
-      controls.update();
-    });
-    spin.addEventListener("change", (e) => { controls.autoRotate = e.target.checked; });
-    document.getElementById("light").addEventListener("input", (e) => {
-      const v = parseFloat(e.target.value);
-      key.intensity = 2 * v;
-      hemi.intensity = 0.45 + v * 0.5;
-    });
-    document.getElementById("shell").addEventListener("change", (e) => buildShell(e.target.value));
-    function refreshMaterials() {
-      panelMeshes.forEach(m => { m.material.dispose(); m.material = panelMaterial(); });
-    }
-    document.getElementById("finish").addEventListener("change", refreshMaterials);
-    document.getElementById("truecolor").addEventListener("change", refreshMaterials);
-    document.getElementById("snapshot").addEventListener("click", () => {
-      const prev = renderer.getPixelRatio();
-      try {
-        renderer.setPixelRatio(2);
-        renderer.render(scene, camera);
-        const a = document.createElement("a");
-        a.href = renderer.domElement.toDataURL("image/png");
-        a.download = "wrap-preview.png";
-        a.click();
-      } finally {
-        renderer.setPixelRatio(prev);
-      }
-    });
-
-    setWrap = (image) => {
-      tex.image = paintMap(image);
-      tex.needsUpdate = true;
-      status.textContent = "";
-    };
-
-    function resize() {
-      const el = canvas.parentElement;
-      const w = el.clientWidth, h = el.clientHeight;
-      renderer.setSize(w, h, false);
-      camera.aspect = Math.max(w, 1) / Math.max(h, 1);
-      // Fit the longest shell to the smaller viewport axis, including portrait.
-      camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(.37 / Math.min(1, camera.aspect)));
-      camera.updateProjectionMatrix();
-    }
-    new ResizeObserver(resize).observe(canvas.parentElement);
-    resize();
-
-    let running = true;
-    let visible = true;
-    const io = new IntersectionObserver((entries) => {
-      visible = entries.some(e => e.isIntersecting);
-    }, { threshold: 0.05 });
-    io.observe(canvas);
-    document.addEventListener("visibilitychange", () => { running = document.visibilityState === "visible"; });
-    canvas.addEventListener("webglcontextlost", (e) => {
-      e.preventDefault();
-      renderer.setAnimationLoop(null);
-      showFallback("WebGL context was lost. Showing a flat fallback view.");
-    });
-
-    renderer.setAnimationLoop(() => {
-      if (!running || !visible) return;
-      controls.update();
-      renderer.render(scene, camera);
-    });
-
-    addEventListener("pagehide", (event) => {
-      if (event.persisted) return;
-      renderer.setAnimationLoop(null);
-      controls.dispose();
-      pmrem.dispose();
-      tex.dispose();
-      renderer.dispose();
-    });
   }
+  return c;
+}
+
+async function meshBytes() {
+  const embedded = byId("mesh").textContent;
+  if (embedded) {
+    const binary = atob(embedded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i=0; i<bytes.length; ++i) bytes[i]=binary.charCodeAt(i);
+    byId("mesh").remove();
+    return bytes.buffer;
+  }
+  const hash = btoa(String.fromCharCode(...meta.digest.match(/../g).map(hex => parseInt(hex,16))));
+  for (const url of meta.urls) {
+    try {
+      const response = await fetch(url, {integrity:"sha256-"+hash, credentials:"omit", referrerPolicy:"no-referrer",
+        signal:AbortSignal.timeout(30000)});
+      if (response.ok) return await response.arrayBuffer();
+    } catch { /* Try the other host at the same revision and digest. */ }
+  }
+  throw new Error("Mesh unavailable");
+}
+
+async function studio() {
+  const THREE = await import("three");
+  const [{OrbitControls},{RoomEnvironment},{GLTFLoader}] = await Promise.all([
+    import("three/addons/controls/OrbitControls.js"), import("three/addons/environments/RoomEnvironment.js"),
+    import("three/addons/loaders/GLTFLoader.js")
+  ]);
+  const model = await new GLTFLoader().parseAsync(await meshBytes(),"");
+  const car = model.scene;
+  const bounds = new THREE.Box3().setFromObject(car,true);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  car.position.sub(center);
+  car.position.y += size.y/2;
+  car.updateMatrixWorld(true);
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, preserveDrawingBuffer:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.04;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28,1,.05,100);
+  const controls = new OrbitControls(camera,canvas);
+  let dirty=true;
+  controls.enablePan=false;
+  controls.enableDamping=true;
+  controls.autoRotateSpeed=1.15;
+  controls.minDistance=size.z*.46;
+  controls.maxDistance=size.z*6;
+  controls.maxPolarAngle=Math.PI*.493;
+  controls.target.set(0,size.y*.51,0);
+  const env = new THREE.PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  const reflection = env.fromScene(room,.035);
+  room.dispose();
+  env.dispose();
+  scene.environment=reflection.texture;
+  const hemi = new THREE.HemisphereLight(0xffffff,0xb6c4d8,1.25);
+  const key = new THREE.DirectionalLight(0xfff8ef,1.9);
+  key.position.set(-3,6,-4);
+  const rim = new THREE.DirectionalLight(0xd6e6ff,1.5);
+  rim.position.set(2,4,4);
+  scene.add(car,hemi,key,rim);
+
+  const tex = new THREE.CanvasTexture(paintMap(current));
+  tex.colorSpace=THREE.SRGBColorSpace;
+  tex.flipY=false;
+  tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  const panels = [], tires = [];
+  // Some nominal paint primitives contain underside or return faces whose UVs
+  // collapse onto a blank pixel. Keep their geometry, but never sample a wrap
+  // or report a source pixel for those faces. Classify at native resolution.
+  const native = imageCanvas(mask).getContext("2d").getImageData(0,0,meta.width,meta.height).data;
+  const seam = new THREE.MeshStandardMaterial({color:0x25282c,roughness:.54});
+  let trimTriangles=0;
+  function nearMask(u,v) {
+    const x=Math.floor(u*meta.width), y=Math.floor(v*meta.height);
+    for (let r=0; r<=4; ++r) {
+      for (let i=-r; i<=r; ++i) {
+        const col=x+i;
+        if (col<0 || col>=meta.width) continue;
+        const dy=r-Math.abs(i);
+        if (native[4*((y-dy)*meta.width+col)]>128 || native[4*((y+dy)*meta.width+col)]>128) return true;
+      }
+    }
+    return false;
+  }
+  function classify(geometry) {
+    const uv=geometry.getAttribute("uv"), index=geometry.index;
+    if (!uv) throw new Error("Missing paint UVs");
+    const paint=[], trim=[];
+    const count=index ? index.count : uv.count;
+    for (let i=0; i<count; i+=3) {
+      const a=index ? index.getX(i) : i, b=index ? index.getX(i+1) : i+1, c=index ? index.getX(i+2) : i+2;
+      const u=(uv.getX(a)+uv.getX(b)+uv.getX(c))/3;
+      const v=(uv.getY(a)+uv.getY(b)+uv.getY(c))/3;
+      (nearMask(u,v) ? paint : trim).push(a,b,c);
+    }
+    if (!trim.length) return;
+    geometry.setIndex(paint.concat(trim));
+    geometry.clearGroups();
+    geometry.addGroup(0,paint.length,0);
+    geometry.addGroup(paint.length,trim.length,1);
+    trimTriangles+=trim.length/3;
+  }
+  const truck = meta.model==="cybertruck";
+  const performance = /performance|plaid/.test(meta.model);
+  car.traverse(obj => {
+    if (!obj.isMesh) return;
+    const m=obj.material;
+    if (m.name==="Tesla_Wrap") {
+      classify(obj.geometry);
+      panels.push(obj);
+    } else if (/tire/i.test(m.name)) {
+      tires.push(new THREE.Box3().setFromObject(obj,true).getCenter(new THREE.Vector3()));
+      m.color.set(0x232429);
+      m.roughness=.83;
+    } else if (/wheel/i.test(m.name)) {
+      if (!m.map) m.color.set(performance ? 0x303238 : 0x44464c);
+      m.metalness=.66;
+      m.roughness=.39;
+      m.envMapIntensity=.6;
+    } else if (/^Glass_Lights/.test(m.name)) {
+      // Some GLBs share one lens primitive between the front and back.
+      const pos=obj.geometry.getAttribute("position");
+      const colors=[], world=new THREE.Vector3();
+      const clear=new THREE.Color(truck ? 0xc2d2dd : 0x8997a4), red=new THREE.Color(0xa12228);
+      for (let i=0; i<pos.count; ++i) {
+        world.fromBufferAttribute(pos,i).applyMatrix4(obj.matrixWorld);
+        colors.push(...(world.z>0 ? red : clear).toArray());
+      }
+      obj.geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+      obj.material=new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.56,
+        metalness:.24,roughness:.17,envMapIntensity:.38,depthWrite:false});
+    } else if (/^Glass(_(Windows|Tinted|Fade)|$)/i.test(m.name)) {
+      m.transmission=0;
+      m.transparent=true;
+      m.opacity=truck ? .71 : .86;
+      m.depthWrite=false;
+      m.color.set(0x202530);
+      m.envMapIntensity=.36;
+      m.roughness=.13;
+      m.metalness=.4;
+    }
+  });
+  canvas.dataset.trimTriangles=String(trimTriangles);
+  if (!panels.length) throw new Error("No paint surfaces");
+  const finishes={glossy:[.31,.15],metallic:[.32,.64],satin:[.49,.15],matte:[.84,.03]};
+  let material;
+  function finish() {
+    const [roughness,metalness]=finishes[byId("finish").value];
+    material?.dispose();
+    material = byId("truecolor").checked
+      ? new THREE.MeshBasicMaterial({map:tex,toneMapped:false})
+      : new THREE.MeshStandardMaterial({map:tex, roughness, metalness, envMapIntensity:.51});
+    panels.forEach(p => p.material=p.geometry.groups.length ? [material,seam] : material);
+  }
+  finish();
+  byId("finish").onchange=finish;
+  byId("truecolor").onchange=finish;
+  byId("light").oninput=e => renderer.toneMappingExposure=1.04*Number(e.target.value);
+
+  // A soft contact shadow stays under the tires in every view.
+  const shade=document.createElement("canvas");
+  shade.width=256; shade.height=512;
+  const pen=shade.getContext("2d");
+  pen.filter="blur(17px)";
+  pen.fillStyle="#101720ac";
+  pen.beginPath(); pen.roundRect(39,78,178,356,42); pen.fill();
+  pen.filter="blur(4px)";
+  pen.fillStyle="#0c111ae0";
+  for (const tire of tires) {
+    const x=128+256*tire.x/(size.x*1.22), y=256+512*tire.z/(size.z*1.29);
+    pen.beginPath(); pen.ellipse(x,y,15,19,0,0,Math.PI*2); pen.fill();
+  }
+  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(size.x*1.22,size.z*1.29),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shade),transparent:true,depthWrite:false,toneMapped:false}));
+  shadow.rotation.x=-Math.PI/2;
+  scene.add(shadow);
+  scene.background=new THREE.Color(0xe7ebef);
+
+  const presets = {iso:[-.96,.53,-1],side:[-1,.03,0],right:[1,.03,0],front:[0,.08,-1],rear:[0,.08,1],top:[0,1,.0001]};
+  function aim() {
+    const preset=byId("viewpreset").value;
+    const direction=new THREE.Vector3(...presets[preset]).normalize();
+    const span = preset==="front"||preset==="rear" ? size.x : size.z;
+    const tall = preset==="top" ? size.x : preset==="iso" ? size.y + size.z*.21 : size.y;
+    const distance = Math.max(span/(.91*camera.aspect),tall/.62)/(2*Math.tan(camera.fov*Math.PI/360));
+    camera.position.copy(controls.target).addScaledVector(direction,distance+size.z*(preset==="front" || preset==="rear" ? .47 : .12));
+    controls.update();
+    clearPin();
+  }
+  byId("viewpreset").onchange=()=>{ controls.autoRotate=spin.checked=false; aim(); };
+  spin.onchange=()=>{ controls.autoRotate=spin.checked; clearPin(); };
+  function resize() {
+    const w=canvas.parentElement.clientWidth, h=canvas.parentElement.clientHeight;
+    renderer.setSize(w,h,false);
+    camera.aspect=w/Math.max(h,1);
+    camera.fov=2*THREE.MathUtils.radToDeg(Math.atan(.18/Math.min(1,camera.aspect)));
+    camera.updateProjectionMatrix();
+    aim();
+    dirty=true;
+  }
+  const observer=new ResizeObserver(resize);
+  observer.observe(canvas.parentElement);
+  resize();
+
+  // Intersect the entire car first. Glass and wheels must occlude paint behind them.
+  const ray=new THREE.Raycaster(), pointer=new THREE.Vector2();
+  function locate(e) {
+    if (spin.checked || (e.buttons && e.type==="pointermove")) return;
+    const rect=canvas.getBoundingClientRect();
+    pointer.set((e.clientX-rect.left)/rect.width*2-1, 1-(e.clientY-rect.top)/rect.height*2);
+    ray.setFromCamera(pointer,camera);
+    const hit=ray.intersectObject(car,true)[0];
+    if (!hit?.uv || !panels.includes(hit.object) || hit.face.materialIndex!==0) { clearPin(); return; }
+    const {x,y}=hit.uv;
+    pin.hidden=false;
+    pin.style.left=(100*x)+"%"; pin.style.top=(100*y)+"%";
+    const u=Math.min(current.naturalWidth-1,Math.floor(x*current.naturalWidth));
+    const v=Math.min(current.naturalHeight-1,Math.floor(y*current.naturalHeight));
+    coords.textContent="x "+u+"  ·  y "+v+(grid.checked ? "  ·  "+String.fromCharCode(65+(u>>6))+(1+(v>>6)) : "");
+  }
+  canvas.addEventListener("pointermove",locate);
+  canvas.addEventListener("pointerup",locate);
+  controls.addEventListener("start",clearPin);
+  const overlay = document.createElement("canvas");
+  overlay.style.cssText="position:absolute;inset:0;width:100%;height:100%;border-radius:10px;pointer-events:none";
+  pin.before(overlay);
+  function update(image) {
+    tex.image=paintMap(image);
+    tex.needsUpdate=true;
+    overlay.hidden=!grid.checked;
+    if (grid.checked) {
+      overlay.width=image.naturalWidth; overlay.height=image.naturalHeight;
+      const ctx=overlay.getContext("2d");
+      ctx.drawImage(tex.image,0,0);
+      ctx.globalCompositeOperation="destination-in";
+      ctx.drawImage(image,0,0);
+    }
+  }
+  overlay.hidden=true;
+  grid.onchange=()=>{ update(current); clearPin(); };
+  byId("snapshot").onclick=()=>{
+    const prev=renderer.getPixelRatio();
+    try {
+      renderer.setPixelRatio(2);
+      renderer.render(scene,camera);
+      const a=document.createElement("a");
+      a.href=canvas.toDataURL("image/png");
+      a.download=meta.model+"-preview.png";
+      a.click();
+    } finally { renderer.setPixelRatio(prev); dirty=true; }
+  };
+  controlsUI.forEach(el => el.disabled=false);
+  status.textContent="";
+  controls.addEventListener("change",()=>dirty=true);
+  document.addEventListener("input",()=>dirty=true);
+  document.addEventListener("change",()=>dirty=true);
+  setWrap=image=>{ update(image); dirty=true; };
+  renderer.setAnimationLoop(()=>{
+    if (document.hidden) return;
+    controls.update();
+    if (dirty) { renderer.render(scene,camera); dirty=false; }
+  });
+  function release() {
+    observer.disconnect();
+    renderer.setAnimationLoop(null);
+    controls.dispose();
+    reflection.dispose();
+    tex.dispose();
+    scene.traverse(o=>{
+      if (o.isMesh) {
+        o.geometry.dispose();
+        for (const m of [o.material].flat()) m.dispose();
+      }
+    });
+    renderer.dispose();
+  }
+  canvas.addEventListener("webglcontextlost", e=>{ e.preventDefault(); release(); fallback("WebGL context lost."); });
+  addEventListener("pagehide",e=>{ if (!e.persisted) release(); });
+}
+
+await Promise.all([uv.decode(),mask.decode()]);
+clearPin();
+if (!meta.model) fallback("Unknown mask. Use an original Tesla template for 3D.");
+else {
+  try { await studio(); }
+  catch (e) { console.warn(e.message); fallback("3D unavailable. Check WebGL or rebuild with --vendor-three."); }
 }
 </script>
 </body>

@@ -1,4 +1,6 @@
-"""Assign Tesla UV template regions to 3D preview panel roles.
+"""Estimate broad regions for inspecting flat masks.
+
+These legacy helpers do not drive the 3D viewer, which uses the mesh UVs.
 
 Official templates share a stable layout language:
 - square maps: front and hood at the top, sides on the left and right,
