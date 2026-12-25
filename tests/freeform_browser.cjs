@@ -147,7 +147,7 @@ async function main() {
   const c = await chromium.launchPersistentContext((full && FREEFORM_PROFILE) || "", {
     executablePath: CHROME_BIN,
     channel: full && !CHROME_BIN ? "chromium" : undefined,
-    args: ["--enable-unsafe-swiftshader", ...(cpu ? ["--disable-webgpu"] : [])],
+    args: ["--enable-unsafe-swiftshader", ...(cpu ? ["--disable-gpu"] : [])],
     viewport: { width: 1440, height: 960 },
     serviceWorkers: "block",
     acceptDownloads: true,
