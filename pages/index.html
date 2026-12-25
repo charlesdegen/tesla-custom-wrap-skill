@@ -6,7 +6,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       name="description"
-      content="Preview a Tesla Paint Shop PNG on your model and trim. Orbit the car, inspect panel alignment and trace a point back to the wrap map. Images stay in your browser."
+      content="Design a Tesla Paint Shop wrap from your own image and download a PNG for your model and trim. Orbit the car, inspect panel alignment and trace a point back to the wrap map. Images stay in your browser."
     />
     <title>Wrap Studio for Tesla</title>
     <link
@@ -100,6 +100,17 @@
           </label>
           <label>Light <input id="light" type="range" min=".25" max="2.25" value="1" step=".05" /></label>
         </div>
+        <div id="manipulate" class="switcher" hidden role="group" aria-label="Drag action">
+          <button id="moveArt" aria-pressed="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4" /></svg
+            >Move image
+          </button>
+          <button id="orbit" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M20 12c0-2-4-4-9-4S2 10 2 13s4 5 10 5 10-2 10-5M16 12h4V8" /></svg
+            >Orbit car
+          </button>
+        </div>
         <div class="feedback" role="status">
           <span id="status">Loading 3D preview…</span>
           <button id="retry" hidden>Retry</button>
@@ -133,6 +144,81 @@
             <label>Year &amp; trim<select id="trim" disabled></select></label>
           </div>
         </section>
+        <section class="workspace">
+          <div class="switcher" role="group" aria-label="Workspace">
+            <button id="createTab" aria-pressed="true">Create wrap</button>
+            <button id="checkTab" aria-pressed="false">Check wrap</button>
+          </div>
+          <div id="createPanel">
+            <input id="artFile" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+            <button id="addArt" disabled>
+              <svg viewBox="0 0 24 24">
+                <path d="M3 3h18v18H3zM3 17l6-6 4 4 3-3 5 5" />
+                <circle cx="15" cy="8" r="1.5" />
+              </svg>
+              <span>Add image</span>
+            </button>
+            <p class="hint" id="artHint">Drop a JPG, PNG or WebP here. Images stay in this tab.</p>
+            <div id="editTools" hidden>
+              <div class="row filebar">
+                <strong id="artName"></strong>
+                <button id="undo" title="Undo" aria-label="Undo">
+                  <svg viewBox="0 0 24 24"><path d="M8 5l-5 5 5 5M3 10h12a5 5 0 0 1 0 10h-5" /></svg>
+                </button>
+                <button id="redo" title="Redo" aria-label="Redo">
+                  <svg viewBox="0 0 24 24"><path d="M16 5l5 5-5 5M21 10H9a5 5 0 0 0 0 10h5" /></svg>
+                </button>
+                <button id="removeArt" title="Remove image" aria-label="Remove image">
+                  <svg viewBox="0 0 24 24"><path d="M4 7h16M6 7l1 14h10l1-14M9 7V3h6v4M10 11v5m4-5v5" /></svg>
+                </button>
+              </div>
+              <label class="adjust"
+                >Scale<input id="scale" type="range" min="5" max="200" value="30" step="1" /><output
+                  id="scaleValue"
+                  for="scale"
+                  >30%</output
+                ></label
+              >
+              <label class="adjust"
+                >Rotate<input id="rotate" type="range" min="-180" max="180" value="0" step="1" /><output
+                  id="rotateValue"
+                  for="rotate"
+                  >0°</output
+                ></label
+              >
+              <label class="row"
+                >Layout<select id="layout">
+                  <option value="single">One placement</option>
+                  <option value="copy">Both sides · readable</option>
+                  <option value="mirror">Both sides · mirrored</option>
+                  <option value="tile">Repeat across car</option>
+                </select></label
+              >
+              <div class="row colors">
+                <label for="baseColor">Base color</label>
+                <div id="swatches"></div>
+                <input id="baseColor" type="color" value="#f1f3f6" />
+              </div>
+              <button id="downloadWrap" disabled>
+                <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
+                Download wrap PNG
+              </button>
+            </div>
+            <p class="hint" id="editStatus" role="status"></p>
+          </div>
+          <div id="checkPanel" hidden>
+            <div class="row" id="result" hidden><span id="fit"></span><button id="clear">Use sample</button></div>
+            <input id="upload" type="file" accept="image/png,.png" hidden />
+            <button id="swap" disabled>
+              <svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M4 15v5h16v-5" /></svg>
+              <span>Open wrap PNG</span>
+            </button>
+            <p class="local">
+              <svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zm3 0V7a4 4 0 1 1 8 0v3m-4 4v3" /></svg> Drop a PNG
+              anywhere. It stays in your browser.
+            </p>
+          </div>
+        </section>
         <section class="artwork">
           <div class="row">
             <h2>Wrap map</h2>
@@ -142,19 +228,12 @@
             </a>
           </div>
           <div class="sheet">
-            <div id="map"><img id="uv" alt="Flat wrap for the selected vehicle" /><i id="pin" hidden></i></div>
+            <div id="map">
+              <img id="uv" alt="Flat wrap for the selected vehicle" /><canvas id="designMap" hidden></canvas
+              ><i id="pin" hidden></i>
+            </div>
             <div class="row details"><span id="filename">Sample wrap</span><output id="coords"></output></div>
           </div>
-          <div class="row" id="result" hidden><span id="fit"></span><button id="clear">Use sample</button></div>
-          <input id="upload" type="file" accept="image/png,.png" hidden />
-          <button id="swap" disabled>
-            <svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M4 15v5h16v-5" /></svg>
-            <span>Open wrap PNG</span>
-          </button>
-          <p class="local">
-            <svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zm3 0V7a4 4 0 1 1 8 0v3m-4 4v3" /></svg> Drop a PNG
-            anywhere. It stays in your browser.
-          </p>
         </section>
         <section class="settings checks">
           <h2>Alignment</h2>
@@ -164,7 +243,7 @@
           <p id="trimNote" hidden></p>
         </section>
         <footer>
-          Independent viewer · Meshes by
+          Independent editor · Meshes by
           <a
             href="https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models"
             target="_blank"
@@ -176,7 +255,7 @@
     </main>
     <dialog id="guide" aria-labelledby="guideTitle">
       <div class="row">
-        <h2 id="guideTitle">Check a wrap</h2>
+        <h2 id="guideTitle">Create or check a wrap</h2>
         <button id="close" aria-label="Close guide">
           <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
         </button>
@@ -184,19 +263,28 @@
       <ol>
         <li>
           <b>Select your model and trim.</b> Use <b>Get template</b> for Tesla’s original layout. Changing vehicles
-          restores that trim’s sample.
+          recenters your artwork on the new model.
         </li>
         <li>
-          <b>Open a transparent wrap PNG.</b> Use 512–1024 pixels per side. Keep the original shape and transparent
-          background. Uploading a photo or a mismatched mask won’t replace the preview.
+          <b>Create wrap.</b> Add a JPG, PNG or WebP. Tap or drag on the paint to move the image. Pinch or scroll
+          to scale it. Use Orbit car or a camera preset to reach another panel.
+        </li>
+        <li>
+          <b>Choose a layout.</b> Place the image once, copy it to the opposite side, or repeat it as a pattern.
+          Readable keeps text upright on both doors. Mirrored reverses one side.
+        </li>
+        <li>
+          <b>Check wrap.</b> Open an existing transparent wrap PNG with 512–1024 pixels per side. A mismatched full
+          mask leaves the current preview in place.
         </li>
         <li>
           <b>Inspect the body.</b> Check lettering from both sides. Follow the numbered 64-pixel grid across seams.
           Point or tap on the car to locate the corresponding pixel on the flat map.
         </li>
         <li>
-          <b>Check the original file in Paint Shop.</b> These are third-party preview models. Save view exports a
-          screenshot. Only the flat wrap PNG goes to your car.
+          <b>Download wrap PNG.</b> The flat template excludes lighting and grid lines. Save view makes a
+          screenshot. Transfer the wrap through Tesla app → Creations → Wrap → Upload, then check final placement
+          in Paint Shop. These preview models are third-party estimates.
         </li>
       </ol>
       <p>

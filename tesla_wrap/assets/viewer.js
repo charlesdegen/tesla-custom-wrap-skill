@@ -27,14 +27,17 @@ export function mountViewer(meta, initial, mask, options = {}) {
   byId("gestures").hidden = false;
   byId("viewtools").style.display = "";
   byId("fallback").style.display = "none";
-  let setWrap,
+  let design,
+    setWrap,
     fallbackReason,
     current = initial,
     loading = 0;
 
   function clearPin() {
     pin.hidden = true;
-    coords.textContent = current.naturalWidth + " × " + current.naturalHeight;
+    coords.textContent = design
+      ? meta.width + " × " + meta.height
+      : current.naturalWidth + " × " + current.naturalHeight;
   }
 
   function fallback(reason) {
@@ -93,6 +96,7 @@ export function mountViewer(meta, initial, mask, options = {}) {
   function showImage(image, file, fit) {
     const prev = current.src;
     current = image;
+    design = null;
     setWrap?.(image);
     uv.src = image.src;
     clearPin();
@@ -193,6 +197,12 @@ export function mountViewer(meta, initial, mask, options = {}) {
       }
     }
     ctx.putImageData(raw, 0, 0);
+    drawGrid(c);
+    return c;
+  }
+  function drawGrid(c) {
+    const { width: w, height: h } = c;
+    const ctx = c.getContext("2d");
     if (grid.checked) {
       ctx.font = "bold 14px monospace";
       for (let y = 0; y < h; y += 64)
@@ -207,7 +217,6 @@ export function mountViewer(meta, initial, mask, options = {}) {
           ctx.fillText(String.fromCharCode(65 + x / 64) + (1 + y / 64), x + 6, y + 17);
         }
     }
-    return c;
   }
 
   async function meshBytes() {
@@ -303,7 +312,8 @@ export function mountViewer(meta, initial, mask, options = {}) {
     // Some nominal paint primitives contain underside or return faces whose UVs
     // collapse onto a blank pixel. Keep their geometry, but never sample a wrap
     // or report a source pixel for those faces. Classify at native resolution.
-    const native = imageCanvas(mask).getContext("2d").getImageData(0, 0, meta.width, meta.height).data;
+    const maskData = imageCanvas(mask).getContext("2d").getImageData(0, 0, meta.width, meta.height);
+    const native = maskData.data;
     const seam = new THREE.MeshStandardMaterial({ color: 0x25282c, roughness: 0.54 });
     let trimTriangles = 0;
     function nearMask(u, v) {
@@ -498,13 +508,18 @@ export function mountViewer(meta, initial, mask, options = {}) {
     // Intersect the entire car first. Glass and wheels must occlude paint behind them.
     const ray = new THREE.Raycaster(),
       pointer = new THREE.Vector2();
+    function pick(x, y) {
+      pointer.set(x * 2 - 1, 1 - y * 2);
+      camera.updateMatrixWorld();
+      ray.setFromCamera(pointer, camera);
+      const hit = ray.intersectObject(car, true)[0];
+      return hit?.uv && panels.includes(hit.object) && hit.face.materialIndex === 0 ? hit : null;
+    }
     function locate(e) {
       if (spin.checked || (e.buttons && e.type === "pointermove")) return;
       const rect = canvas.getBoundingClientRect();
-      pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((e.clientY - rect.top) / rect.height) * 2);
-      ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObject(car, true)[0];
-      if (!hit?.uv || !panels.includes(hit.object) || hit.face.materialIndex !== 0) {
+      const hit = pick((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+      if (!hit) {
         clearPin();
         return;
       }
@@ -512,8 +527,10 @@ export function mountViewer(meta, initial, mask, options = {}) {
       pin.hidden = false;
       pin.style.left = 100 * x + "%";
       pin.style.top = 100 * y + "%";
-      const u = Math.min(current.naturalWidth - 1, Math.floor(x * current.naturalWidth));
-      const v = Math.min(current.naturalHeight - 1, Math.floor(y * current.naturalHeight));
+      const w = design ? meta.width : current.naturalWidth,
+        h = design ? meta.height : current.naturalHeight;
+      const u = Math.max(0, Math.min(w - 1, Math.floor(x * w)));
+      const v = Math.max(0, Math.min(h - 1, Math.floor(y * h)));
       coords.textContent =
         "x " +
         u +
@@ -529,12 +546,19 @@ export function mountViewer(meta, initial, mask, options = {}) {
       "position:absolute;inset:0;width:100%;height:100%;border-radius:10px;pointer-events:none";
     pin.before(overlay);
     function update(image) {
-      tex.image = paintMap(image);
+      // The editor keeps an unpadded export layer and a separate opaque,
+      // edge-dilated texture. Diagnostic overlays never touch the saved pixels.
+      if (design) {
+        tex.image = design.texture;
+        drawGrid(tex.image);
+        image = design.flat;
+      } else tex.image = paintMap(image);
       tex.needsUpdate = true;
+      dirty = true;
       overlay.hidden = !grid.checked;
       if (grid.checked) {
-        overlay.width = image.naturalWidth;
-        overlay.height = image.naturalHeight;
+        overlay.width = image.naturalWidth || image.width;
+        overlay.height = image.naturalHeight || image.height;
         const ctx = overlay.getContext("2d");
         ctx.drawImage(tex.image, 0, 0);
         ctx.globalCompositeOperation = "destination-in";
@@ -543,7 +567,8 @@ export function mountViewer(meta, initial, mask, options = {}) {
     }
     overlay.hidden = true;
     listen(grid, "change", () => {
-      update(current);
+      if (design) design.refresh();
+      else update(current);
       clearPin();
     });
     listen(byId("snapshot"), "click", () => {
@@ -565,7 +590,23 @@ export function mountViewer(meta, initial, mask, options = {}) {
     });
     controlsUI.forEach((el) => (el.disabled = false));
     if (status.textContent.includes("Loading")) status.textContent = "";
-    options.onReady?.();
+    options.onReady?.({
+      THREE,
+      size,
+      panels,
+      mask: maskData,
+      pick,
+      signal,
+      orbit(enabled) {
+        controls.enabled = enabled;
+        if (!enabled) controls.autoRotate = spin.checked = false;
+      },
+      present(layer) {
+        design = layer;
+        update(current);
+        clearPin();
+      },
+    });
     controls.addEventListener("change", () => (dirty = true));
     listen(document, "input", () => (dirty = true));
     listen(document, "change", () => (dirty = true));

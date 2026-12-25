@@ -10,7 +10,7 @@ Work in the user's output workspace. Keep the full skill folder intact. It conta
 ## Match the request
 
 - **Instructions only** — answer from [Tesla requirements and transfer steps](references/tesla-wrap-specs.md). No download is needed.
-- **Browser preview** — link to [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/). For a known trim, append `?vehicle=<slug>` using the [vehicle table](references/tesla-wrap-specs.md#vehicle-templates). Have the user confirm the trim and open the PNG locally. Share only the vehicle selection in the URL.
+- **Browser editor and preview** — link to [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/). For a known trim, append `?vehicle=<slug>` using the [vehicle table](references/tesla-wrap-specs.md#vehicle-templates). Use **Create wrap → Add image** for raw artwork, **Download wrap PNG** for the masked file and **Check wrap** for an existing wrap. Confirm the trim first. Share only the vehicle selection in the URL.
 - **Existing wrap** — validate the original first. Converting an already masked file as raw art can destroy alignment.
 - **Artwork or a design brief** — resolve the exact model, year and trim using `tesla-wrap fetch --list` or the [vehicle table](references/tesla-wrap-specs.md#vehicle-templates). Ask only for details that distinguish plausible templates. A newer Model Y can have multiple layouts. Never infer a trim from an image or a filename alone.
 - **Decal or plate only** — use the matching validation mode. The accessory checks are project defaults. Keep each accessory separate from a full wrap.
