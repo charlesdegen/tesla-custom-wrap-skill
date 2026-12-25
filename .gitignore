@@ -4,3 +4,10 @@ __pycache__/
 templates/
 output/
 .DS_Store
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+tesla-custom-wraps.zip

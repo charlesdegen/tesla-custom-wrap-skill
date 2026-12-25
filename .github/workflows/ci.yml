@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the built package with dev extras
+        run: python -m pip install ".[dev]"
+      - name: Ruff lint
+        run: ruff check
+      - name: Ruff format
+        run: ruff format --check
+      - name: Mypy
+        run: mypy
+      - name: Pytest
+        run: pytest
+      - name: Compile
+        run: python -m compileall tesla_wrap scripts
+      - name: CLI smoke
+        run: |
+          tesla-wrap --version
+          tesla-wrap --help
+          tesla-wrap fetch --help
+          tesla-wrap convert --help
+          tesla-wrap validate --help
+          tesla-wrap preview --help
+          tesla-wrap preview3d --help
+          tesla-wrap data --help
+          tesla-wrap panels --help
+          tesla-wrap holiday --help
+          python scripts/fetch_templates.py --help
+          python scripts/convert_image_to_wrap.py --help
+          python scripts/validate_wrap.py --help
+          python scripts/preview.py --help
+          python scripts/preview_3d.py --help
+          python scripts/generate_data_wrap.py --help
+          python scripts/panel_composer.py --help
+          python scripts/generate_holiday_pack.py --help
+      - name: Fetch pinned Tesla masks without example images
+        if: matrix.python-version == '3.12'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: teslamotors/custom-wraps
+          ref: 86c7d31454caf0f20af6f6af105f577643f13bce
+          path: templates
+          sparse-checkout: '/*/template.png'
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check every official template
+        if: matrix.python-version == '3.12'
+        run: pytest tests/official_templates.py
+      - name: Test offline WebGL and flat fallback in Chrome
+        if: matrix.python-version == '3.12'
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/viewer" playwright-core@1.62.1
+          export NODE_PATH="$RUNNER_TEMP/viewer/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          test -x "$CHROME_BIN"
+          bash tests/preview_browser.sh
+      - name: Build agent skill from tracked sources
+        if: matrix.python-version == '3.12'
+        run: |
+          mkdir -p dist/skill
+          git archive --prefix=tesla-custom-wraps/ HEAD SKILL.md README.md LICENSE pyproject.toml requirements.txt tesla_wrap scripts references docs | tar -x -C dist/skill
+          cd dist/skill/tesla-custom-wraps
+          python -B scripts/preview_3d.py --help
+          test -z "$(find . -name '*.pyc' -print -quit)"
+      - name: Upload skill folder
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tesla-custom-wraps
+          path: dist/skill/
+          if-no-files-found: error

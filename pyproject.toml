@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tesla-custom-wraps"
+version = "1.1.0"
+description = "Create, convert, validate, and preview Tesla Paint Shop wraps."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "pillow>=10.1",
+    "numpy>=1.24",
+    "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "ruff>=0.4",
+    "mypy>=1.8",
+]
+
+[project.urls]
+Repository = "https://github.com/charlesdegen/tesla-custom-wrap-skill"
+Issues = "https://github.com/charlesdegen/tesla-custom-wrap-skill/issues"
+
+[project.scripts]
+tesla-wrap = "tesla_wrap.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tesla_wrap*"]
+
+[tool.setuptools.package-data]
+tesla_wrap = ["assets/*.html"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+src = ["tesla_wrap", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["E402"]
+"tesla_wrap/data.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = false
+check_untyped_defs = false
+no_implicit_optional = true
+disable_error_code = ["call-overload"]
+files = ["tesla_wrap"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
