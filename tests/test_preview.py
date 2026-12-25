@@ -149,16 +149,21 @@ def test_mesh_integrity_and_fallback(monkeypatch):
     monkeypatch.setitem(vehicles.MESH_SHA256, slug, hashlib.sha256(model).hexdigest())
     calls = []
 
-    def offline(url, timeout):
-        calls.append(url)
-        if len(calls) == 1:
+    def offline(request, timeout):
+        calls.append(request.full_url)
+        if request.host != "api.github.com":
             raise OSError("host down")
+        assert request.get_header("Accept") == "application/vnd.github.raw+json"
         return io.BytesIO(model)
 
     monkeypatch.setattr(urllib.request, "urlopen", offline)
     assert vehicles.download_mesh(slug) == model
     assert tuple(calls) == vehicles.mesh_urls(slug)
-    assert all(vehicles.MESH_REV in url and url.endswith("/modely-l.glb") for url in calls)
+    assert len(calls) == 3
+    assert all(vehicles.MESH_REV in url and "/modely-l.glb" in url for url in calls)
+    assert calls[-1].endswith(f"/contents/docs/models/modely-l.glb?ref={vehicles.MESH_REV}")
+    large = vehicles.mesh_urls("modely-2025-performance")
+    assert len(large) == 2 and large[-1].startswith("https://api.github.com/")
     with pytest.raises(SystemExit, match="integrity check failed"):
         vehicles.verify_mesh("modely", model)
     with pytest.raises(ValueError):

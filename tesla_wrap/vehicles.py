@@ -57,15 +57,18 @@ def identify_template(alpha: np.ndarray, path: Path, model: str | None) -> str |
     return matched
 
 
-def mesh_urls(slug: str) -> tuple[str, str]:
+def mesh_urls(slug: str) -> tuple[str, ...]:
     if slug not in MESH_SHA256:
         raise ValueError("unknown preview vehicle")
     repo = "bowiehole/wrap-factory"
     file = f"docs/models/{slug}.glb"
-    return (
-        f"https://raw.githubusercontent.com/{repo}/{MESH_REV}/{file}",
-        f"https://cdn.jsdelivr.net/gh/{repo}@{MESH_REV}/{file}",
-    )
+    primary = f"https://raw.githubusercontent.com/{repo}/{MESH_REV}/{file}"
+    cdn = f"https://cdn.jsdelivr.net/gh/{repo}@{MESH_REV}/{file}"
+    contents = f"https://api.github.com/repos/{repo}/contents/{file}?ref={MESH_REV}"
+    # The 24.1 MB Performance GLB exceeds the CDN's per-file allowance.
+    if slug == "modely-2025-performance":
+        return primary, contents
+    return primary, cdn, contents
 
 
 def verify_mesh(slug: str, data: bytes) -> bytes:
@@ -79,7 +82,10 @@ def download_mesh(slug: str) -> bytes:
     failures = []
     for url in mesh_urls(slug):
         try:
-            with urllib.request.urlopen(url, timeout=45) as response:
+            request = urllib.request.Request(url)
+            if request.host == "api.github.com":
+                request.add_header("Accept", "application/vnd.github.raw+json")
+            with urllib.request.urlopen(request, timeout=45) as response:
                 return verify_mesh(slug, response.read(25_000_000))
         except OSError as exc:
             failures.append(str(exc))

@@ -237,6 +237,10 @@ export function mountViewer(meta, initial, mask, options = {}) {
       signal.addEventListener("abort", stop, { once: true });
       try {
         const response = await fetch(url, {
+          // Ask the public contents endpoint for raw bytes, never a JSON envelope.
+          headers: url.startsWith("https://api.github.com/")
+            ? { Accept: "application/vnd.github.raw+json" }
+            : undefined,
           integrity: "sha256-" + hash,
           credentials: "omit",
           referrerPolicy: "no-referrer",

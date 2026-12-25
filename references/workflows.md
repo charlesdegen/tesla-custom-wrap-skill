@@ -171,7 +171,7 @@ python pages/build.py --output dist/pages
 python -m http.server 8000 --bind 127.0.0.1 --directory dist/pages
 ```
 
-Open [localhost](http://127.0.0.1:8000/) and rerun the build after edits. The build downloads verified Three.js modules, ONNX Runtime Web, both model files and licenses, copies the reviewed gallery, generates the catalog and checks each sample’s alpha against its Tesla template. The browser fetches meshes on demand. Stop the server with Ctrl+C.
+Open [localhost](http://127.0.0.1:8000/) and rerun the build after edits. The build downloads verified Three.js modules, ONNX Runtime Web, both model files and licenses, copies the reviewed gallery, generates the catalog and checks each sample’s alpha against its Tesla template. The browser fetches meshes on demand. If the primary GitHub host fails, it tries the CDN for smaller files and the public [GitHub contents endpoint](https://docs.github.com/en/rest/repos/contents#get-repository-content) for the same pinned bytes. Model Y Performance goes directly to the contents fallback. All routes enforce the same SHA-256. If all hosts are unavailable, select **Retry** after connectivity returns. Stop the server with Ctrl+C.
 
 ## Run from source
 

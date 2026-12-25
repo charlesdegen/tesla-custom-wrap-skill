@@ -54,7 +54,10 @@ async function watchNetwork(page, catalog, errors) {
     const file = slug + ".glb";
     const urls = [
       "https://raw.githubusercontent.com/bowiehole/wrap-factory/" + meshRevision + "/docs/models/" + file,
-      "https://cdn.jsdelivr.net/gh/bowiehole/wrap-factory@" + meshRevision + "/docs/models/" + file,
+      ...(slug === "modely-2025-performance"
+        ? []
+        : ["https://cdn.jsdelivr.net/gh/bowiehole/wrap-factory@" + meshRevision + "/docs/models/" + file]),
+      "https://api.github.com/repos/bowiehole/wrap-factory/contents/docs/models/" + file + "?ref=" + meshRevision,
     ];
     assert.deepEqual(meta.urls, urls);
     for (const url of urls) meshes.set(url, file);
