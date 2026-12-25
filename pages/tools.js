@@ -1,3 +1,4 @@
+import { setupFreeform } from "./freeform.js";
 import { assetCanvas, canvasAsset } from "./artwork.js";
 import { generateDesigns } from "./designer.js";
 import { removeBackground } from "./cutout.js";
@@ -256,7 +257,8 @@ function cutTools(host) {
       host.replace({ ...layer, ...canvasAsset(canvas, layer.name), original });
       close("cutDialog");
     });
-  $("restoreArt").onclick = () => host.replace({ ...host.active, ...host.active.original, original: undefined });
+  $("restoreArt").onclick = () =>
+    host.replace({ ...host.active, ...host.active.original, original: undefined });
   return stop;
 }
 
@@ -317,7 +319,8 @@ export function setupTools(host) {
     converted;
   for (const b of document.querySelectorAll(".closeDialog")) b.onclick = () => b.closest("dialog").close();
   textTools(host);
-  const stopPrompt = promptTools(host),
+  const generation = setupFreeform(host),
+    stopPrompt = promptTools(host),
     stopCut = cutTools(host);
   $("projects").onclick = () => {
     $("shareProject").disabled = $("saveProject").disabled = !host.active;
@@ -386,7 +389,11 @@ export function setupTools(host) {
       catalog = data;
       gallery(host, data);
     },
+    stopGeneration: generation.suspend,
+    resetGeneration: generation.reset,
+    syncGeneration: generation.sync,
     dismiss() {
+      generation.suspend();
       for (const d of document.querySelectorAll("dialog[open]")) d.close();
       stopPrompt();
       stopCut();

@@ -167,7 +167,7 @@ function layerPin(surface, a, opposite) {
 // A fit inside this box says nothing about windows, wheel openings or overlap.
 function exceedsBounds(layer, size) {
   const { pixels, anchor: a, scale, rotate = 0, layout } = layer;
-  if (!pixels || !a || layout === "tile") return false;
+  if (!pixels || !a || layout === "tile" || layout === "mural") return false;
   const { width: w, height: h, data } = pixels;
   const angle = (rotate * Math.PI) / 180,
     unit = (size.z * scale) / (100 * w);

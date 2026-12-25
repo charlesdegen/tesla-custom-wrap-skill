@@ -1,3 +1,4 @@
+import { muralUV } from "./mural.js";
 import { anchorFor, relative, readArt, assetCanvas, compositor } from "./artwork.js";
 import { buildSurface } from "./surface.js";
 import { encodeWrap } from "./export.js";
@@ -152,6 +153,7 @@ function layerRow(l, i) {
   return row;
 }
 function workspace() {
+  tools.syncGeneration();
   const l = current(),
     editing = Boolean(creating && view && l);
   $("createTab").setAttribute("aria-pressed", String(creating));
@@ -292,7 +294,8 @@ function undo(from, to) {
   paint();
 }
 function startAnchor(scale, lettering) {
-  if ($("viewpreset").value !== "side" || !document.querySelector("[data-view=side][aria-pressed=true]")) side();
+  if ($("viewpreset").value !== "side" || !document.querySelector("[data-view=side][aria-pressed=true]"))
+    side();
   const hit =
     (lettering && view.pick(0.43, 0.536)) ||
     (scale > 30 && view.pick(0.5, 0.555)) ||
@@ -335,6 +338,7 @@ async function add(file) {
 }
 function switchTab(create) {
   if (creating === create || comparing) return;
+  if (!create) tools.stopGeneration();
   request++;
   revision++;
   creating = create;
@@ -408,6 +412,10 @@ const tools = setupTools({
   get ready() {
     return Boolean(view);
   },
+  get canGenerate() {
+    return Boolean(creating && view && !comparing && !downloading && !document.querySelector("dialog[open]"));
+  },
+  side,
   get defaults() {
     return defaults;
   },
@@ -422,6 +430,7 @@ const tools = setupTools({
     paint();
   },
   install(next, vehicle) {
+    tools.resetGeneration();
     request++;
     queued = null;
     creating = true;
@@ -544,7 +553,7 @@ $("duplicate").onclick = () =>
     if (current())
       commit({
         ...doc,
-        layers: [...doc.layers, { ...current(), locked: false, visible: true }],
+        layers: [...doc.layers, { ...current(), generation: undefined, locked: false, visible: true }],
         selected: doc.layers.length,
       });
   });
@@ -560,6 +569,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (
     !creating ||
+    e.target.matches?.("textarea,input,[contenteditable=true]") ||
     document.querySelector("dialog[open]") ||
     (!e.metaKey && !e.ctrlKey) ||
     e.key.toLowerCase() !== "z"
@@ -571,7 +581,19 @@ document.addEventListener("keydown", (e) => {
 });
 for (const id of [...inputs, "baseColor"]) {
   const input = $(id);
-  input.oninput = () => change({ [id]: input.type === "range" ? Number(input.value) : input.value }, id);
+  input.oninput = () => {
+    const next = { [id]: input.type === "range" ? Number(input.value) : input.value };
+    if (id === "layout") {
+      if (input.value === "mural") Object.assign(next, { anchor: home, scale: 100, muralCenter: undefined });
+      else if (current()?.layout === "mural")
+        Object.assign(next, {
+          anchor: startAnchor(defaults.scale),
+          scale: defaults.scale,
+          muralCenter: undefined,
+        });
+    }
+    change(next, id);
+  };
   input.onchange = () => {
     activeGroup = null;
   };
@@ -579,7 +601,15 @@ for (const id of [...inputs, "baseColor"]) {
 function move(x, y) {
   const rect = canvas.getBoundingClientRect();
   const hit = view.pick((x - rect.left) / rect.width, (y - rect.top) / rect.height);
-  if (hit) change({ anchor: relative(anchorFor(hit), view.size) }, "drag");
+  if (!hit) return;
+  const anchor = relative(anchorFor(hit), view.size);
+  if (current()?.layout === "mural") {
+    const { width, height } = surface.mask;
+    const i = Math.floor(hit.uv.y * height) * width + Math.floor(hit.uv.x * width);
+    const uv = muralUV(surface, view.size);
+    if (uv[2 * i] || uv[2 * i + 1])
+      change({ anchor, muralCenter: { u: uv[2 * i], v: uv[2 * i + 1] } }, "drag");
+  } else change({ anchor }, "drag");
 }
 function scaleBy(value, group) {
   const scale = Math.round(Math.min(200, Math.max(5, value)));

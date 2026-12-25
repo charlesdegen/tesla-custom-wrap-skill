@@ -43,19 +43,18 @@ h3 {
 .insert #designAI {
   flex: 1.32;
 }
-.insert #designAI,
 .primary,
 #compare .primary {
   background: var(--blue);
   color: white;
   border-color: transparent;
 }
-.insert #designAI:hover,
 .primary:enabled:hover,
 #compare .primary:hover {
   background: #133fbf;
   color: white;
 }
+.insert #designAI:hover,
 .insert #addArt:hover,
 .secondary:hover,
 #addText:hover,
@@ -485,5 +484,141 @@ form .primary,
   }
   #compare {
     gap: 0;
+  }
+}
+
+#studioAI {
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 10px;
+}
+#studioAI summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+  cursor: pointer;
+  min-height: 30px;
+}
+#studioAI summary::-webkit-details-marker {
+  display: none;
+}
+#studioAI summary svg:first-child {
+  color: var(--blue);
+}
+#studioAI summary span {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+}
+#studioAI summary svg:last-child {
+  width: 16px;
+  transform: rotate(-90deg);
+}
+#studioAI[open] summary svg:last-child {
+  transform: none;
+}
+#promptBox {
+  margin: 6px 0 9px;
+  background: #f8faff;
+  border: 1px solid #cad4e8;
+  border-radius: 12px;
+  padding: 9px 11px 3px;
+}
+#promptBox:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px #2153dc1a;
+}
+#imagePrompt {
+  background: transparent;
+  border: none;
+  outline: none;
+  font: inherit;
+  padding: 0;
+  min-height: 44px;
+  max-height: 160px;
+}
+#imagePrompt::placeholder {
+  color: #5e6d85;
+}
+#promptBox label,
+.terms {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+#modelDialog .terms {
+  align-items: flex-start;
+  gap: 10px;
+  margin: 18px 0;
+}
+#modelDialog .terms input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+#modelDialog a {
+  display: inline;
+  text-decoration: underline;
+}
+#modelDialog .buttons button {
+  height: auto;
+  min-height: 44px;
+  padding: 6px;
+}
+#studioAI #reroll {
+  flex: 0 0 44px;
+}
+#stopAI {
+  flex: 0 0 68px;
+}
+#aiOutput {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+}
+#aiStatus {
+  font-size: 12px;
+  color: var(--text);
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#aiSettings {
+  width: 30px;
+  color: var(--text);
+}
+#saveAI {
+  position: relative;
+}
+#sourceImage {
+  width: 48px;
+  height: 48px;
+  border-radius: 7px;
+}
+#saveAI svg {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: #182238ce;
+  color: white;
+  padding: 2px;
+  border-radius: 6px;
+}
+#modelProgress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--blue);
+  display: block;
+  margin-top: 10px;
+}
+@media (max-width: 590px) {
+  #imagePrompt {
+    font-size: 16px;
+  }
+  .insert #designAI {
+    flex: 1.55;
   }
 }

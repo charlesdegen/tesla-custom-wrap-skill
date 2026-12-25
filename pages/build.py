@@ -16,9 +16,11 @@ from tesla_wrap.utils import WrapTemplate
 if __package__:
     from .cutout_build import vendor_cutout
     from .designer_build import vendor_designer
+    from .freeform_build import vendor_freeform
 else:
     from cutout_build import vendor_cutout
     from designer_build import vendor_designer
+    from freeform_build import vendor_freeform
 
 PAGES = Path(__file__).resolve().parent
 ROOT = PAGES.parent
@@ -92,6 +94,10 @@ def build(output: Path) -> None:
             "tools.js",
             "projects.js",
             "cutout.js",
+            "clip.js",
+            "diffusion.js",
+            "freeform.js",
+            "mural.js",
             "inspection.js",
             "remap.js",
             "site.js",
@@ -106,6 +112,7 @@ def build(output: Path) -> None:
         vendor(stage / "vendor")
         vendor_cutout(stage)
         vendor_designer(stage)
+        vendor_freeform(stage)
         catalog = {slug: sample(slug, stage) for slug in MODELS}
         (stage / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
 

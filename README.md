@@ -1,8 +1,8 @@
 # Tesla Custom Wraps
 
-Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. Start from a photo, texture, logo or generated pattern. Check it against the exact vehicle template, then inspect the result before copying it to your phone or USB drive.
+Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. Start with a description, photo, texture or logo. Check it against the exact vehicle template, then inspect the result before copying it to your phone or USB drive.
 
-**[Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/)** · Pick one of 12 Tesla templates. Describe a pattern, remix a gallery design or bring your own artwork. Edit it directly on the car and download the masked PNG. No account or API key required.
+**[Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/)** · Pick one of 12 Tesla templates. Generate original artwork from a prompt, remix a gallery design or bring your own image. Edit it directly on the car and download the masked PNG. No account or API key required.
 
 [![CI](https://github.com/charlesdegen/tesla-custom-wrap-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/charlesdegen/tesla-custom-wrap-skill/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
@@ -10,18 +10,19 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 
 [3D editor](#design-on-the-car) · [CLI quickstart](#make-your-first-wrap) · [Agent setup](#install-as-an-agent-skill) · [12 vehicle templates](references/tesla-wrap-specs.md#vehicle-templates) · [Design recipes](references/workflows.md) · [Transfer to Tesla](references/tesla-wrap-specs.md#transfer-a-wrap)
 
-[![Deep Current with editable number 27 on Model 3 Performance in Wrap Studio](docs/images/studio.png)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=model3-2024-performance)
+[![A golden dragon generated on a Model Y Performance in Wrap Studio](docs/images/studio.png)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-2025-performance)
 
-*Deep Current from the gallery with an editable number on both doors of a Model 3 Performance. Each of the [12 templates](references/vehicle-profiles.md) selects its own [Wrap Factory mesh](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models). Check final seams in Tesla Paint Shop.*
+*“Golden dragon weaving through red clouds, intricate decorative ink” on a Model Y Performance. Each of the [12 templates](references/vehicle-profiles.md) selects its own [Wrap Factory mesh](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models). Check final seams in Tesla Paint Shop.*
 
 ## Design on the car
 
-1. Choose **Model** and **Year & trim**. Open **AI design** and try “teal ocean waves with gold accents.” Compare three options on the car. Choose **Add design**, or start from **Gallery**.
-2. Add a JPG, PNG or WebP with **Image**. Select **Remove background** for a cutout. Brush to erase or restore details. Add **Text** above it. Drag on a painted panel to place a layer, pinch or scroll to scale, and use **Orbit car** to change the view.
-3. Set lettering to **Both sides · readable**. Choose **Inspect** to flag reversed text, likely seam breaks and missing coverage. Check both doors and the rear. Use **Convert design** to try another trim.
-4. **Projects → Save project** keeps the editable layers and original backgrounds in a private file. Save before leaving the page. **Download wrap PNG** writes the native mask and targets ≤980,000 bytes, reducing color detail when needed. [Transfer the PNG to Paint Shop](#load-it-in-paint-shop). **Save view** captures a screenshot.
+1. Choose **Model** and **Year & trim**. In **AI artwork**, try “electric blue jellyfish floating in a dark ocean, vivid neon illustration.” Select **Generate wrap** and review the model terms before downloading.
+2. Keep **Live preview** on to redraw the artwork when you pause typing. Try the dice for another composition. Drag on the car to move the subject, pinch or scroll to scale, and use **Orbit car** to check the hood, doors and rear. **Undo** restores the previous version.
+3. Add a logo with **Image** or a number with **Text**. Use **Both sides · readable** for lettering. **Remove background** isolates a subject. Try **AI patterns** for a smaller download or **Gallery** for an instant starter.
+4. Choose **Inspect** to flag likely seam breaks, reversed text and missing coverage. Try another trim with **Convert design**. Select **Projects → Save project** to keep the editable layers before leaving.
+5. Choose **Download wrap PNG** for the native Tesla mask. The exporter targets ≤980,000 bytes, reducing color detail if needed. [Transfer the PNG to Paint Shop](#load-it-in-paint-shop). The small artwork thumbnail downloads the 512 × 512 source image. **Save view** captures a screenshot.
 
-**How AI works** · On first use, the browser downloads a language model to match your prompt to 14 pattern families, or a segmentation model to isolate a subject. Each runs locally. Prompts and images stay on your device. A gallery submission is a separate public action.
+**First use** downloads about 911 MB for free-form generation. A WebGPU desktop gives the fastest live previews. CPU generation can take several seconds per image. Prompts and artwork stay on the device. The browser can cache the verified model files. Use the settings icon beside the image to clear them. [Model terms and credits](https://charlesdegen.github.io/tesla-custom-wrap-skill/vendor/sdxs/NOTICE.txt) apply.
 
 [Editing and conversion](references/workflows.md#create-a-wrap-in-wrap-studio) · [AI models, privacy and checks](docs/editor-roadmap.md) · [Submit a remix](community/README.md)
 

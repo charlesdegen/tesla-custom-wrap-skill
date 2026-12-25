@@ -15,9 +15,11 @@ const bad = () => {
   throw new Error("Invalid or unsupported project. Your current design is unchanged.");
 };
 const color = (value) => (typeof value === "string" && /^#[\da-f]{6}$/i.test(value) ? value : bad());
-const bounded = (value, low, high) => (Number.isFinite(value) && value >= low && value <= high ? value : bad());
+const bounded = (value, low, high) =>
+  Number.isFinite(value) && value >= low && value <= high ? value : bad();
 const choice = (value, options) => (options.includes(value) ? value : bad());
-const label = (value, max) => (typeof value === "string" && value.trim() && value.length <= max ? value : bad());
+const label = (value, max) =>
+  typeof value === "string" && value.trim() && value.length <= max ? value : bad();
 const integer = (value, min, max) => (Number.isInteger(value) ? bounded(value, min, max) : bad());
 export const home = { x: -0.44, y: 0.41, z: -0.03, axis: 1, sign: -1 };
 
@@ -78,7 +80,10 @@ function settings(l) {
   };
   return {
     anchor,
-    layout: choice(l.layout, ["single", "tile", "copy", "mirror"]),
+    layout: choice(l.layout, ["single", "tile", "copy", "mirror", "mural"]),
+    ...(l.layout === "mural" && l.muralCenter !== undefined
+      ? { muralCenter: { u: bounded(l.muralCenter?.u, 0, 1), v: bounded(l.muralCenter?.v, 0, 1) } }
+      : {}),
     rotate: integer(l.rotate, -180, 180),
     scale: integer(l.scale, 5, 200),
     opacity: integer(l.opacity, 0, 100),
@@ -95,7 +100,7 @@ export function saveProject(doc, vehicle, publicCopy = false) {
   const shown = (l) => l.visible && l.opacity > 0;
   if (publicCopy && doc.layers.some((l) => shown(l) && l.kind === "image"))
     throw new Error(
-      "Gallery submissions accept text and pattern layers. Hide imported photos first, or save a private project instead.",
+      "Gallery submissions accept text and pattern layers. Hide imported photos and generated images first, or save a private project instead.",
     );
   const layers = doc.layers
     .filter((l) => !publicCopy || shown(l))
@@ -159,7 +164,10 @@ export async function parseProject(input, catalog, community = false) {
       data = { ...(await readBitmap(layer.png, name)), kind: "image" };
       if (layer.original) {
         data.original = await readBitmap(layer.original, name);
-        if (data.original.pixels.width !== data.pixels.width || data.original.pixels.height !== data.pixels.height)
+        if (
+          data.original.pixels.width !== data.pixels.width ||
+          data.original.pixels.height !== data.pixels.height
+        )
           bad();
       }
     } else if (layer.kind === "text") data = lettering(layer);

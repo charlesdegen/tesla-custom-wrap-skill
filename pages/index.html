@@ -6,7 +6,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       name="description"
-      content="Create a layered Tesla Paint Shop wrap with local AI patterns, photos and lettering. Save projects and export native PNGs. Orbit the car, inspect panel alignment and trace a point back to the wrap map. Images stay in your browser."
+      content="Create a layered Tesla Paint Shop wrap with free-form AI artwork, patterns, photos and lettering. Save projects and export native PNGs. Orbit the car, inspect panel alignment and trace a point back to the wrap map. Images stay in your browser."
     />
     <title>Wrap Studio for Tesla</title>
     <link
@@ -65,7 +65,9 @@
         <div class="stage-actions">
           <label class="tool" title="Auto-rotate"
             ><input id="spin" type="checkbox" aria-label="Auto-rotate" disabled />
-            <svg viewBox="0 0 24 24"><path d="M20 12c0-2-4-4-9-4S2 10 2 13s4 5 10 5 10-2 10-5M16 12h4V8" /></svg>
+            <svg viewBox="0 0 24 24">
+              <path d="M20 12c0-2-4-4-9-4S2 10 2 13s4 5 10 5 10-2 10-5M16 12h4V8" />
+            </svg>
           </label>
           <button class="tool" id="resetCamera" aria-label="Reset camera" title="Reset camera" disabled>
             <svg viewBox="0 0 24 24"><path d="M3 5v5h5M4 9a8 8 0 1 1 0 6" /></svg>
@@ -105,7 +107,8 @@
             >Move layer
           </button>
           <button id="orbit" aria-pressed="false">
-            <svg viewBox="0 0 24 24"><path d="M20 12c0-2-4-4-9-4S2 10 2 13s4 5 10 5 10-2 10-5M16 12h4V8" /></svg
+            <svg viewBox="0 0 24 24">
+              <path d="M20 12c0-2-4-4-9-4S2 10 2 13s4 5 10 5 10-2 10-5M16 12h4V8" /></svg
             >Orbit car
           </button>
         </div>
@@ -157,11 +160,79 @@
           </div>
           <div id="createPanel">
             <input id="artFile" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+            <details id="studioAI" open>
+              <summary>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10 3c0 5 3 9 9 9-6 0-9 3-9 9 0-6-3-9-9-9 6 0 9-4 9-9Zm9-2v6m-3-3h6" />
+                </svg>
+                AI artwork <span>On device</span
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </summary>
+              <div id="promptBox">
+                <textarea
+                  id="imagePrompt"
+                  maxlength="440"
+                  rows="2"
+                  spellcheck="false"
+                  autocomplete="off"
+                  aria-label="Describe your wrap"
+                  placeholder="Describe your wrap. Try golden koi in indigo waves…"
+                ></textarea>
+                <div class="row">
+                  <button id="inspireAI" class="link">Try an idea</button>
+                  <label
+                    title="Automatically update after a pause in typing, once you generate the first image"
+                    ><input type="checkbox" id="liveAI" checked /> Live preview</label
+                  >
+                </div>
+              </div>
+              <div class="buttons">
+                <button id="freeGenerate" class="primary">Generate wrap</button>
+                <button
+                  id="reroll"
+                  class="secondary"
+                  hidden
+                  title="New variation with a different seed"
+                  aria-label="New variation"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="4" />
+                    <path stroke-width="3" d="M8 8h.01M12 12h.01M16 16h.01" />
+                  </svg>
+                </button>
+                <button id="stopAI" class="secondary" hidden>Stop</button>
+              </div>
+              <progress id="modelProgress" aria-label="Loading image model" hidden></progress>
+              <div id="aiOutput">
+                <button
+                  id="saveAI"
+                  hidden
+                  aria-label="Download source image"
+                  title="Download original 512 × 512 image"
+                >
+                  <canvas id="sourceImage" width="512" height="512"></canvas>
+                  <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>
+                </button>
+                <p id="aiStatus" role="status">First use downloads about 911 MB.</p>
+                <button
+                  class="link"
+                  id="aiSettings"
+                  aria-label="Image model settings"
+                  title="Image model settings"
+                >
+                  <svg viewBox="0 0 24 24">
+                    <path d="M3 7h6m4 0h8M3 17h11m4 0h3" />
+                    <circle cx="11" cy="7" r="2" />
+                    <circle cx="16" cy="17" r="2" />
+                  </svg>
+                </button>
+              </div>
+            </details>
             <div class="insert">
               <button id="designAI">
                 <svg viewBox="0 0 24 24">
                   <path d="M10 3c0 5 3 9 9 9-6 0-9 3-9 9 0-6-3-9-9-9 6 0 9-4 9-9Zm9-2v6m-3-3h6" /></svg
-                >AI design
+                >AI patterns
               </button>
               <button id="addArt" disabled>
                 <svg viewBox="0 0 24 24">
@@ -234,6 +305,7 @@
                     <option value="single">One placement</option>
                     <option value="copy">Both sides · readable</option>
                     <option value="mirror">Both sides · mirrored</option>
+                    <option value="mural">Full-body artwork</option>
                     <option value="tile">Repeat across car</option>
                   </select></label
                 >
@@ -254,7 +326,9 @@
             <p class="hint" id="editStatus" role="status"></p>
           </div>
           <div id="checkPanel" hidden>
-            <div class="row" id="result" hidden><span id="fit"></span><button id="clear">Use sample</button></div>
+            <div class="row" id="result" hidden>
+              <span id="fit"></span><button id="clear">Use sample</button>
+            </div>
             <input id="upload" type="file" accept="image/png,.png" hidden />
             <button id="swap" disabled>
               <svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M4 15v5h16v-5" /></svg>
@@ -266,8 +340,8 @@
               <button class="primary" id="downloadRemap">Download converted PNG</button>
             </div>
             <p class="local">
-              <svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zm3 0V7a4 4 0 1 1 8 0v3m-4 4v3" /></svg> Drop a PNG
-              anywhere. It stays in your browser.
+              <svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zm3 0V7a4 4 0 1 1 8 0v3m-4 4v3" /></svg> Drop a
+              PNG anywhere. It stays in your browser.
             </p>
           </div>
         </section>
@@ -309,6 +383,38 @@
         </footer>
       </aside>
     </main>
+    <dialog id="modelDialog" aria-labelledby="modelTitle">
+      <div class="row dialogHead">
+        <h2 id="modelTitle">Generate on this device</h2>
+        <button class="closeDialog" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <p>
+        SDXS DreamShaper creates a 512 × 512 image from your words. Live preview redraws the same layer after
+        you pause typing. Use the dice for a different composition.
+      </p>
+      <p id="modelStorage"></p>
+      <p>
+        Use a desktop with WebGPU for fast previews. CPU mode can take several seconds per image. Low-memory
+        devices may run out of space. For a smaller download, try AI patterns.
+      </p>
+      <p>
+        Hugging Face receives the model request. Your prompt and artwork stay in the browser. Review the
+        <a href="./vendor/sdxs/NOTICE.txt" target="_blank" rel="noopener">model credits</a> and both licenses.
+      </p>
+      <label class="terms"
+        ><input type="checkbox" id="agreeModel" /><span
+          >I agree to the <a href="./vendor/sdxs/SDXS-LICENSE.txt" target="_blank" rel="noopener">SDXS</a> and
+          <a href="./vendor/sdxs/DreamShaper-LICENSE.txt" target="_blank" rel="noopener">DreamShaper</a>
+          licenses, including the use restrictions in Section 5 and Attachment A of each.</span
+        ></label
+      >
+      <div class="buttons">
+        <button id="clearModel" class="secondary" hidden>Clear model</button>
+        <button id="startModel" class="primary" disabled>Download &amp; generate</button>
+      </div>
+    </dialog>
     <dialog id="projectDialog" aria-labelledby="projectDialogTitle">
       <div class="row dialogHead">
         <h2 id="projectDialogTitle">Projects</h2>
@@ -317,8 +423,8 @@
         </button>
       </div>
       <p>
-        Save an editable copy with this vehicle, text, images, hidden layers and original backgrounds. Save before
-        closing this tab.
+        Save an editable copy with this vehicle, text, images, hidden layers and original backgrounds. Save
+        before closing this tab.
       </p>
       <div class="buttons">
         <button class="primary" id="saveProject">Save project</button
@@ -379,14 +485,14 @@
     </dialog>
     <dialog id="aiDialog" aria-labelledby="aiDialogTitle">
       <div class="row dialogHead">
-        <h2 id="aiDialogTitle">AI design studio</h2>
+        <h2 id="aiDialogTitle">AI patterns</h2>
         <button class="closeDialog" aria-label="Close" title="Close">
           <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
         </button>
       </div>
       <p>
-        Describe a pattern and colors. A local language model interprets the prompt and guides a pattern generator.
-        Try lettering separately with Text.
+        Describe a pattern and colors. A local language model interprets the prompt and guides a pattern
+        generator. Try lettering separately with Text.
       </p>
       <form id="promptForm">
         <textarea
@@ -433,7 +539,8 @@
         </button>
       </div>
       <p>
-        U²-Net runs locally. The first cutout may download about 20 MB. Drag to refine the mask before applying.
+        U²-Net runs locally. The first cutout may download about 20 MB. Drag to refine the mask before
+        applying.
       </p>
       <div id="matte"><canvas id="cutPreview" aria-label="Cutout brush preview"></canvas></div>
       <p id="cutStatus" role="status"></p>
@@ -469,8 +576,8 @@
       <p id="convertDetails"></p>
       <label>Target model and trim<select id="destination"></select></label>
       <p>
-        Check edges, lettering and panel fit on the new vehicle before transfer. Save your current project if you
-        want a separate copy.
+        Check edges, lettering and panel fit on the new vehicle before transfer. Save your current project if
+        you want a separate copy.
       </p>
       <button class="primary" id="applyConversion">Convert to this vehicle</button>
     </dialog>
@@ -483,46 +590,51 @@
       </div>
       <ol>
         <li>
-          <b>Select your model and trim.</b> Use <b>Get template</b> for Tesla’s original layout. Changing vehicles
-          maps editable layers to the new model. Check their alignment after conversion.
+          <b>Select your model and trim.</b> Use <b>Get template</b> for Tesla’s original layout. Changing
+          vehicles maps editable layers to the new model. Check their alignment after conversion.
         </li>
         <li>
-          <b>Create wrap.</b> Add a JPG, PNG or WebP. Tap or drag on the paint to move the image. Pinch or scroll
-          to scale it. Use Orbit car or a camera preset to reach another panel.
+          <b>Create wrap.</b> Add a JPG, PNG or WebP. Tap or drag on the paint to move the image. Pinch or
+          scroll to scale it. Use Orbit car or a camera preset to reach another panel.
         </li>
         <li>
-          <b>Build layers.</b> Add images and editable text. Use arrows to reorder layers, the eye to hide and the
-          lock to protect them. Select an image for background removal. Brush over details to erase or restore
-          them. Use Projects to save an editable file before leaving.
+          <b>Build layers.</b> Add images and editable text. Use arrows to reorder layers, the eye to hide and
+          the lock to protect them. Select an image for background removal. Brush over details to erase or
+          restore them. Use Projects to save an editable file before leaving.
         </li>
         <li>
-          <b>Design with AI.</b> Describe a pattern. A local language model matches your prompt to a design family.
-          Compare three variations on the car and add one beneath your existing artwork. Choose Gallery for
-          remixable designs.
+          <b>Generate artwork.</b> Describe a subject, palette and style in AI artwork. Select Generate wrap.
+          Live preview updates after you pause typing. Drag the subject on the car, change its scale or choose
+          another layout. Select the small image to download the original.
         </li>
         <li>
-          <b>Choose a layout.</b> Place the image once, copy it to the opposite side, or repeat it as a pattern.
-          Readable keeps text upright on both doors. Mirrored reverses one side.
+          <b>AI patterns.</b> Describe a pattern. A local language model matches your prompt to a design
+          family. Compare three variations on the car and add one beneath your existing artwork. Choose
+          Gallery for remixable designs.
         </li>
         <li>
-          <b>Check wrap.</b> Open an existing transparent wrap PNG with 512–1024 pixels per side. A mismatched full
-          mask leaves the current preview in place. Convert wrap to another Tesla estimates the new layout and
-          reports how many pixels matched directly.
+          <b>Choose a layout.</b> Place the image once, copy it to the opposite side, or repeat it as a
+          pattern. Readable keeps text upright on both doors. Mirrored reverses one side.
         </li>
         <li>
-          <b>Inspect the body.</b> Check lettering from both sides. Follow the numbered 64-pixel grid across seams.
-          Point or tap to find a pixel on the map. Inspect checks likely seam breaks and lettering orientation.
-          Treat findings as prompts for visual review.
+          <b>Check wrap.</b> Open an existing transparent wrap PNG with 512–1024 pixels per side. A mismatched
+          full mask leaves the current preview in place. Convert wrap to another Tesla estimates the new
+          layout and reports how many pixels matched directly.
+        </li>
+        <li>
+          <b>Inspect the body.</b> Check lettering from both sides. Follow the numbered 64-pixel grid across
+          seams. Point or tap to find a pixel on the map. Inspect checks likely seam breaks and lettering
+          orientation. Treat findings as prompts for visual review.
         </li>
         <li>
           <b>Download wrap PNG.</b> The flat template excludes lighting and grid lines. Save view makes a
-          screenshot. Transfer the wrap through Tesla app → Creations → Wrap → Upload, then check final placement
-          in Paint Shop. These preview models are third-party estimates.
+          screenshot. Transfer the wrap through Tesla app → Creations → Wrap → Upload, then check final
+          placement in Paint Shop. These preview models are third-party estimates.
         </li>
       </ol>
       <p>
-        The URL shares only your vehicle selection. Artwork and prompts stay in this browser. Downloaded project
-        files contain artwork and hidden layers. Review before sharing.
+        The URL shares only your vehicle selection. Artwork and prompts stay in this browser. Downloaded
+        project files contain artwork and hidden layers. Review before sharing.
       </p>
       <a
         href="https://github.com/charlesdegen/tesla-custom-wrap-skill#make-your-first-wrap"

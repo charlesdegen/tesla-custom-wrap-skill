@@ -115,12 +115,14 @@ tesla-wrap validate output/holiday/Holiday_Plate.png --asset-type plate
 
 Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose the exact template. For a quick start, select **Gallery** and remix a design. Save an open project first if you want a separate copy.
 
-1. **Create the background.** Choose **AI design**, enter a pattern and palette, and select a thumbnail. Compare the three alternatives on the car with the arrows. **Cancel** discards them. **Add design** inserts the chosen pattern above earlier patterns. **AI variations** can use a selected layer’s colors. The [AI guide](../docs/editor-roadmap.md) covers model downloads and limits.
+For free-form generation, open **AI artwork** and describe the subject, background, colors and medium. Try “a golden dragon weaving through red clouds, intricate decorative ink.” Choose **Generate wrap**, review the terms, then download the local model once on an unmetered connection. With **Live preview** on, pause after an edit to update the same layer. Use the dice for a different composition or **Stop** to cancel. The small image downloads the square source. To retain one result while experimenting, duplicate the layer and hide the copy. Save a private project before leaving.
+
+1. **Try a pattern instead.** Choose **AI patterns**, enter a pattern and palette, and select a thumbnail. Compare the three alternatives on the car with the arrows. **Cancel** discards them. **Add design** inserts the chosen pattern above earlier patterns. **AI variations** can use a selected layer’s colors. The [AI guide](../docs/editor-roadmap.md) covers model downloads and limits.
 2. **Add artwork.** Choose **Image** or drop a JPG, PNG or WebP up to 25 MiB, 50 megapixels and 16,384 pixels per side. Each layer uses a still frame at up to 2,048 pixels on the longest side. **Remove background** isolates a subject. Brush in **Erase** or **Restore** mode and check against light and dark backgrounds. **Reset mask** returns to the model result. After applying, **Restore** brings back the original working image.
 3. **Add lettering.** Choose **Text**, type a name or number and select a typeface and color. Select the layer and choose **Edit text** to change it later. A project supports up to 12 layers within a shared 18 × 1,024² pixel budget including restored sources. Use the arrows to reorder, the eye to show or hide and the padlock to prevent edits. Undo and redo use Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z.
-4. **Position each layer.** In **Move layer**, drag on the paint and pinch or scroll to resize. Scale is a percentage of car length. Adjust rotation and opacity, then set the base color from a swatch or picker. Switch to **Orbit car** to rotate or zoom the camera. For side panels use **Both sides · readable** for lettering and **Both sides · mirrored** for directional graphics. **Repeat across car** tiles a texture. At close, paired panel edges the two sides sample the same point in 3D to keep the pattern aligned. A wide gap or sharp change in surface direction still needs visual review.
+4. **Position each layer.** In **Move layer**, drag on the paint and pinch or scroll to resize. **Full-body artwork** places the subject on both sets of doors, hood and rear. Scale starts at 100% of the fitted image. Edges reflect when you zoom out or move the image beyond its boundaries. For a single decal, scale measures width as a percentage of car length. Adjust rotation and opacity, then set the base color from a swatch or picker. Switch to **Orbit car** to rotate or zoom the camera. For side panels use **Both sides · readable** for lettering and **Both sides · mirrored** for directional graphics. **Repeat across car** tiles a texture. At close, paired panel edges the two sides sample the same point in 3D to keep the pattern aligned. A wide gap or sharp change in surface direction still needs visual review.
 5. **Check the result.** Choose **Inspect**. Follow any view shortcuts, then review both doors, roof, wheel openings and corners by eye. The numbered grid and wrap map trace a point on the 3D surface to a pixel in the PNG. The preview mesh supplies positions and normals for each projected layer. Sharp corners can change projection direction. Review the actual result in Paint Shop.
-6. **Keep an editable copy.** Choose **Projects → Save project** before closing or refreshing. Open the downloaded `wrap-*.wrap.json` with **Projects → Open project**. Keep this file private. It includes hidden layers, image names and the working originals behind cutouts. For public sharing follow the [gallery guide](../community/README.md).
+6. **Keep an editable copy.** Choose **Projects → Save project** before closing or refreshing. Open the downloaded `wrap-*.wrap.json` with **Projects → Open project**. Keep this file private. It includes hidden layers, image names and the working originals behind cutouts. Generated pixels reopen as image layers. Prompts and the live generation session stay out of the project. For public sharing follow the [gallery guide](../community/README.md).
 7. **Export.** Choose **Download wrap PNG** for a 1024 × 1024 PNG, or 1024 × 768 on Cybertruck. The native alpha channel is retained. Above 980,000 bytes, the editor tries reducing RGB precision, then averaging small groups of pixels. Reopen a detail-reduced export under **Check wrap** before transfer. Camera lighting, guides and original photo metadata stay out of the PNG.
 
 #### Move a design to another model
@@ -248,4 +250,22 @@ node tests/transfer_matrix.cjs http://127.0.0.1:8000/ > output/matches.csv
 node tests/transfer_matrix.cjs http://127.0.0.1:8000/ --patterns > output/patterns.csv
 node tests/transfer_browser.cjs http://127.0.0.1:8000/ --all
 python tests/editor_exports.py "$EDITOR_OUTPUT_DIR/transfers" --all --studio
+```
+
+#### Test free-form generation
+
+Build the site and serve it on localhost as above. Set `TESLA_MESH_DIR` to the directory of the [12 pinned GLBs](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models) for the geometry suite. The browser tests use those files when set. Unset the variable to exercise live mesh downloads.
+
+```bash
+node tests/clip.mjs
+node tests/mural.mjs
+node tests/freeform_browser.cjs http://127.0.0.1:8000/
+```
+
+CI tests consent and a corrupt model response without fetching the weights. For the release matrix, review the [model terms](https://charlesdegen.github.io/tesla-custom-wrap-skill/vendor/sdxs/NOTICE.txt) first. Running `--all` accepts them in an isolated test browser, downloads the model and uses 12 distinct prompts. Use Chrome via `CHROME_BIN` or a Playwright installation with the full Chromium channel. Append `--cpu` to exercise WebAssembly and `--clear` to verify cache removal after the final export. Use only a disposable test profile if setting `FREEFORM_PROFILE`.
+
+```bash
+export EDITOR_OUTPUT_DIR="$PWD/output/freeform-exports"
+node tests/freeform_browser.cjs http://127.0.0.1:8000/ --all
+python tests/editor_exports.py "$EDITOR_OUTPUT_DIR" --all --studio
 ```
