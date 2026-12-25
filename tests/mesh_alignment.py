@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from PIL import Image, ImageDraw
+from scipy.ndimage import distance_transform_cdt
 from scipy.spatial.transform import Rotation
 from tesla_wrap.common import MODELS
 from tesla_wrap.vehicles import download_mesh, verify_mesh
@@ -123,6 +124,17 @@ def test_mesh_alignment(slug):
     with Image.open(Path("templates") / slug / "template.png") as source:
         mask = np.asarray(source.convert("RGBA").getchannel("A")) > 128
         raster = Image.new("1", source.size)
+    # A few triangles have collapsed UVs on unpainted texels. The viewer
+    # keeps these as fixed trim. Check all vertices as well as the centroid.
+    distance = distance_transform_cdt(~mask, metric="taxicab")
+    limits = np.array(raster.size)
+    x, y = np.clip((uv.mean(axis=1) * limits).astype(int), 0, limits - 1).T
+    trim = distance[y, x] > 4
+    count = {"cybertruck": 505, "modely-2025-premium": 728, "modely-2025-performance": 728}
+    assert trim.sum() == count.get(slug, 0)
+    cols, rows = np.clip((uv * limits).astype(int), 0, limits - 1).transpose(2, 0, 1)
+    assert ((distance[rows, cols] > 4) == trim[:, None]).all()
+    uv, xyz = uv[~trim], xyz[~trim]
     draw = ImageDraw.Draw(raster)
     for triangle in (uv * raster.size).reshape(-1, 6).tolist():
         draw.polygon(triangle, fill=1)
@@ -133,6 +145,7 @@ def test_mesh_alignment(slug):
     print(f"{slug}: {len(uv)} triangles, {purity:.5%} inside template, {coverage:.5%} template used")
     # Allow rasterization at mask edges and padding around islands. The closest wrong trim
     # reaches 99.76% inside, while each matching mesh exceeds 99.98%.
+    assert distance[mapped].max() <= 1
     assert purity >= 0.999
     assert coverage >= 0.80
     _check_landmarks(slug, uv, xyz)

@@ -315,13 +315,49 @@ async function studio() {
   tex.flipY=false;
   tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   const panels = [], tires = [];
+  // Some nominal paint primitives contain underside or return faces whose UVs
+  // collapse onto a blank pixel. Keep their geometry, but never sample a wrap
+  // or report a source pixel for those faces. Classify at native resolution.
+  const native = imageCanvas(mask).getContext("2d").getImageData(0,0,meta.width,meta.height).data;
+  const seam = new THREE.MeshStandardMaterial({color:0x25282c,roughness:.54});
+  let trimTriangles=0;
+  function nearMask(u,v) {
+    const x=Math.floor(u*meta.width), y=Math.floor(v*meta.height);
+    for (let r=0; r<=4; ++r) {
+      for (let i=-r; i<=r; ++i) {
+        const col=x+i;
+        if (col<0 || col>=meta.width) continue;
+        const dy=r-Math.abs(i);
+        if (native[4*((y-dy)*meta.width+col)]>128 || native[4*((y+dy)*meta.width+col)]>128) return true;
+      }
+    }
+    return false;
+  }
+  function classify(geometry) {
+    const uv=geometry.getAttribute("uv"), index=geometry.index;
+    if (!uv) throw new Error("Missing paint UVs");
+    const paint=[], trim=[];
+    const count=index ? index.count : uv.count;
+    for (let i=0; i<count; i+=3) {
+      const a=index ? index.getX(i) : i, b=index ? index.getX(i+1) : i+1, c=index ? index.getX(i+2) : i+2;
+      const u=(uv.getX(a)+uv.getX(b)+uv.getX(c))/3;
+      const v=(uv.getY(a)+uv.getY(b)+uv.getY(c))/3;
+      (nearMask(u,v) ? paint : trim).push(a,b,c);
+    }
+    if (!trim.length) return;
+    geometry.setIndex(paint.concat(trim));
+    geometry.clearGroups();
+    geometry.addGroup(0,paint.length,0);
+    geometry.addGroup(paint.length,trim.length,1);
+    trimTriangles+=trim.length/3;
+  }
   const truck = meta.model==="cybertruck";
   const performance = /performance|plaid/.test(meta.model);
   car.traverse(obj => {
     if (!obj.isMesh) return;
     const m=obj.material;
     if (m.name==="Tesla_Wrap") {
-      if (!obj.geometry.getAttribute("uv")) throw new Error("Missing paint UVs");
+      classify(obj.geometry);
       panels.push(obj);
     } else if (/tire/i.test(m.name)) {
       tires.push(new THREE.Box3().setFromObject(obj,true).getCenter(new THREE.Vector3()));
@@ -355,6 +391,7 @@ async function studio() {
       m.metalness=.4;
     }
   });
+  canvas.dataset.trimTriangles=String(trimTriangles);
   if (!panels.length) throw new Error("No paint surfaces");
   const finishes={glossy:[.31,.15],metallic:[.32,.64],satin:[.49,.15],matte:[.84,.03]};
   let material;
@@ -364,7 +401,7 @@ async function studio() {
     material = byId("truecolor").checked
       ? new THREE.MeshBasicMaterial({map:tex,toneMapped:false})
       : new THREE.MeshStandardMaterial({map:tex, roughness, metalness, envMapIntensity:.51});
-    panels.forEach(p => p.material=material);
+    panels.forEach(p => p.material=p.geometry.groups.length ? [material,seam] : material);
   }
   finish();
   byId("finish").onchange=finish;
@@ -424,7 +461,7 @@ async function studio() {
     pointer.set((e.clientX-rect.left)/rect.width*2-1, 1-(e.clientY-rect.top)/rect.height*2);
     ray.setFromCamera(pointer,camera);
     const hit=ray.intersectObject(car,true)[0];
-    if (!hit || hit.object.material!==material || !hit.uv) { clearPin(); return; }
+    if (!hit?.uv || !panels.includes(hit.object) || hit.face.materialIndex!==0) { clearPin(); return; }
     const {x,y}=hit.uv;
     pin.hidden=false;
     pin.style.left=(100*x)+"%"; pin.style.top=(100*y)+"%";
@@ -480,7 +517,12 @@ async function studio() {
     controls.dispose();
     reflection.dispose();
     tex.dispose();
-    scene.traverse(o=>{ if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    scene.traverse(o=>{
+      if (o.isMesh) {
+        o.geometry.dispose();
+        for (const m of [o.material].flat()) m.dispose();
+      }
+    });
     renderer.dispose();
   }
   canvas.addEventListener("webglcontextlost", e=>{ e.preventDefault(); release(); fallback("WebGL context lost."); });
