@@ -67,9 +67,21 @@ jobs:
       - name: Check every official template
         if: matrix.python-version == '3.12'
         run: pytest tests/official_templates.py
-      - name: Test offline WebGL and flat fallback in Chrome
+      - name: Fetch only the 12 pinned preview meshes for testing
+        if: matrix.python-version == '3.12'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: bowiehole/wrap-factory
+          ref: c625ae67988e70226bfdc07feab5882939c95f01
+          path: build/mesh-fixtures
+          sparse-checkout: '/docs/models/*.glb'
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Test UV registration, offline WebGL and flat fallback in Chrome
         if: matrix.python-version == '3.12'
         run: |
+          export TESLA_MESH_DIR="$PWD/build/mesh-fixtures/docs/models"
+          pytest -s tests/mesh_alignment.py
           npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/viewer" playwright-core@1.62.1
           export NODE_PATH="$RUNNER_TEMP/viewer/node_modules"
           export CHROME_BIN="$(command -v google-chrome)"

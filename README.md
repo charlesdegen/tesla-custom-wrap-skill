@@ -8,9 +8,9 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 
 [Quickstart](#make-your-first-wrap) · [Agent setup](#install-as-an-agent-skill) · [12 vehicle templates](references/tesla-wrap-specs.md#vehicle-templates) · [Design recipes](references/workflows.md) · [Transfer to Tesla](references/tesla-wrap-specs.md#transfer-a-wrap)
 
-![Studio preview of a teal contour design on a stylized Model Y, beside its flat panel layout](docs/images/studio.png)
+![Studio preview of a teal contour design on the 2025+ Model Y Premium preview mesh, beside its flat panel layout](docs/images/studio.png)
 
-*The quickstart design in the included 3D viewer. The car is an approximation. Use Paint Shop to confirm the final panel placement.*
+*Contour on the Model Y Premium. Each of the [12 templates](references/vehicle-profiles.md) selects its own [Wrap Factory mesh](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models). Check final seams in Tesla Paint Shop.*
 
 ## Install
 
@@ -43,7 +43,7 @@ tesla-wrap preview3d --wrap output/Contour.png --template "$template" -o output/
 | --- | --- |
 | **`output/Contour.png`** | Transfer this file after validation passes and you have reviewed the warnings. |
 | `output/Sheet.png` | Compare the design with Tesla’s flat template. Check for clipped logos, reversed text and missing panels. |
-| `output/Studio.html` | Open in a browser to rotate the car, change lighting or try another wrap. The default viewer loads Three.js from a CDN. Add `--vendor-three` while online to build a [single offline file](references/workflows.md#inspect-the-3d-preview). |
+| `output/Studio.html` | Open in a browser to rotate the car, change lighting or try another wrap. The browser loads Three.js and one verified vehicle mesh. Add `--vendor-three` while online to build a [single offline file](references/workflows.md#inspect-the-3d-preview). |
 
 **Use your own artwork** by replacing the `data topo` step with the following command. Put `artwork.jpg` in the working directory first and choose a fresh output name if you want to keep the previous design.
 
@@ -71,6 +71,17 @@ For a smaller package, use the **`tesla-custom-wraps/`** folder from a successfu
 
 Try asking the agent to “Make a deep teal contour wrap for my 2025 Model Y Premium. Return the validated PNG, a panel sheet and an offline 3D preview.”
 
+## Inspect a wrap in 3D
+
+The viewer identifies the trim from the template’s transparency, even if you rename the file. It applies the original artwork to the mesh’s paint surfaces and leaves glass, lamps and wheels alone. A mismatched full mask is rejected before it replaces your preview.
+
+1. Select **Left side** and **Right side** to check lettering. Point or tap on a body panel to find the source pixel on the wrap map.
+2. Turn on **Alignment grid** to follow numbered 64-pixel cells across the hood, doors and bumpers. Switch to **True colors** to remove lighting from the paint.
+3. Choose **Rear** to check the hatch. On **Model Y L**, the central hatch artwork must be upside down on the flat template to appear upright on the vehicle.
+4. Use **Open PNG** to compare another design for the same trim. **Export 2× PNG** saves the current view, including the grid if enabled. Transfer the validated wrap file to the car.
+
+[How alignment is tested](references/vehicle-profiles.md#alignment-checks) · [Offline setup and troubleshooting](references/workflows.md#inspect-the-3d-preview)
+
 ## Design options
 
 | Goal | Start here |
@@ -86,6 +97,6 @@ Try asking the agent to “Make a deep teal contour wrap for my 2025 Model Y Pre
 
 ## Development
 
-Use `python -m pip install -e ".[dev]"` for an editable checkout. [Run the tests](references/workflows.md#test-the-package) before contributing. CI exercises installed builds, source wrappers, 12 official masks and the 3D viewer in headless Chrome. The vehicle remains the final check for placement and compatibility.
+Use `python -m pip install -e ".[dev]"` for an editable checkout. [Run the tests](references/workflows.md#test-the-package) before contributing. CI exercises installed builds, source wrappers, all 12 masks and meshes, and actual rendered pixels in headless Chrome. The vehicle remains the final check for placement and compatibility.
 
-This independent project is [MIT licensed](LICENSE) and has no affiliation with Tesla, Inc. Tesla supplies the [official templates](https://github.com/teslamotors/custom-wraps) separately. The [Three.js license](https://github.com/mrdoob/three.js/blob/r160/LICENSE) accompanies the embedded offline viewer.
+This independent project is [MIT licensed](LICENSE) and has no affiliation with Tesla, Inc. Tesla supplies the [official templates](https://github.com/teslamotors/custom-wraps) separately. External preview meshes stay outside the Git repository and skill package. Their owners retain their rights. The [Three.js license](https://github.com/mrdoob/three.js/blob/r160/LICENSE) accompanies the embedded offline viewer.

@@ -29,7 +29,7 @@ def test_preview_sheet_size(tmp_path: Path, square_template: Path):
     assert im.size[1] > 128
 
 
-def test_preview3d_embed_escape_roles(tmp_path: Path, square_template: Path):
+def test_preview3d_embed_escape_titles(tmp_path: Path, square_template: Path):
     wrap = write_masked_wrap(tmp_path / "Role_Wrap.png", square_template)
     out = tmp_path / "preview3d.html"
     title = "Wrap </title><script>alert(1)</script> __WRAP_DATA__ __META_JSON__ __IMPORT_MAP__"
@@ -64,6 +64,8 @@ def read_imports(page: str) -> dict:
 def test_preview3d_offline_file(tmp_path: Path, cyber_template: Path, monkeypatch):
     # Small local stand-ins exercise the real digest checks and data URL encoding.
     files = {
+        "GLTFLoader.js": b"export class GLTFLoader {}",
+        "BufferGeometryUtils.js": b"export const utils = {};",
         "LICENSE": b"Example license",
         "three.module.js": b"export const THREE = {};",
         "OrbitControls.js": b"export class OrbitControls {}",
@@ -88,7 +90,8 @@ def test_preview3d_offline_file(tmp_path: Path, cyber_template: Path, monkeypatc
         if name == "three":
             assert files["LICENSE"] in module
     meta = json.loads(page.split('id="wrap-data">', 1)[1].split("</script>", 1)[0])
-    assert meta["shell"] == meta["layout"] == "cybertruck"
+    # Even a correctly named folder must not turn an unknown mask into a real car.
+    assert meta["model"] is None and not meta["urls"] and not meta["digest"]
 
     files["OrbitControls.js"] = b"bad download"
     with pytest.raises(SystemExit, match="integrity check failed"):
@@ -136,3 +139,30 @@ def test_square_and_cyber_role_mapping(tmp_path: Path):
     for role in ("hood", "left", "right", "front", "rear"):
         assert cyber_map["roles"][role] is not None, role
     WrapTemplate(cyber)
+
+
+def test_mesh_integrity_and_fallback(monkeypatch):
+    from tesla_wrap import vehicles
+
+    slug = "modely-l"
+    model = b"glTF test"
+    monkeypatch.setitem(vehicles.MESH_SHA256, slug, hashlib.sha256(model).hexdigest())
+    calls = []
+
+    def offline(url, timeout):
+        calls.append(url)
+        if len(calls) == 1:
+            raise OSError("host down")
+        return io.BytesIO(model)
+
+    monkeypatch.setattr(urllib.request, "urlopen", offline)
+    assert vehicles.download_mesh(slug) == model
+    assert tuple(calls) == vehicles.mesh_urls(slug)
+    assert all(vehicles.MESH_REV in url and url.endswith("/modely-l.glb") for url in calls)
+    with pytest.raises(SystemExit, match="integrity check failed"):
+        vehicles.verify_mesh("modely", model)
+    with pytest.raises(ValueError):
+        vehicles.mesh_urls("../unknown")
+    monkeypatch.setattr(urllib.request, "urlopen", lambda url, timeout: io.BytesIO(b"wrong"))
+    with pytest.raises(SystemExit, match="integrity check failed"):
+        vehicles.download_mesh(slug)
