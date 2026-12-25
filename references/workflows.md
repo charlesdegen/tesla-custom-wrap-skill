@@ -118,7 +118,7 @@ Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and 
 1. **Create the background.** Choose **AI design**, enter a pattern and palette, and select a thumbnail. Compare the three alternatives on the car with the arrows. **Cancel** discards them. **Add design** inserts the chosen pattern above earlier patterns. **AI variations** can use a selected layer’s colors. The [AI guide](../docs/editor-roadmap.md) covers model downloads and limits.
 2. **Add artwork.** Choose **Image** or drop a JPG, PNG or WebP up to 25 MiB, 50 megapixels and 16,384 pixels per side. Each layer uses a still frame at up to 2,048 pixels on the longest side. **Remove background** isolates a subject. Brush in **Erase** or **Restore** mode and check against light and dark backgrounds. **Reset mask** returns to the model result. After applying, **Restore** brings back the original working image.
 3. **Add lettering.** Choose **Text**, type a name or number and select a typeface and color. Select the layer and choose **Edit text** to change it later. A project supports up to 12 layers within a shared 18 × 1,024² pixel budget including restored sources. Use the arrows to reorder, the eye to show or hide and the padlock to prevent edits. Undo and redo use Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z.
-4. **Position each layer.** In **Move layer**, drag on the paint and pinch or scroll to resize. Scale is a percentage of car length. Adjust rotation and opacity, then set the base color from a swatch or picker. Switch to **Orbit car** to rotate or zoom the camera. For side panels use **Both sides · readable** for lettering and **Both sides · mirrored** for directional graphics. **Repeat across car** tiles a texture.
+4. **Position each layer.** In **Move layer**, drag on the paint and pinch or scroll to resize. Scale is a percentage of car length. Adjust rotation and opacity, then set the base color from a swatch or picker. Switch to **Orbit car** to rotate or zoom the camera. For side panels use **Both sides · readable** for lettering and **Both sides · mirrored** for directional graphics. **Repeat across car** tiles a texture. At close, paired panel edges the two sides sample the same point in 3D to keep the pattern aligned. A wide gap or sharp change in surface direction still needs visual review.
 5. **Check the result.** Choose **Inspect**. Follow any view shortcuts, then review both doors, roof, wheel openings and corners by eye. The numbered grid and wrap map trace a point on the 3D surface to a pixel in the PNG. The preview mesh supplies positions and normals for each projected layer. Sharp corners can change projection direction. Review the actual result in Paint Shop.
 6. **Keep an editable copy.** Choose **Projects → Save project** before closing or refreshing. Open the downloaded `wrap-*.wrap.json` with **Projects → Open project**. Keep this file private. It includes hidden layers, image names and the working originals behind cutouts. For public sharing follow the [gallery guide](../community/README.md).
 7. **Export.** Choose **Download wrap PNG** for a 1024 × 1024 PNG, or 1024 × 768 on Cybertruck. The native alpha channel is retained. Above 980,000 bytes, the editor tries reducing RGB precision, then averaging small groups of pixels. Reopen a detail-reduced export under **Check wrap** before transfer. Camera lighting, guides and original photo metadata stay out of the PNG.
@@ -237,7 +237,7 @@ python tests/editor_exports.py "$EDITOR_OUTPUT_DIR" --all
 ```
 
 
-For the full AI, project and model conversion tests, run the following from the checkout with Node 24 or newer. Each suite uses the real browser. The transfer cycle visits every template once as a source and once as a destination. The optional matrix test compares all 132 directed surface mappings in memory and writes a CSV. It holds all 12 meshes’ surface data in memory during the test.
+For the full AI, project and model conversion tests, run the following from the checkout with Node 24 or newer. Each suite uses the real browser. The transfer cycle visits every template once as a source and once as a destination. The optional matrix test compares all 132 directed surface mappings in memory and writes a CSV. It holds all 12 meshes’ surface data in memory during the test. Use `--patterns` to encode and decode the nine gallery starters and 42 prompt variations on each model. The warnings column counts inspection findings for visual review.
 
 ```bash
 node tests/inspection.mjs
@@ -245,6 +245,7 @@ export EDITOR_OUTPUT_DIR="$PWD/output/studio-exports"
 node tests/studio_browser.cjs http://127.0.0.1:8000/ --all
 python tests/editor_exports.py "$EDITOR_OUTPUT_DIR" --all --studio
 node tests/transfer_matrix.cjs http://127.0.0.1:8000/ > output/matches.csv
+node tests/transfer_matrix.cjs http://127.0.0.1:8000/ --patterns > output/patterns.csv
 node tests/transfer_browser.cjs http://127.0.0.1:8000/ --all
 python tests/editor_exports.py "$EDITOR_OUTPUT_DIR/transfers" --all --studio
 ```

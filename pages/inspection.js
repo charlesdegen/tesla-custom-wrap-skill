@@ -1,6 +1,6 @@
 // These are local checks on the projected design. They cannot establish how
 // every seam, glyph or occluded panel will look in the vehicle.
-const topology = new WeakMap();
+import { edgePairs } from "./surface.js";
 
 function pin(surface, p) {
   const w = surface.mask.width,
@@ -69,95 +69,6 @@ function checkAlpha(surface, frame) {
   };
 }
 
-// Label four-connected islands only on mapped pixels. Mask padding can join
-// islands in the PNG even where their actual UV footprints are separate.
-function edgePairs(surface, length) {
-  if (topology.has(surface)) return topology.get(surface);
-  const {
-    positions: p,
-    normals: n,
-    indices,
-    mask: { width: w, height: h },
-  } = surface;
-  const labels = new Uint32Array(w * h),
-    queue = new Uint32Array(indices.length),
-    edge = [];
-  for (const i of indices) labels[i] = 1;
-  const offsets = [-1, 1, -w, w];
-  let id = 1;
-  for (const start of indices) {
-    if (labels[start] !== 1) continue;
-    queue[0] = start;
-    labels[start] = ++id;
-    let end = 1;
-    for (let k = 0; k < end; k++) {
-      const i = queue[k],
-        x = i % w;
-      let border = false;
-      for (const step of offsets) {
-        const q = i + step;
-        if ((step === -1 && x === 0) || (step === 1 && x === w - 1) || !labels[q]) {
-          border = true;
-          continue;
-        }
-        if (labels[q] !== 1) continue;
-        queue[end++] = q;
-        labels[q] = id;
-      }
-      if (border) edge.push(i);
-    }
-  }
-
-  // Seek mutual nearest edges within ~17 mm on a sedan. Nearby parallel
-  // sheets, folds and return faces are poor witnesses for a continuous join.
-  const gap = length * 0.0036,
-    grid = new Map(),
-    adjacent = [];
-  for (let z = -1; z <= 1; z++)
-    for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) adjacent.push(x + 1024 * y + 1048576 * z);
-  const link = new Int32Array(edge.length),
-    other = new Int32Array(edge.length).fill(-1);
-  const best = new Float64Array(edge.length).fill(gap * gap);
-  for (let i = 0; i < edge.length; i++) {
-    const a = 3 * edge[i],
-      x = p[a],
-      y = p[a + 1],
-      z = p[a + 2];
-    const key = Math.floor(x / gap) + 1024 * Math.floor(y / gap) + 1048576 * Math.floor(z / gap);
-    for (const offset of adjacent) {
-      for (let j = grid.get(key + offset) ?? -1; j >= 0; j = link[j]) {
-        if (labels[edge[i]] === labels[edge[j]]) continue;
-        const b = 3 * edge[j],
-          dx = x - p[b],
-          dy = y - p[b + 1],
-          dz = z - p[b + 2];
-        const d = dx * dx + dy * dy + dz * dz;
-        if (d >= best[i] && d >= best[j]) continue;
-        if (n[a] * n[b] + n[a + 1] * n[b + 1] + n[a + 2] * n[b + 2] < 0.86) continue;
-        const depth = dx * (n[a] + n[b]) + dy * (n[a + 1] + n[b + 1]) + dz * (n[a + 2] + n[b + 2]);
-        if (depth * depth > d) continue;
-        if (d < best[i]) {
-          best[i] = d;
-          other[i] = j;
-        }
-        if (d < best[j]) {
-          best[j] = d;
-          other[j] = i;
-        }
-      }
-    }
-    link[i] = grid.get(key) ?? -1;
-    grid.set(key, i);
-  }
-  const pairs = [];
-  for (let i = 0; i < other.length; i++) {
-    const j = other[i];
-    if (j > i && other[j] === i) pairs.push(edge[i], edge[j]);
-  }
-  topology.set(surface, pairs);
-  return pairs;
-}
-
 function checkSeams(surface, frame, length) {
   const pairs = edgePairs(surface, length),
     count = pairs.length / 2;
@@ -181,8 +92,7 @@ function checkSeams(surface, frame, length) {
     let max = 0;
     for (const offset of offsets) {
       const q = i + offset;
-      if (data[4 * q + 3] > 128 && Math.abs((q % width) - (i % width)) <= 1)
-        max = Math.max(max, contrast(i, q));
+      if (data[4 * q + 3] > 128 && Math.abs((q % width) - (i % width)) <= 1) max = Math.max(max, contrast(i, q));
     }
     return max;
   }
@@ -199,8 +109,7 @@ function checkSeams(surface, frame, length) {
     const delta = contrast(a, b);
     if (delta < 130 * 130 || delta < 4 * Math.max(texture(a), texture(b))) continue;
     const j = 3 * a;
-    const key =
-      Math.floor(p[j] / span) + 256 * Math.floor(p[j + 1] / span) + 65536 * Math.floor(p[j + 2] / span);
+    const key = Math.floor(p[j] / span) + 256 * Math.floor(p[j + 1] / span) + 65536 * Math.floor(p[j + 2] / span);
     const group = groups.get(key) ?? { a, b, count: 0 };
     groups.set(key, group);
     group.count++;
@@ -234,8 +143,7 @@ function checkSeams(surface, frame, length) {
 function layerPin(surface, a, opposite) {
   if (!a) return {};
   const sign = opposite ? -a.sign : a.sign;
-  const view =
-    a.axis === 2 ? "top" : a.axis === 3 ? (sign < 0 ? "front" : "rear") : sign < 0 ? "side" : "right";
+  const view = a.axis === 2 ? "top" : a.axis === 3 ? (sign < 0 ? "front" : "rear") : sign < 0 ? "side" : "right";
   const x = opposite ? -a.x : a.x,
     p = surface.positions;
   let nearest = -1,
@@ -357,11 +265,7 @@ export function inspectDesign(surface, frame, layers, size, slug) {
         level: "warn",
         title: "Template size mismatch",
         detail:
-          "Check the vehicle and trim. This template requires " +
-          mask.width +
-          " × " +
-          mask.height +
-          " pixels.",
+          "Check the vehicle and trim. This template requires " + mask.width + " × " + mask.height + " pixels.",
       },
     ];
   const results = [checkAlpha(surface, frame), checkSeams(surface, frame, size.z)];

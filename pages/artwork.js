@@ -1,3 +1,4 @@
+import { tilePartners } from "./surface.js";
 // Read only raster formats. Check the frame size before asking the browser
 // to allocate decoded pixels, including images with a misleading extension.
 function dimensions(bytes) {
@@ -143,6 +144,7 @@ export function project(surface, frame, image, state, length) {
   const tile = layout === "tile",
     both = a.axis === 1 && (layout === "copy" || layout === "mirror");
   const { width: w, height: h, data: source } = image;
+  const peers = tile ? tilePartners(surface, length) : null;
   const width = (length * scale) / 100;
   const angle = (rotate * Math.PI) / 180,
     cos = (Math.cos(angle) * w) / width,
@@ -155,15 +157,21 @@ export function project(surface, frame, image, state, length) {
     const index = indices[i],
       j = 3 * index,
       k = 4 * index;
-    const x = p[j],
+    let x = p[j],
       y = p[j + 1],
       z = p[j + 2];
     let axis = a.axis,
       sign = a.sign;
     if (tile) {
-      const nx = Math.abs(n[j]),
-        ny = Math.abs(n[j + 1]),
-        nz = Math.abs(n[j + 2]);
+      const other = peers[index] ? 3 * (peers[index] - 1) : j;
+      if (other !== j) {
+        x = (x + p[other]) / 2;
+        y = (y + p[other + 1]) / 2;
+        z = (z + p[other + 2]) / 2;
+      }
+      const nx = Math.abs(n[j] + n[other]),
+        ny = Math.abs(n[j + 1] + n[other + 1]),
+        nz = Math.abs(n[j + 2] + n[other + 2]);
       axis = ny > nx && ny > nz ? 2 : nx > nz ? 1 : 3;
       sign = axis === 1 ? Math.sign(x) : axis === 3 ? Math.sign(z) : 1;
     } else if (both) sign = x < 0 ? -1 : 1;

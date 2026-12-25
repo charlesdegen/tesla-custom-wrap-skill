@@ -1,4 +1,6 @@
 // node tests/inspection.mjs
+import { project } from "../pages/artwork.js";
+import { tilePartners } from "../pages/surface.js";
 import assert from "node:assert/strict";
 import { inspectDesign } from "../pages/inspection.js";
 import { remap } from "../pages/remap.js";
@@ -33,9 +35,7 @@ assert.equal(join.x, 3);
 const flipped = normals.slice();
 for (const p of indices) if (p % width >= 6) flipped[3 * p] = 1;
 assert.ok(
-  inspectDesign({ ...surface, normals: flipped }, frame, [], size, "modely").every(
-    (row) => row.level !== "warn",
-  ),
+  inspectDesign({ ...surface, normals: flipped }, frame, [], size, "modely").every((row) => row.level !== "warn"),
 );
 frame.data.set(mask.data);
 frame.data[3] = 0;
@@ -80,3 +80,24 @@ assert.equal(result.matched, result.total - 1);
 for (const i of indices.slice(1)) assert.equal(result.frame.data[4 * i], width * height - 1 - i);
 assert.equal(result.frame.data[0], result.frame.data[4]);
 for (let k = 3; k < mask.data.length; k += 4) assert.equal(result.frame.data[k], target.mask.data[k]);
+
+// A coordinate ramp proves that both sides of the join use the correct
+// midpoint sample, while the adjacent pixels keep their own coordinates.
+const peers = tilePartners(surface, size.z);
+assert.equal(peers[3], 7);
+assert.equal(peers[6], 4);
+assert.equal(peers[2], 0);
+const ramp = { width: 200, height: 200, data: new Uint8ClampedArray(200 * 200 * 4) };
+for (let i = 0; i < 200 * 200; i++) {
+  ramp.data[i * 4] = i % 200;
+  ramp.data[i * 4 + 3] = 255;
+}
+const sampled = { data: new Uint8ClampedArray(mask.data.length) };
+const tiled = { anchor, scale: 5, rotate: 0, layout: "tile" };
+project(surface, sampled, ramp, tiled, size.z);
+for (const i of [3, 6]) assert.equal(sampled.data[i * 4], 117);
+assert.ok(Math.abs(sampled.data[2 * 4] - 109.5) <= 1);
+assert.ok(Math.abs(sampled.data[7 * 4] - 124.5) <= 1);
+project(surface, sampled, ramp, { ...tiled, layout: "single" }, size.z);
+assert.ok(sampled.data[3 * 4] < sampled.data[6 * 4]);
+assert.equal(tilePartners({ ...surface, normals: flipped }, size.z)[3], 0);

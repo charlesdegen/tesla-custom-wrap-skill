@@ -133,9 +133,11 @@ export function buildSurface(THREE, panels, mask) {
 
   const nearest = new Uint32Array(size);
   const indices = new Uint32Array(extend(mask, state, nearest, true));
+  const copies = [];
   for (let p = 0, k = 0; p < size; ++p) {
     if (!state[p]) continue;
     if (state[p] !== MAPPED) {
+      copies.push(p, nearest[p]);
       const src = 3 * nearest[p];
       positions.copyWithin(3 * p, src, src + 3);
       normals.copyWithin(3 * p, src, src + 3);
@@ -149,5 +151,119 @@ export function buildSurface(THREE, panels, mask) {
     padding[k++] = p;
     padding[k++] = nearest[p];
   }
-  return { positions, normals, indices, padding };
+  return { positions, normals, indices, padding, copies: Uint32Array.from(copies) };
+}
+
+const topology = new WeakMap();
+// Label four-connected islands only on mapped pixels. Mask padding can join
+// islands in the PNG even where their actual UV footprints are separate.
+export function edgePairs(surface, length) {
+  if (topology.has(surface)) return topology.get(surface);
+  const {
+    positions: p,
+    normals: n,
+    indices,
+    mask: { width: w, height: h },
+  } = surface;
+  const labels = new Uint32Array(w * h),
+    queue = new Uint32Array(indices.length),
+    edge = [];
+  for (const i of indices) labels[i] = 1;
+  const offsets = [-1, 1, -w, w];
+  let id = 1;
+  for (const start of indices) {
+    if (labels[start] !== 1) continue;
+    queue[0] = start;
+    labels[start] = ++id;
+    let end = 1;
+    for (let k = 0; k < end; k++) {
+      const i = queue[k],
+        x = i % w;
+      let border = false;
+      for (const step of offsets) {
+        const q = i + step;
+        if ((step === -1 && x === 0) || (step === 1 && x === w - 1) || !labels[q]) {
+          border = true;
+          continue;
+        }
+        if (labels[q] !== 1) continue;
+        queue[end++] = q;
+        labels[q] = id;
+      }
+      if (border) edge.push(i);
+    }
+  }
+
+  // Seek mutual nearest edges within ~17 mm on a sedan. Nearby parallel
+  // sheets, folds and return faces are poor witnesses for a continuous join.
+  const gap = length * 0.0036,
+    grid = new Map(),
+    adjacent = [];
+  for (let z = -1; z <= 1; z++)
+    for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) adjacent.push(x + 1024 * y + 1048576 * z);
+  const link = new Int32Array(edge.length),
+    other = new Int32Array(edge.length).fill(-1);
+  const best = new Float64Array(edge.length).fill(gap * gap);
+  for (let i = 0; i < edge.length; i++) {
+    const a = 3 * edge[i],
+      x = p[a],
+      y = p[a + 1],
+      z = p[a + 2];
+    const key = Math.floor(x / gap) + 1024 * Math.floor(y / gap) + 1048576 * Math.floor(z / gap);
+    for (const offset of adjacent) {
+      for (let j = grid.get(key + offset) ?? -1; j >= 0; j = link[j]) {
+        if (labels[edge[i]] === labels[edge[j]]) continue;
+        const b = 3 * edge[j],
+          dx = x - p[b],
+          dy = y - p[b + 1],
+          dz = z - p[b + 2];
+        const d = dx * dx + dy * dy + dz * dz;
+        if (d >= best[i] && d >= best[j]) continue;
+        if (n[a] * n[b] + n[a + 1] * n[b + 1] + n[a + 2] * n[b + 2] < 0.86) continue;
+        const depth = dx * (n[a] + n[b]) + dy * (n[a + 1] + n[b + 1]) + dz * (n[a + 2] + n[b + 2]);
+        if (depth * depth > d) continue;
+        if (d < best[i]) {
+          best[i] = d;
+          other[i] = j;
+        }
+        if (d < best[j]) {
+          best[j] = d;
+          other[j] = i;
+        }
+      }
+    }
+    link[i] = grid.get(key) ?? -1;
+    grid.set(key, i);
+  }
+  const pairs = [];
+  for (let i = 0; i < other.length; i++) {
+    const j = other[i];
+    if (j > i && other[j] === i) pairs.push(edge[i], edge[j]);
+  }
+  topology.set(surface, pairs);
+  return pairs;
+}
+
+// Only tile projections share the boundary between two closely paired paint
+// surfaces. Sample once at the physical join to keep stripes in phase. A
+// different normal on each panel can otherwise select two different planes.
+// Exclude artificial mask padding when finding real surface neighbors.
+const partners = new WeakMap();
+export function tilePartners(surface, length) {
+  if (partners.has(surface)) return partners.get(surface);
+  const { positions, normals, indices, mask, copies = [] } = surface;
+  const peer = new Uint32Array(mask.width * mask.height);
+  for (let i = 0; i < copies.length; i += 2) peer[copies[i]] = 1;
+  const native = indices.filter((i) => !peer[i]);
+  peer.fill(0);
+  const paired = edgePairs({ positions, normals, indices: native, mask }, length);
+  for (let i = 0; i < paired.length; i += 2) {
+    const a = paired[i],
+      b = paired[i + 1];
+    peer[a] = b + 1;
+    peer[b] = a + 1;
+  }
+  for (let i = 0; i < copies.length; i += 2) peer[copies[i]] = peer[copies[i + 1]];
+  partners.set(surface, peer);
+  return peer;
 }
