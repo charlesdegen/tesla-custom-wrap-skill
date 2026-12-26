@@ -66,7 +66,7 @@ function elevation(y, z, length) {
 
 // Measure the painted door band between the wheels, and the center of each
 // end panel. Ignore extreme samples from trim returns and the narrow pillars.
-function measure(surface, size, inset) {
+export function measure(surface, size, inset) {
   const { positions: p, normals: n, indices } = surface;
   const front = new Uint32Array(512),
     rear = new Uint32Array(512),

@@ -43,3 +43,22 @@ Across 2,133,683 samples, the share above 2 fell from 66.47% to 0.71% for **Fit 
 [The geometric test](../tests/distortion.mjs) compares local image gradients against the 3D surface metric before edge fill. It samples smooth, oblique paint where no absolute normal component reaches 0.965, excludes bleed and degenerate triangles, and checks matched seam pixels separately. It does not measure camera perspective or require a single panoramic image across independent views.
 
 [The download test](../tests/export_pairs.mjs) checks the 15,973 matched pairs across five exports per vehicle. The cases cover both framings with reflection, blended borders, transparent edges and a tiled image at 27°. Each export must preserve matching RGB at paired texels and the complete native alpha mask. These checks cover the pinned preview meshes. Deep folds, separated surfaces and transitions between artwork regions can still interrupt an individual motif.
+
+## Full-body flight scenes
+
+The [SpaceX collection](../community/README.md#spacex-collection) keeps the main subject on both doors and the hood. The [projection](../pages/flight-wrap.js) follows the door surface, then uses the same body height and fore/aft distance on both sides of each fender join. It blends the panorama around the corners in vehicle coordinates. The hood and hatch continue down the painted bumpers. The rear samples the landscape beside the rocket to keep a second nose cone out of the light bar. Steering the scene moves all these views together. Each of the three logo layers has its own controls.
+
+Only the default **Full body → Fill panels → Blend colors** configuration uses this full panorama. Other framing or edge modes let you switch back to separate panels. The paint mask excludes glass, lamps and unpainted trim. A continuous texture cannot fill those gaps.
+
+### Comparing the two projections
+
+The [browser suite](../tests/spacex_browser.cjs) exported six scenes on 12 vehicles. All 95,838 registered pairs matched exactly in the full-body PNGs, including 192 partially transparent pairs. The [gradient test](../tests/mural.mjs) separately checks coverage before compositing and checks for sudden jumps just inside a projection boundary.
+
+The [junction comparison](../tests/flight_junctions.mjs) compares exported colors at the same nearby locations in the original two-layer gallery (commit `dd6a290`) and the four-layer gallery. The statistic is the largest absolute RGB channel difference on a 0–255 scale. Smaller differences indicate smoother transitions. Fine artwork detail also contributes.
+
+| Sample locations | Comparisons | Original mean | Full-body mean | Original 95th percentile | Full-body 95th percentile |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Adjacent texels across projection changes | 46,338 | 64.80 | 7.83 | 194 | 32 |
+| Neighboring edges on separate paint islands | 162,036 | 22.63 | 8.67 | 117 | 38 |
+
+Samples must be within 0.5% of vehicle length and have a surface-normal dot product of at least 0.86. The second group excludes the exact registered pairs. Cybertruck has no eligible samples in the first group. Its separate-edge mean fell from 10.30 to 9.96, while its 95th percentile rose from 46 to 47. These comparisons cover the pinned preview meshes and exported PNGs. They do not measure in-car rendering or vinyl fit.

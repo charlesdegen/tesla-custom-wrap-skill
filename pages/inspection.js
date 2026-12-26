@@ -213,7 +213,7 @@ function layerChecks(surface, layers, size, limit) {
     if ((layout === "copy" || layout === "mirror") && a?.axis !== 1) {
       issues.push("Place the layer on a side panel to use both sides.");
       warn = true;
-    } else if (mirrored && (kind !== "pattern" || layer.recipe?.style === "spacex-wordmark")) {
+    } else if (mirrored && (kind !== "pattern" || layer.recipe?.style?.startsWith("spacex-wordmark"))) {
       issues.push(
         kind === "text"
           ? "This layout puts mirrored text on the opposite side. Choose Both sides · readable."

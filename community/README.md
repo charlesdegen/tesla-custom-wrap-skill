@@ -20,11 +20,11 @@ Each starter is an editable project. The pattern recipe stores its style, colors
 | Mars · First outpost | An imagined settlement beneath red cliffs |
 
 1. Choose **Model** and **Year & trim**. Select a scene to see it on the side of the car.
-2. Select **SpaceX logo** in Layers to drag or scale the white vector wordmark. Use its eye icon to hide it, or **Text** to add separate mission lettering.
-3. Select the scene layer to reposition the panorama. Inspect both doors, hood and rear before downloading.
-4. Choose **Projects → Save project** to keep both layers editable, or download a PNG for Paint Shop. **Undo** restores your previous design.
+2. Under **Layers**, choose **Side logos**, **Front logo** or **Rear logo**. Drag on that part of the car, change the scale or use the eye icon to hide just that placement. Both side logos read left to right.
+3. Choose the bottom layer to reposition the entire scene. Keep **Full body**, **Fill panels** and **Blend colors** for the continuous panorama. Orbit the car to inspect the hood, painted bumpers, trunk or tailgate, and both sides. Glass, lamps and unpainted trim stay clear.
+4. Choose **Projects → Save project** to keep all four layers editable, or download a PNG for Paint Shop. **Undo** restores your previous design.
 
-All six designs work with all 12 templates. Previously saved illustrated SpaceX projects retain their original drawings and editable lettering. Select a new gallery scene to use the photorealistic artwork.
+All six designs work with all 12 templates. The original illustrated and two-layer photo projects still open with their previous layouts. Select a fresh gallery scene to use the full-body projection.
 
 ## Submit a remix
 

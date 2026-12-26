@@ -39,13 +39,20 @@ async function pixels(page) {
   });
 }
 async function checkWordmark(page, label, before) {
-  const toggle = "#layers .layerRow:first-child [data-action=hide]";
-  await click(page, toggle);
-  const scene = await pixels(page);
-  // Confirm the logo actually contributes white pixels to the native paint mask.
-  assert.ok(before.white - scene.white >= 32, label + " missing or clipped white wordmark");
-  await click(page, toggle);
-  assert.deepEqual(await pixels(page), before, label + " wordmark toggle changed the artwork");
+  const toggles = ["Side logos", "Rear logo", "Front logo"].map((name, i) => ({
+    name,
+    selector: `#layers .layerRow:nth-child(${i + 1}) [data-action=hide]`,
+  }));
+  let scene = before;
+  for (const { name, selector } of toggles) {
+    await click(page, selector);
+    const previous = scene;
+    scene = await pixels(page);
+    // Confirm each independently editable logo contributes visible white ink.
+    assert.ok(previous.white - scene.white >= 32, label + " missing or clipped " + name);
+  }
+  for (const { selector } of toggles.reverse()) await click(page, selector);
+  assert.deepEqual(await pixels(page), before, label + " wordmark toggles changed the artwork");
   return scene.digest;
 }
 async function roundTrip(page, slug, project, before) {
@@ -141,9 +148,14 @@ async function exercise(browser, mobile) {
   for (const { project } of flights) {
     assert.deepEqual(
       project.layers.map((layer) => layer.kind),
-      ["pattern", "pattern"],
+      Array(4).fill("pattern"),
     );
-    assert.equal(project.layers[1].recipe.style, "spacex-wordmark");
+    assert.match(project.layers[0].recipe.style, /^flight-v2-/);
+    assert.deepEqual(
+      project.layers.map((l) => l.muralPanel),
+      ["all", "nose", "rear", "sides"],
+    );
+    for (const logo of project.layers.slice(1)) assert.equal(logo.recipe.style, "spacex-wordmark-v2");
   }
   const meshes = new Set(Object.values(catalog).flatMap((m) => m.urls));
   if (TESLA_MESH_DIR)

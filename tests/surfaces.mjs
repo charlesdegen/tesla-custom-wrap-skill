@@ -70,7 +70,7 @@ async function check(slug, meta, verify) {
   });
   assert.ok(panels.length, slug + " has no paint material");
   const mask = template(slug, meta);
-  const surface = { ...buildSurface(THREE, panels, mask), mask };
+  const surface = { ...buildSurface(THREE, panels, mask), mask, slug };
   await verify(slug, surface, size);
 }
 

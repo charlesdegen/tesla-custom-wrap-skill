@@ -254,7 +254,7 @@ python tests/editor_exports.py "$EDITOR_OUTPUT_DIR/transfers" --all --studio
 
 #### Test the SpaceX gallery
 
-Use the same browser and mesh settings. The test opens the collection link, switches filters, checks all six designs and verifies the wordmark can be hidden and restored. It saves and reopens the layers, imports a legacy illustrated project and downloads native PNGs. The full run splits 12 vehicles between desktop and mobile viewports and exports 72 files.
+Use the same browser and mesh settings. The test opens the collection link, switches filters, checks all six designs and checks the white pixels contributed by each of three logo layers. Restoring all three must reproduce the original design pixels. It saves and reopens the layers, imports a legacy illustrated project and downloads native PNGs. The full run splits 12 vehicles between desktop and mobile viewports and exports 72 files.
 
 ```bash
 export EDITOR_OUTPUT_DIR="$PWD/output/space-exports"
@@ -264,6 +264,8 @@ for scene in "$EDITOR_OUTPUT_DIR"/spacex-*; do
   python tests/editor_exports.py "$scene" --all --studio
 done
 ```
+
+For a before-and-after comparison, keep a second export folder from the previous release and run `node tests/flight_junctions.mjs "$PREVIOUS_EXPORT_DIR" "$EDITOR_OUTPUT_DIR"`. Both folders must contain the six `spacex-*` subdirectories. See [panel alignment](../docs/panel-alignment.md#full-body-flight-scenes) for the sampling method and limits.
 
 #### Test curved panels and seam colors
 

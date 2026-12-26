@@ -146,16 +146,16 @@
           "muralEdges": "soft",
           "kind": "pattern",
           "name": "Starship · Mars orbit",
-          "scale": 92,
+          "scale": 108,
           "muralPanel": "all",
           "recipe": {
-            "style": "flight-v1-starship",
+            "style": "flight-v2-starship",
             "seed": 0,
             "colors": []
           },
           "muralCenter": {
             "u": 0.5,
-            "v": 0.47
+            "v": 0.45
           }
         },
         {
@@ -176,13 +176,71 @@
           "kind": "pattern",
           "scale": 14,
           "muralCenter": {
+            "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "nose",
+          "name": "Front logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 16,
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "rear",
+          "name": "Rear logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 20,
+          "muralCenter": {
             "u": 0.51,
-            "v": 0.76
+            "v": 0.75
           },
           "muralPanel": "sides",
-          "name": "SpaceX logo",
+          "name": "Side logos",
           "recipe": {
-            "style": "spacex-wordmark",
+            "style": "spacex-wordmark-v2",
             "seed": 0,
             "colors": []
           }
@@ -217,16 +275,16 @@
           "muralEdges": "soft",
           "kind": "pattern",
           "name": "Mechazilla · The catch",
-          "scale": 66,
+          "scale": 74,
           "muralPanel": "all",
           "recipe": {
-            "style": "flight-v1-mechazilla",
+            "style": "flight-v2-mechazilla",
             "seed": 0,
             "colors": []
           },
           "muralCenter": {
             "u": 0.5,
-            "v": 0.475
+            "v": 0.453
           }
         },
         {
@@ -247,13 +305,71 @@
           "kind": "pattern",
           "scale": 14,
           "muralCenter": {
+            "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "nose",
+          "name": "Front logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 16,
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "rear",
+          "name": "Rear logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 20,
+          "muralCenter": {
             "u": 0.53,
-            "v": 0.786
+            "v": 0.763
           },
           "muralPanel": "sides",
-          "name": "SpaceX logo",
+          "name": "Side logos",
           "recipe": {
-            "style": "spacex-wordmark",
+            "style": "spacex-wordmark-v2",
             "seed": 0,
             "colors": []
           }
@@ -288,16 +404,16 @@
           "muralEdges": "soft",
           "kind": "pattern",
           "name": "Falcon Heavy · Ascent",
-          "scale": 94,
+          "scale": 111,
           "muralPanel": "all",
           "recipe": {
-            "style": "flight-v1-falcon",
+            "style": "flight-v2-falcon",
             "seed": 0,
             "colors": []
           },
           "muralCenter": {
             "u": 0.5,
-            "v": 0.525
+            "v": 0.508
           }
         },
         {
@@ -318,13 +434,71 @@
           "kind": "pattern",
           "scale": 14,
           "muralCenter": {
+            "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "nose",
+          "name": "Front logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 16,
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "rear",
+          "name": "Rear logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 20,
+          "muralCenter": {
             "u": 0.52,
-            "v": 0.735
+            "v": 0.746
           },
           "muralPanel": "sides",
-          "name": "SpaceX logo",
+          "name": "Side logos",
           "recipe": {
-            "style": "spacex-wordmark",
+            "style": "spacex-wordmark-v2",
             "seed": 0,
             "colors": []
           }
@@ -359,16 +533,16 @@
           "muralEdges": "soft",
           "kind": "pattern",
           "name": "Dragon · Aurora",
-          "scale": 88,
+          "scale": 104,
           "muralPanel": "all",
           "recipe": {
-            "style": "flight-v1-dragon",
+            "style": "flight-v2-dragon",
             "seed": 0,
             "colors": []
           },
           "muralCenter": {
             "u": 0.5,
-            "v": 0.505
+            "v": 0.48
           }
         },
         {
@@ -390,12 +564,70 @@
           "scale": 14,
           "muralCenter": {
             "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "nose",
+          "name": "Front logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 16,
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "rear",
+          "name": "Rear logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 20,
+          "muralCenter": {
+            "u": 0.5,
             "v": 0.75
           },
           "muralPanel": "sides",
-          "name": "SpaceX logo",
+          "name": "Side logos",
           "recipe": {
-            "style": "spacex-wordmark",
+            "style": "spacex-wordmark-v2",
             "seed": 0,
             "colors": []
           }
@@ -430,16 +662,16 @@
           "muralEdges": "soft",
           "kind": "pattern",
           "name": "Starbase · Night launch",
-          "scale": 66,
+          "scale": 74,
           "muralPanel": "all",
           "recipe": {
-            "style": "flight-v1-starbase",
+            "style": "flight-v2-starbase",
             "seed": 0,
             "colors": []
           },
           "muralCenter": {
             "u": 0.52,
-            "v": 0.48
+            "v": 0.464
           }
         },
         {
@@ -460,13 +692,71 @@
           "kind": "pattern",
           "scale": 14,
           "muralCenter": {
+            "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "nose",
+          "name": "Front logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 16,
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "rear",
+          "name": "Rear logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 20,
+          "muralCenter": {
             "u": 0.53,
-            "v": 0.79
+            "v": 0.767
           },
           "muralPanel": "sides",
-          "name": "SpaceX logo",
+          "name": "Side logos",
           "recipe": {
-            "style": "spacex-wordmark",
+            "style": "spacex-wordmark-v2",
             "seed": 0,
             "colors": []
           }
@@ -501,16 +791,16 @@
           "muralEdges": "soft",
           "kind": "pattern",
           "name": "Mars · First outpost",
-          "scale": 73,
+          "scale": 81,
           "muralPanel": "all",
           "recipe": {
-            "style": "flight-v1-mars",
+            "style": "flight-v2-mars",
             "seed": 0,
             "colors": []
           },
           "muralCenter": {
             "u": 0.51,
-            "v": 0.55
+            "v": 0.534
           }
         },
         {
@@ -532,12 +822,70 @@
           "scale": 14,
           "muralCenter": {
             "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "nose",
+          "name": "Front logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 16,
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.5
+          },
+          "muralPanel": "rear",
+          "name": "Rear logo",
+          "recipe": {
+            "style": "spacex-wordmark-v2",
+            "seed": 0,
+            "colors": []
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 20,
+          "muralCenter": {
+            "u": 0.5,
             "v": 0.755
           },
           "muralPanel": "sides",
-          "name": "SpaceX logo",
+          "name": "Side logos",
           "recipe": {
-            "style": "spacex-wordmark",
+            "style": "spacex-wordmark-v2",
             "seed": 0,
             "colors": []
           }

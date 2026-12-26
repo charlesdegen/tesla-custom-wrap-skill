@@ -31,6 +31,7 @@ const assets = [
   "spaceflight.js",
   "flight-logo.js",
   "flight-scenes.js",
+  "flight-wrap.js",
   ...["starship", "mechazilla", "falcon", "dragon", "starbase", "mars"].map((id) => "flights/" + id + ".webp"),
   "cutout.js",
   "clip.js",

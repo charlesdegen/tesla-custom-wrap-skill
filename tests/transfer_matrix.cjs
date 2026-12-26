@@ -123,7 +123,7 @@ async function main() {
       const attach = editor.attach;
       editor.attach = (api, slug, swap) => {
         const { THREE, panels, mask, size } = api;
-        surfaces.set(slug, { surface: { ...buildSurface(THREE, panels, mask), mask }, size, frame: mask });
+        surfaces.set(slug, { surface: { ...buildSurface(THREE, panels, mask), mask, slug }, size, frame: mask });
         attach(api, slug, swap);
       };
       window.compareSurfaces = (source, target) => {
