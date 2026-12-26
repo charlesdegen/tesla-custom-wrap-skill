@@ -166,6 +166,7 @@ assert.equal(peers[2], 0);
 const ramp = { width: 200, height: 200, data: new Uint8ClampedArray(200 * 200 * 4) };
 for (let i = 0; i < 200 * 200; i++) {
   ramp.data[i * 4] = i % 200;
+  ramp.data[i * 4 + 1] = Math.floor(i / 200);
   ramp.data[i * 4 + 3] = 255;
 }
 const sampled = { data: new Uint8ClampedArray(mask.data.length) };
@@ -185,3 +186,40 @@ assert.equal(sampled.data[3 * 4], sampled.data[6 * 4]);
 project(surface, sampled, ramp, { ...tiled, layout: "single" }, size);
 assert.equal(sampled.data[3 * 4], sampled.data[6 * 4]);
 assert.equal(tilePartners({ ...surface, normals: flipped }, size.z)[3], 0);
+
+// Equal-height patches share local coordinates in different charts. A
+// 20 cm decal viewed from above must land only on the selected 4×8 patch.
+for (const [name, x, z] of [
+  ["hood and rear deck", 0, 1.55],
+  ["opposite roof rails", 0.9, 0.65],
+]) {
+  const panels = {
+    ...surface,
+    positions: new Float32Array(positions.length),
+    normals: new Float32Array(normals.length),
+    panelIds: panelIds.slice(),
+  };
+  for (const i of indices) {
+    const column = i % width;
+    const sign = column < 4 ? -1 : 1;
+    const dx = ((column % 6) - 1.5) / 200;
+    const dz = (Math.floor(i / width) - 3.5) / 200;
+    panels.positions.set([sign * x + dx, 1, sign * z + dz], 3 * i);
+    panels.normals[3 * i + 1] = 1;
+    panels.panelIds[i] = sign < 0 ? 1 : 2;
+  }
+  for (const sign of [-1, 1]) {
+    const anchor = { axis: 2, sign: 1, x: sign * x, y: 1, z: sign * z };
+    const start = sign < 0 ? 0 : 6;
+    project(panels, sampled, ramp, { anchor, scale: 5, rotate: 0, layout: "single" }, size);
+    for (const i of indices) {
+      const selected = i % width >= start && i % width < start + 4;
+      assert.equal(sampled.data[4 * i + 3], selected ? 255 : 0, name + " wrong coverage at " + i);
+    }
+    // In the top camera +X goes right and +Z goes down. Both ramp
+    // channels must advance even when the entire patch has constant Y.
+    const k = 4 * start;
+    assert.ok(sampled.data[k + 12] - sampled.data[k] > 10, name + " lost width");
+    assert.ok(sampled.data[k + 4 * width * 7 + 1] - sampled.data[k + 1] > 25, name + " lost height");
+  }
+}

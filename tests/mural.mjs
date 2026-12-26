@@ -135,7 +135,7 @@ function checkMap(slug, surface, size, zones, fit) {
   }
   assert.ok(Math.min(sideHits, frontHits, rearHits) > 500, slug + " wrong physical zone");
   for (let i = 0; i < copies.length; i += 2) equalUV(copies[i], copies[i + 1]);
-  assert.ok(paired > (slug === "cybertruck" ? 800 : 0), slug + " no seam pairs checked");
+  assert.ok(paired > (slug === "cybertruck" ? 800 : 650), slug + " insufficient matched seam samples");
   if (slug === "cybertruck") assert.ok(Math.min(leftPairs, rightPairs) > 400, "Missing truck door joins");
   const a = left.verify(slug + " left"),
     b = right.verify(slug + " right");

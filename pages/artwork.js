@@ -233,12 +233,23 @@ export function project(surface, frame, image, state, size) {
         const along = region === 1 ? -Math.sign(x) * u : (region === 2 ? -1 : 1) * (chart.turn - Math.abs(u));
         dx = along - tileOrigin;
       } else {
+        // Each end has its own origin. Equal chart coordinates on the
+        // other deck or the opposite roof rail are separate placements.
+        if (region !== 1 && chart.origin !== 1 && region !== chart.origin) continue;
+        if (a.axis === 2 && chart.origin === 1 && x * a.x < 0) continue;
         dx = u - chart.u;
         if ((region === 1) !== (chart.origin === 1)) {
           dx += (region === 1 ? 1 : -1) * Math.sign(x * z) * chart.turn;
         }
         if (both && sign !== a.sign) dx = layout === "mirror" ? -dx - 2 * chart.u : dx + 2 * chart.u;
-        if (a.axis === 2 && chart.origin === 2) {
+        if (a.axis === 2 && chart.origin === 1) {
+          // On horizontal rails the side chart runs along Z. Rotate it
+          // into the top camera's +X right, +Z down coordinate system.
+          const side = Math.sign(a.x) || 1;
+          const along = dx;
+          dx = side * dy;
+          dy = -side * along;
+        } else if (a.axis === 2 && chart.origin === 2) {
           dx = -dx;
           dy = -dy;
         }

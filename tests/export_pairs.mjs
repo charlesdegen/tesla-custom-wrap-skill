@@ -1,4 +1,4 @@
-// TESLA_MESH_DIR=/path/to/models node tests/export_pairs.mjs downloads/cover downloads/fit
+// TESLA_MESH_DIR=/path/to/models node tests/export_pairs.mjs downloads/cover downloads/subject
 // Supply one or more folders of native, continuous mural exports named <slug>.png.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
