@@ -94,6 +94,8 @@ def build(output: Path) -> None:
             "tools.js",
             "projects.js",
             "spaceflight.js",
+            "flight-logo.js",
+            "flight-scenes.js",
             "cutout.js",
             "clip.js",
             "diffusion.js",
@@ -112,6 +114,14 @@ def build(output: Path) -> None:
             shutil.copyfile(PAGES / name, stage / name)
         shutil.copyfile(ROOT / "tesla_wrap/assets/viewer.js", stage / "viewer.js")
         shutil.copyfile(ROOT / "community/gallery.json", stage / "gallery.json")
+        (stage / "flights").mkdir()
+        for scene in ("starship", "mechazilla", "falcon", "dragon", "starbase", "mars"):
+            image = PAGES / "flights" / f"{scene}.webp"
+            with Image.open(image, formats=["WEBP"]) as artwork:
+                if artwork.width > 2048 or artwork.width < 1536 or artwork.height > 1024:
+                    raise SystemExit(f"Unexpected flight panorama size for {scene}")
+                artwork.load()
+            shutil.copyfile(image, stage / "flights" / image.name)
         vendor(stage / "vendor")
         vendor_cutout(stage)
         vendor_designer(stage)

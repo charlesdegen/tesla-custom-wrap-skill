@@ -1,4 +1,5 @@
 import { assetCanvas, canvasAsset, readArt } from "./artwork.js";
+import { flightLayer } from "./flight-scenes.js";
 import { recipes, renderRecipe } from "./designer.js";
 
 export const MAX_LAYERS = 12;
@@ -180,8 +181,10 @@ export async function parseProject(input, catalog, community = false) {
           bad();
       }
     } else if (layer.kind === "text") data = lettering(layer);
-    else if (layer.kind === "pattern") data = pattern(layer.recipe, layer.name);
-    else bad();
+    else if (layer.kind === "pattern") {
+      const name = label(layer.name, 100);
+      data = (await flightLayer(layer.recipe, name)) ?? pattern(layer.recipe, name);
+    } else bad();
     doc.layers.push({ ...common, ...data });
     withinBudget(doc.layers);
   }

@@ -239,7 +239,7 @@ python tests/editor_exports.py "$EDITOR_OUTPUT_DIR" --all
 ```
 
 
-For the full AI, project and model conversion tests, run the following from the checkout with Node 24 or newer. Each suite uses the real browser. The transfer cycle visits every template once as a source and once as a destination. The optional matrix test compares all 132 directed surface mappings in memory and writes a CSV. It holds all 12 meshes’ surface data in memory during the test. Use `--patterns` to encode and decode the 12 gallery starters and 42 prompt variations on each model. The warnings column counts inspection findings for visual review.
+For the full AI, project and model conversion tests, run the following from the checkout with Node 24 or newer. Each suite uses the real browser. The transfer cycle visits every template once as a source and once as a destination. The optional matrix test compares all 132 directed surface mappings in memory and writes a CSV. It holds all 12 meshes’ surface data in memory during the test. Use `--patterns` to encode and decode the 15 gallery starters and 42 prompt variations on each model. The warnings column counts inspection findings for visual review.
 
 ```bash
 node tests/inspection.mjs
@@ -254,12 +254,15 @@ python tests/editor_exports.py "$EDITOR_OUTPUT_DIR/transfers" --all --studio
 
 #### Test the SpaceX gallery
 
-Use the same browser and mesh settings. The test opens the collection link, switches filters, checks all three designs on the selected trim, verifies lettering and artwork after a project round trip, and downloads native PNGs. The full run splits 12 vehicles between desktop and mobile viewports.
+Use the same browser and mesh settings. The test opens the collection link, switches filters, checks all six designs and verifies the wordmark can be hidden and restored. It saves and reopens the layers, imports a legacy illustrated project and downloads native PNGs. The full run splits 12 vehicles between desktop and mobile viewports and exports 72 files.
 
 ```bash
 export EDITOR_OUTPUT_DIR="$PWD/output/space-exports"
 node tests/spacex_browser.cjs http://127.0.0.1:8000/ --all
 node tests/export_pairs.mjs "$EDITOR_OUTPUT_DIR"/spacex-*
+for scene in "$EDITOR_OUTPUT_DIR"/spacex-*; do
+  python tests/editor_exports.py "$scene" --all --studio
+done
 ```
 
 #### Test curved panels and seam colors

@@ -1,0 +1,64 @@
+{
+  "format": "wrap-studio",
+  "version": 1,
+  "vehicle": "modely-2025-performance",
+  "baseColor": "#160f26",
+  "layers": [
+    {
+      "anchor": {
+        "x": -0.44,
+        "y": 0.41,
+        "z": -0.03,
+        "axis": 1,
+        "sign": -1
+      },
+      "layout": "mural",
+      "rotate": 0,
+      "opacity": 100,
+      "visible": true,
+      "locked": false,
+      "muralFit": "cover",
+      "muralEdges": "soft",
+      "kind": "pattern",
+      "name": "Starship · Mars",
+      "scale": 86,
+      "muralPanel": "all",
+      "recipe": {
+        "style": "starship",
+        "colors": [
+          "#160f26",
+          "#f05829",
+          "#ffc676",
+          "#b54327"
+        ],
+        "seed": 2026
+      }
+    },
+    {
+      "anchor": {
+        "x": -0.44,
+        "y": 0.41,
+        "z": -0.03,
+        "axis": 1,
+        "sign": -1
+      },
+      "layout": "mural",
+      "rotate": 0,
+      "opacity": 100,
+      "visible": true,
+      "locked": false,
+      "muralFit": "cover",
+      "muralEdges": "clear",
+      "kind": "text",
+      "text": "SPACEX",
+      "font": "sport",
+      "ink": "#ffffff",
+      "scale": 19,
+      "muralCenter": {
+        "u": 0.5,
+        "v": 0.74
+      },
+      "muralPanel": "sides"
+    }
+  ]
+}

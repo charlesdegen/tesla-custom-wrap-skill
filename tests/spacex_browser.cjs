@@ -1,4 +1,4 @@
-// node tests/spacex_browser.cjs URL/ [--all] · 3 projects × 2 or 12 trims
+// node tests/spacex_browser.cjs URL/ [--all] · 6 projects × 2 or 12 trims
 const assert = require("node:assert/strict");
 const { mkdir, readFile } = require("node:fs/promises");
 const { basename, resolve } = require("node:path");
@@ -6,7 +6,14 @@ const { chromium } = require("playwright-core");
 const { CHROME_BIN, TESLA_MESH_DIR, PAGES_EVIDENCE_DIR, EDITOR_OUTPUT_DIR } = process.env;
 const base = new URL(process.argv[2]);
 assert.ok(base.pathname.endsWith("/"));
-const ids = ["spacex-starship", "spacex-falcon", "spacex-dragon"];
+const ids = [
+  "spacex-starship",
+  "spacex-mechazilla",
+  "spacex-falcon",
+  "spacex-dragon",
+  "spacex-starbase",
+  "spacex-mars",
+];
 const first = "modely-2025-premium";
 
 async function click(page, selector) {
@@ -25,8 +32,21 @@ async function pixels(page) {
   return page.locator("#designMap").evaluate(async (c) => {
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const rgba = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-    return [...new Uint8Array(await crypto.subtle.digest("SHA-256", rgba))].join(",");
+    let white = 0;
+    for (let i = 0; i < rgba.length; i += 4)
+      if (rgba[i] >= 240 && rgba[i + 1] >= 240 && rgba[i + 2] >= 240 && rgba[i + 3] === 255) white++;
+    return { digest: [...new Uint8Array(await crypto.subtle.digest("SHA-256", rgba))].join(","), white };
   });
+}
+async function checkWordmark(page, label, before) {
+  const toggle = "#layers .layerRow:first-child [data-action=hide]";
+  await click(page, toggle);
+  const scene = await pixels(page);
+  // Confirm the logo actually contributes white pixels to the native paint mask.
+  assert.ok(before.white - scene.white >= 32, label + " missing or clipped white wordmark");
+  await click(page, toggle);
+  assert.deepEqual(await pixels(page), before, label + " wordmark toggle changed the artwork");
+  return scene.digest;
 }
 async function roundTrip(page, slug, project, before) {
   await page.click("#projects");
@@ -34,11 +54,11 @@ async function roundTrip(page, slug, project, before) {
   const buffer = await readFile(await file.path());
   const saved = JSON.parse(buffer.toString());
   assert.equal(saved.vehicle, slug);
-  const content = (doc) => doc.layers.map((l) => l.recipe ?? l.text);
+  const content = (doc) => doc.layers.map((l) => [l.kind, l.recipe ?? [l.text, l.font, l.ink]]);
   assert.deepEqual(content(saved), content(project));
   await page.click("#projectDialog .closeDialog");
   await click(page, "#layers .layerRow:last-child [data-action=hide]");
-  assert.notEqual(await pixels(page), before, "Layer visibility failed");
+  assert.notEqual((await pixels(page)).digest, before.digest, "Layer visibility failed");
   await page.click("#projects");
   await page.setInputFiles("#projectFile", {
     name: file.suggestedFilename(),
@@ -46,7 +66,24 @@ async function roundTrip(page, slug, project, before) {
     buffer,
   });
   await page.locator("#projectDialog").waitFor({ state: "hidden" });
-  assert.equal(await pixels(page), before, "Reload changed artwork");
+  assert.deepEqual(await pixels(page), before, "Reload changed artwork");
+}
+async function legacyProject(page) {
+  // The original illustrated gallery used a procedural recipe and editable sport text.
+  const buffer = await readFile(resolve(__dirname, "fixtures/spacex-legacy.json"));
+  const legacy = JSON.parse(buffer.toString());
+  await page.click("#projects");
+  await page.setInputFiles("#projectFile", {
+    name: "legacy.wrap.json",
+    mimeType: "application/json",
+    buffer,
+  });
+  await page.locator("#projectDialog").waitFor({ state: "hidden" });
+  await page.waitForSelector("#downloadWrap:enabled", { timeout: 90000 });
+  assert.equal(await page.inputValue("#trim"), legacy.vehicle);
+  assert.equal(await page.innerText("#layers .layerRow:first-child span"), "SPACEX");
+  await roundTrip(page, legacy.vehicle, legacy, await pixels(page));
+  console.log("PASS legacy SpaceX project, editable lettering and original illustration");
 }
 async function exportWrap(page, id, slug, meta) {
   const file = await download(page, "#downloadWrap");
@@ -84,12 +121,30 @@ async function exercise(browser, mobile) {
     hasTouch: mobile,
     serviceWorkers: "block",
   });
-  const errors = [];
+  const errors = [],
+    sceneRequests = new Set();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith(".webp")) sceneRequests.add(url.href);
+  });
   page.on("pageerror", (err) => errors.push(err.message));
   const json = async (path) => (await page.request.get(new URL(path, base).href)).json();
   const catalog = await json("catalog.json"),
     gallery = await json("gallery.json");
   assert.equal(Object.keys(catalog).length, 12);
+  assert.equal(gallery.length, 15);
+  const flights = gallery.filter((entry) => entry.id.startsWith("spacex-"));
+  assert.deepEqual(
+    flights.map((entry) => entry.id),
+    ids,
+  );
+  for (const { project } of flights) {
+    assert.deepEqual(
+      project.layers.map((layer) => layer.kind),
+      ["pattern", "pattern"],
+    );
+    assert.equal(project.layers[1].recipe.style, "spacex-wordmark");
+  }
   const meshes = new Set(Object.values(catalog).flatMap((m) => m.urls));
   if (TESLA_MESH_DIR)
     await page.route(/\.glb(?:\?|$)/, (route) => {
@@ -108,13 +163,18 @@ async function exercise(browser, mobile) {
     const others = Object.keys(catalog).filter((k) => k !== first && k !== "cybertruck");
     targets.push(...(mobile ? others.slice(5) : others.slice(0, 5)));
   }
-  await page.goto(new URL("?vehicle=" + start + "&gallery=spacex", base).href);
-  await page.waitForSelector("#galleryDialog[open] [data-id=spacex-dragon]");
-  assert.equal(await page.locator("#galleryGrid button:visible").count(), 3);
+  await page.goto(new URL("?vehicle=" + start + "&gallery=spacex", base).href, { timeout: 90000 });
+  await page.waitForSelector("#galleryDialog[open] [data-id=spacex-mars]", { timeout: 90000 });
+  assert.deepEqual(
+    sceneRequests,
+    new Set(ids.map((id) => new URL("flights/" + id.slice("spacex-".length) + ".webp", base).href)),
+  );
+  const visible = page.locator("#galleryGrid button:visible");
+  assert.deepEqual(await visible.evaluateAll((buttons) => buttons.map((b) => b.dataset.id)), ids);
   assert.equal(await page.getAttribute("#gallerySpaceX", "aria-pressed"), "true");
   assert.ok(await page.locator("#galleryDialog").evaluate((el) => el.scrollWidth <= el.clientWidth));
   await page.click("#galleryAll");
-  await page.locator("#galleryGrid button:visible").nth(11).waitFor();
+  await visible.nth(gallery.length - 1).waitFor();
   await page.click("#galleryDialog .closeDialog");
   for (const slug of targets) {
     assert.match(slug, /^[a-z0-9-]+$/);
@@ -133,7 +193,7 @@ async function exercise(browser, mobile) {
       await page.waitForSelector("#downloadWrap:enabled");
       assert.equal(await page.inputValue("#trim"), slug);
       const before = await pixels(page);
-      designs.add(before);
+      designs.add(await checkWordmark(page, id + " " + slug, before));
       if (slug === start) {
         await roundTrip(page, slug, gallery.find((entry) => entry.id === id).project, before);
         await page.click('[data-view="side"]');
@@ -144,8 +204,10 @@ async function exercise(browser, mobile) {
       await exportWrap(page, id, slug, catalog[slug]);
       assert.deepEqual(errors, []);
     }
-    assert.equal(designs.size, 3, "Duplicate SpaceX designs on " + slug);
+    assert.equal(designs.size, ids.length, "Duplicate SpaceX scenes on " + slug);
   }
+  if (!mobile) await legacyProject(page);
+  assert.deepEqual(errors, []);
   await page.close();
 }
 async function main() {
