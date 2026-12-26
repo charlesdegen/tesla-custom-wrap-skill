@@ -1,4 +1,5 @@
-import { muralUV } from "./mural.js";
+import { reviewSheet } from "./review.js";
+import { muralUV, muralZones } from "./mural.js";
 import { anchorFor, relative, readArt, assetCanvas, compositor } from "./artwork.js";
 import { buildSurface } from "./surface.js";
 import { encodeWrap } from "./export.js";
@@ -67,6 +68,11 @@ function controls() {
     $(id).value = l[id];
     $(id).disabled = !editable();
   }
+  $("muralOptions").hidden = l.layout !== "mural";
+  $("muralPanel").value = l.muralPanel ?? "all";
+  $("muralPanel").disabled = $("subjectFit").disabled = $("coverFit").disabled = !editable();
+  $("subjectFit").setAttribute("aria-pressed", String(l.muralFit === "subject"));
+  $("coverFit").setAttribute("aria-pressed", String(l.muralFit !== "subject"));
   $("scaleValue").textContent = l.scale + "%";
   $("rotateValue").textContent = l.rotate + "°";
   $("opacityValue").textContent = l.opacity + "%";
@@ -416,6 +422,17 @@ const tools = setupTools({
     return Boolean(creating && view && !comparing && !downloading && !document.querySelector("dialog[open]"));
   },
   side,
+  previewLook(candidate, angle) {
+    const previous = comparing;
+    try {
+      comparing = { doc: candidate };
+      paint();
+      return view.proofViews([angle])[0].canvas;
+    } finally {
+      comparing = previous;
+      paint();
+    }
+  },
   get defaults() {
     return defaults;
   },
@@ -520,6 +537,24 @@ export const editor = {
 $("convert").onclick = () => tools.convert(false);
 $("transfer").onclick = () => tools.convert(true);
 $("inspect").onclick = inspect;
+$("sixViews").onclick = () =>
+  attempt(() => {
+    paint();
+    reviewSheet(view.proofViews(), slug);
+  });
+$("muralPanel").onchange = () => {
+  const muralPanel = $("muralPanel").value;
+  if (!editable()) return;
+  change({ muralPanel, muralCenter: undefined });
+  const target = { all: "iso", nose: "iso", rear: "rear", sides: "side" }[muralPanel];
+  document.querySelector('[data-view="' + target + '"]').click();
+};
+for (const [id, muralFit] of [
+  ["subjectFit", "subject"],
+  ["coverFit", "cover"],
+]) {
+  $(id).onclick = () => change({ muralFit, muralCenter: undefined, scale: 100, rotate: 0 });
+}
 $("createTab").onclick = () => switchTab(true);
 $("checkTab").onclick = () => switchTab(false);
 document.addEventListener(
@@ -584,7 +619,14 @@ for (const id of [...inputs, "baseColor"]) {
   input.oninput = () => {
     const next = { [id]: input.type === "range" ? Number(input.value) : input.value };
     if (id === "layout") {
-      if (input.value === "mural") Object.assign(next, { anchor: home, scale: 100, muralCenter: undefined });
+      if (input.value === "mural")
+        Object.assign(next, {
+          anchor: home,
+          scale: 100,
+          muralCenter: undefined,
+          muralPanel: "all",
+          muralFit: "cover",
+        });
       else if (current()?.layout === "mural")
         Object.assign(next, {
           anchor: startAnchor(defaults.scale),
@@ -606,7 +648,10 @@ function move(x, y) {
   if (current()?.layout === "mural") {
     const { width, height } = surface.mask;
     const i = Math.floor(hit.uv.y * height) * width + Math.floor(hit.uv.x * width);
-    const uv = muralUV(surface, view.size);
+    const l = current(),
+      zone = { sides: 1, nose: 2, rear: 3 }[l.muralPanel];
+    if (zone && muralZones(surface, view.size)[i] !== zone) return;
+    const uv = muralUV(surface, view.size, l.muralFit === "subject");
     if (uv[2 * i] || uv[2 * i + 1])
       change({ anchor, muralCenter: { u: uv[2 * i], v: uv[2 * i + 1] } }, "drag");
   } else change({ anchor }, "drag");

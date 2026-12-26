@@ -1,4 +1,5 @@
-import { muralUV } from "./mural.js";
+import { subjectCenter } from "./framing.js";
+import { muralUV, muralZones } from "./mural.js";
 import { tilePartners } from "./surface.js";
 // Read only raster formats. Check the frame size before asking the browser
 // to allocate decoded pixels, including images with a misleading extension.
@@ -151,18 +152,24 @@ function reflect(value, size) {
 
 // Project from a body-space plane into native UV texels, never from the
 // screenshot. Reject back faces to stop the image bleeding through the car.
-export function project(surface, frame, image, state, length, mural = null) {
+const subjects = new WeakMap();
+const zones = { sides: 1, nose: 2, rear: 3 };
+export function project(surface, frame, image, state, length, mural = null, panelMap = null) {
   const { positions: p, normals: n, indices } = surface;
   const { anchor: a, scale, rotate, layout } = state;
   const tile = layout === "tile",
     both = a.axis === 1 && (layout === "copy" || layout === "mirror");
   const { width: w, height: h, data: source } = image;
   const peers = tile ? tilePartners(surface, length) : null;
+  const zone = zones[state.muralPanel];
+  const fit = mural && state.muralFit === "subject";
+  if (fit && !subjects.has(image)) subjects.set(image, subjectCenter(image));
+  const focus = fit ? subjects.get(image) : { u: 0.5, v: 0.5 };
   const center = state.muralCenter ?? { u: 0.5, v: 0.5 };
   // Fit the subject into the narrow painted door band. Compress only the
   // outer margins of square images to preserve more of their height.
   const width = (length * scale) / 100;
-  const extent = length * Math.min(1.52, (2 * h) / w);
+  const extent = length * Math.min(fit ? 1.9 : 1.52, (2 * h) / w);
   const spread = extent > length ? 4 * ((extent / length) ** 2 - 1) : 0;
   const angle = (rotate * Math.PI) / 180,
     cos = (Math.cos(angle) * w) / width,
@@ -175,6 +182,7 @@ export function project(surface, frame, image, state, length, mural = null) {
     const index = indices[i],
       j = 3 * index,
       k = 4 * index;
+    if (zone && panelMap && panelMap[index] !== zone) continue;
     let x = p[j],
       y = p[j + 1],
       z = p[j + 2];
@@ -207,8 +215,8 @@ export function project(surface, frame, image, state, length, mural = null) {
         ? -(layout === "mirror" ? a.sign : sign) * (z - a.z)
         : sign * (x - a.x);
     const dy = mural ? (mural[2 * index + 1] - center.v) * extent * 0.5 : axis === 2 ? z - a.z : a.y - y;
-    let u = cos * dx + sin * dy + w / 2,
-      v = -sin * dx + cos * dy + h / 2;
+    let u = cos * dx + sin * dy + w * focus.u,
+      v = -sin * dx + cos * dy + h * focus.v;
     if (mural) {
       u = reflect(u, w);
       v = reflect(v, h);
@@ -288,7 +296,8 @@ export function compositor(surface, size) {
           layer.pixels,
           { ...layer, anchor },
           size.z,
-          layer.layout === "mural" ? muralUV(surface, size) : null,
+          layer.layout === "mural" ? muralUV(surface, size, layer.muralFit === "subject") : null,
+          layer.layout === "mural" && zones[layer.muralPanel] ? muralZones(surface, size) : null,
         );
         stamp = { pixels, painted };
       }

@@ -102,6 +102,7 @@ jobs:
           export EDITOR_OUTPUT_DIR="$RUNNER_TEMP/studio-exports"
           node tests/clip.mjs
           node tests/mural.mjs
+          node tests/framing.mjs
           node tests/freeform_browser.cjs "$url"
           node tests/inspection.mjs
           node tests/studio_browser.cjs "$url"

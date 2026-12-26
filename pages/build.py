@@ -98,6 +98,8 @@ def build(output: Path) -> None:
             "diffusion.js",
             "freeform.js",
             "mural.js",
+            "review.js",
+            "framing.js",
             "inspection.js",
             "remap.js",
             "site.js",

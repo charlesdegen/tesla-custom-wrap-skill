@@ -8,7 +8,7 @@ import { registerHooks } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as THREE from "../dist/pages/vendor/three.module.js";
-import { muralUV } from "../pages/mural.js";
+import { muralUV, muralZones } from "../pages/mural.js";
 import { buildSurface, tilePartners } from "../pages/surface.js";
 
 const directory = process.env.TESLA_MESH_DIR;
@@ -113,11 +113,40 @@ async function check(slug, meta) {
   assert.ok(panels.length, slug + " has no paint material");
   const mask = template(slug, meta);
   const surface = { ...buildSurface(THREE, panels, mask), mask };
+  const zones = muralZones(surface, size);
+  assert.ok(zones instanceof Uint8Array);
+  assert.equal(zones.length, mask.width * mask.height);
+  assert.ok(zones === muralZones(surface, size), slug + " zone map not reused");
+  const counts = new Uint32Array(4);
+  for (let i = 0; i < zones.length; i++) {
+    if (zones[i] > 3 || (zones[i] && mask.data[4 * i + 3] <= 128))
+      assert.fail(slug + " invalid zone at " + i);
+    counts[zones[i]]++;
+  }
+  assert.equal(counts[1] + counts[2] + counts[3], surface.indices.length);
+  assert.ok(
+    counts[1] > counts[2] && counts[2] > 1000 && counts[3] > 1000,
+    slug + " incomplete panel selection",
+  );
+  const original = checkMap(slug, surface, size, zones, false);
+  const fitted = checkMap(slug, surface, size, zones, true);
+  assert.ok(
+    fitted.left > original.left && fitted.right > original.right,
+    slug + " fit did not improve both sides",
+  );
+  assert.ok(
+    fitted.uv !== original.uv && muralUV(surface, size) === original.uv,
+    slug + " fit replaced original map",
+  );
+}
+
+function checkMap(slug, surface, size, zones, fit) {
+  const { mask } = surface;
   const { positions: p, normals: n, indices, copies } = surface;
-  const uv = muralUV(surface, size);
+  const uv = muralUV(surface, size, fit);
   assert.ok(uv instanceof Float32Array);
   assert.equal(uv.length, 2 * mask.width * mask.height);
-  assert.ok(muralUV(surface, size) === uv, slug + " map not reused");
+  assert.ok(muralUV(surface, size, fit) === uv, slug + " map not reused");
 
   let area = 0,
     paired = 0;
@@ -125,6 +154,7 @@ async function check(slug, meta) {
   assert.ok(indices.length >= 0.8 * area && indices.length <= area, slug + " insufficient mapped mask");
   const peers = tilePartners(surface, size.z);
   function equalUV(i, j) {
+    if (zones[i] !== zones[j]) assert.fail(slug + " panel mismatch across join " + i + " and " + j);
     if (uv[2 * i] !== uv[2 * j] || uv[2 * i + 1] !== uv[2 * j + 1])
       assert.fail(slug + " UV drift between " + i + " and " + j);
   }
@@ -132,6 +162,9 @@ async function check(slug, meta) {
     right = viewStats(),
     front = viewStats(),
     rear = viewStats();
+  let sideHits = 0,
+    frontHits = 0,
+    rearHits = 0;
   for (const i of indices) {
     const u = uv[2 * i],
       v = uv[2 * i + 1];
@@ -147,11 +180,19 @@ async function check(slug, meta) {
       x = p[k] / size.x,
       y = p[k + 1] / size.y,
       z = p[k + 2] / size.z;
-    if (Math.abs(z) < 0.23 && Math.abs(n[k]) > 0.6 && x * n[k] > 0)
+    if (!zones[i]) assert.fail(slug + " missing panel assignment at " + i);
+    if (Math.abs(z) < 0.23 && Math.abs(n[k]) > 0.6 && x * n[k] > 0) {
       (x < 0 ? left : right).add(x < 0 ? z : -z, y, u, v);
-    if (Math.abs(x) < 0.2 && Math.abs(z) > 0.22 && (n[k + 1] > 0.5 || n[k + 2] * Math.sign(z) > 0.5))
+      if (zones[i] === 1 && Math.abs(z) < 0.1 && Math.abs(u - 0.5) < 0.15 && Math.abs(v - 0.5) < 0.15)
+        sideHits++;
+    }
+    if (Math.abs(x) < 0.2 && Math.abs(z) > 0.22 && (n[k + 1] > 0.5 || n[k + 2] * Math.sign(z) > 0.5)) {
       (z < 0 ? front : rear).add(z < 0 ? -x : x, y, u, v);
+      if (z < 0 && zones[i] === 2) frontHits++;
+      if (z > 0 && zones[i] === 3) rearHits++;
+    }
   }
+  assert.ok(Math.min(sideHits, frontHits, rearHits) > 500, slug + " wrong physical zone");
   for (let i = 0; i < copies.length; i += 2) equalUV(copies[i], copies[i + 1]);
   // The truck has no separate islands within the close, parallel seam threshold.
   if (slug !== "cybertruck") assert.ok(paired > 0, slug + " no seam pairs checked");
@@ -163,12 +204,14 @@ async function check(slug, meta) {
   console.log(
     "PASS",
     slug,
+    fit ? "fit" : "original",
     indices.length,
     "mapped pixels,",
     paired,
     "seam pairs, door image coverage",
     Math.round(a * 100) + "% / " + Math.round(b * 100) + "%",
   );
+  return { left: a, right: b, uv };
 }
 
 for (const [slug, meta] of Object.entries(catalog)) await check(slug, meta);
