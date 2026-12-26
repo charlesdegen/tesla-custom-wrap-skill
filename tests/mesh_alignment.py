@@ -124,8 +124,8 @@ def test_mesh_alignment(slug):
     with Image.open(Path("templates") / slug / "template.png") as source:
         mask = np.asarray(source.convert("RGBA").getchannel("A")) > 128
         raster = Image.new("1", source.size)
-    # A few triangles have collapsed UVs on unpainted texels. The viewer
-    # keeps these as fixed trim. Check all vertices as well as the centroid.
+    # Some trim lies entirely outside the mask. Check all vertices as
+    # well as the centroid before screening for collapsed UVs inside it.
     distance = distance_transform_cdt(~mask, metric="taxicab")
     limits = np.array(raster.size)
     x, y = np.clip((uv.mean(axis=1) * limits).astype(int), 0, limits - 1).T
@@ -134,6 +134,13 @@ def test_mesh_alignment(slug):
     assert trim.sum() == count.get(slug, 0)
     cols, rows = np.clip((uv * limits).astype(int), 0, limits - 1).transpose(2, 0, 1)
     assert ((distance[rows, cols] > 4) == trim[:, None]).all()
+    # Check triangle area independently in native pixel units. A collapsed
+    # face has no invertible mapping even if its centroid is painted.
+    a, b, c = (uv * limits).transpose(1, 0, 2)
+    first, second = b - a, c - a
+    area = first[:, 0] * second[:, 1] - first[:, 1] * second[:, 0]
+    trim |= np.abs(area) < 1e-9
+    assert trim.any()
     uv, xyz = uv[~trim], xyz[~trim]
     draw = ImageDraw.Draw(raster)
     for triangle in (uv * raster.size).reshape(-1, 6).tolist():

@@ -313,9 +313,9 @@ export function mountViewer(meta, initial, mask, options = {}) {
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const panels = [],
       tires = [];
-    // Some nominal paint primitives contain underside or return faces whose UVs
-    // collapse onto a blank pixel. Keep their geometry, but never sample a wrap
-    // or report a source pixel for those faces. Classify at native resolution.
+    // A wheel well or return face can collapse onto one UV point, even
+    // inside the mask. Drawing it with the wrap would smear that one color
+    // across the part. Exclude the same zero-area faces as the editor.
     const maskData = imageCanvas(mask).getContext("2d").getImageData(0, 0, meta.width, meta.height);
     const native = maskData.data;
     const seam = new THREE.MeshStandardMaterial({ color: 0x25282c, roughness: 0.54 });
@@ -348,9 +348,12 @@ export function mountViewer(meta, initial, mask, options = {}) {
         const a = index ? index.getX(i) : i,
           b = index ? index.getX(i + 1) : i + 1,
           c = index ? index.getX(i + 2) : i + 2;
-        const u = (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3;
-        const v = (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3;
-        (nearMask(u, v) ? paint : trim).push(a, b, c);
+        const ax = uv.getX(a), ay = uv.getY(a);
+        const bx = uv.getX(b), by = uv.getY(b);
+        const cx = uv.getX(c), cy = uv.getY(c);
+        const area = ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) * meta.width * meta.height;
+        const mapped = Math.abs(area) >= 1e-9 && nearMask((ax + bx + cx) / 3, (ay + by + cy) / 3);
+        (mapped ? paint : trim).push(a, b, c);
       }
       if (!trim.length) return;
       geometry.setIndex(paint.concat(trim));
