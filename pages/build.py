@@ -93,6 +93,7 @@ def build(output: Path) -> None:
             "studio.css",
             "tools.js",
             "projects.js",
+            "spaceflight.js",
             "cutout.js",
             "clip.js",
             "diffusion.js",

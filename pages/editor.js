@@ -225,7 +225,8 @@ function paint() {
   const design = comparing?.doc ?? doc;
   rendered = compose(design.layers, design.baseColor);
   const { frame, count } = rendered;
-  flat.getContext("2d").putImageData(frame, 0, 0);
+  // Keep partially transparent RGB rounding stable on first paint and project replay.
+  flat.getContext("2d", { willReadFrequently: true }).putImageData(frame, 0, 0);
   // Diagnostic guides, four-pixel bleed and studio lighting belong to the
   // preview only. Keep the frame used for inspection and export pristine.
   const rgba = new Uint32Array(frame.data.buffer),

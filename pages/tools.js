@@ -56,11 +56,15 @@ function textTools(host) {
 function card(canvas, title, credit, action) {
   const button = document.createElement("button");
   const thumb = document.createElement("canvas");
-  thumb.width = 288;
-  thumb.height = 176;
+  thumb.width = 576;
+  thumb.height = 352;
   const w = canvas.width,
     h = canvas.height;
-  thumb.getContext("2d").drawImage(canvas, 0, (h - (w * 176) / 288) / 2, w, (w * 176) / 288, 0, 0, 288, 176);
+  const cropW = Math.min(w, (h * 288) / 176),
+    cropH = (cropW * 176) / 288;
+  const ctx = thumb.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(canvas, (w - cropW) / 2, (h - cropH) / 2, cropW, cropH, 0, 0, thumb.width, thumb.height);
   const name = document.createElement("strong");
   name.textContent = title;
   button.append(thumb, name);
@@ -265,12 +269,24 @@ function cutTools(host) {
 function gallery(host, catalog) {
   let entries = [],
     drawn = 0;
+  let flights = false;
+  function filter(active) {
+    flights = active;
+    $("galleryAll").setAttribute("aria-pressed", String(!active));
+    $("gallerySpaceX").setAttribute("aria-pressed", String(active));
+    $("flightNote").hidden = !active;
+    $("galleryGrid").classList.toggle("flights", active);
+    for (const b of $("galleryGrid").children) b.hidden = active && !b.dataset.id.startsWith("spacex-");
+  }
+  $("galleryAll").onclick = () => filter(false);
+  $("gallerySpaceX").onclick = () => filter(true);
   async function remix(entry) {
     try {
       const { doc } = await parseProject(entry.project, catalog, true);
       if (!host.ready) throw new Error("Wait for the 3D vehicle to load.");
       host.install(doc, host.slug);
       close("galleryDialog");
+      if (entry.id.startsWith("spacex-")) host.side();
     } catch (error) {
       if ($("galleryDialog").open) status("galleryStatus", error.message);
       else host.notice(error.message);
@@ -282,10 +298,16 @@ function gallery(host, catalog) {
         entry = entries[i];
       try {
         const { doc } = await parseProject(entry.project, catalog, true);
-        const thumbnail = assetCanvas(doc.layers.find((l) => l.kind === "pattern") || doc.layers[0], 384);
+        const thumbnail = assetCanvas(
+          doc.layers.find((l) => l.kind === "pattern") || doc.layers[0],
+          entry.id.startsWith("spacex-") ? 1280 : 576,
+        );
         const select = () => remix(entry);
         if (i < 3) $("featured").append(card(thumbnail, entry.title, null, select));
-        $("galleryGrid").append(card(thumbnail, entry.title, entry.author, select));
+        const button = card(thumbnail, entry.title, entry.author, select);
+        button.dataset.id = entry.id;
+        button.hidden = flights && !entry.id.startsWith("spacex-");
+        $("galleryGrid").append(button);
       } catch {
         status("galleryStatus", "A gallery design could not be loaded.");
       }
