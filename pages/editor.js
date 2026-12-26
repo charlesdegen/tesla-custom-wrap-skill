@@ -1,7 +1,7 @@
 import { reviewSheet } from "./review.js";
 import { muralUV, muralZones } from "./mural.js";
 import { anchorFor, relative, readArt, assetCanvas, compositor } from "./artwork.js";
-import { buildSurface } from "./surface.js";
+import { buildSurface, edgePairs } from "./surface.js";
 import { encodeWrap } from "./export.js";
 import { downloadFile, withinBudget, home } from "./projects.js";
 import { setupTools } from "./tools.js";
@@ -70,7 +70,12 @@ function controls() {
   }
   $("muralOptions").hidden = l.layout !== "mural";
   $("muralPanel").value = l.muralPanel ?? "all";
-  $("muralPanel").disabled = $("subjectFit").disabled = $("coverFit").disabled = !editable();
+  $("muralEdges").value = l.muralEdges ?? "reflect";
+  $("muralEdges").disabled =
+    $("muralPanel").disabled =
+    $("subjectFit").disabled =
+    $("coverFit").disabled =
+      !editable();
   $("subjectFit").setAttribute("aria-pressed", String(l.muralFit === "subject"));
   $("coverFit").setAttribute("aria-pressed", String(l.muralFit !== "subject"));
   $("scaleValue").textContent = l.scale + "%";
@@ -542,6 +547,7 @@ $("sixViews").onclick = () =>
     paint();
     reviewSheet(view.proofViews(), slug);
   });
+$("muralEdges").onchange = () => change({ muralEdges: $("muralEdges").value });
 $("muralPanel").onchange = () => {
   const muralPanel = $("muralPanel").value;
   if (!editable()) return;
@@ -709,7 +715,12 @@ download.onclick = async () => {
   download.disabled = downloading = true;
   message.textContent = "Preparing wrap PNG…";
   try {
-    const { blob, name, reduced } = await encodeWrap(flat, slug);
+    const { blob, name, reduced } = await encodeWrap(
+      flat,
+      slug,
+      edgePairs(surface, view.size.z),
+      rendered.frame,
+    );
     if (revision !== version) return;
     downloadFile(blob, name);
     message.textContent =

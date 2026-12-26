@@ -18,7 +18,7 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 
 1. Choose **Model** and **Year & trim**. In **AI artwork**, try “electric blue jellyfish floating in a dark ocean, vivid neon illustration.” Select **Generate wrap** and review the model terms before downloading.
 2. Keep **Live preview** on to redraw the artwork when you pause typing. Try the dice for another composition. **Explore 10** compares ten compositions on your car. **Try 10 styles** adds ten art directions. Select a favorite or save a comparison sheet. Drag on the car to move the subject, pinch or scroll to scale, and use **Orbit car** to check the hood, doors and rear. **Undo** restores the previous version.
-3. In **Full-body artwork**, choose **Fit subject** to frame the focal point, or **Fill panels** for a wider graphic. Use **Panels** to target both sides, the hood and front, the rear, or the full car.
+3. In **Full-body artwork**, choose **Fit subject** to frame the focal point, or **Fill panels** for a wider graphic. Use **Panels** to target both sides, the hood and front, the rear, or the full car. Under **Image edges**, blend border colors for a photo, reflect a texture or reveal the layer below.
 4. Add a logo with **Image** or a number with **Text**. Use **Both sides · readable** for lettering. **Remove background** isolates a subject. Try **AI patterns** for a smaller download or **Gallery** for an instant starter.
 5. Choose **Review all six views** to inspect every angle together. Save a preview sheet or select a view to open it on the car. Choose **Inspect** to flag likely seam breaks, reversed text and missing coverage. Try another trim with **Convert design**. Select **Projects → Save project** to keep the editable layers before leaving.
 6. Choose **Download wrap PNG** for the native Tesla mask. The exporter targets ≤980,000 bytes, reducing color detail if needed. [Transfer the PNG to Paint Shop](#load-it-in-paint-shop). The small artwork thumbnail downloads the 512 × 512 source image. **Save view** captures a screenshot.
@@ -26,6 +26,8 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 [![Compare ten art directions on a Model Y in the browser](docs/images/looks.png)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-2025-premium)
 
 **First use** downloads about 911 MB for free-form generation. A WebGPU desktop gives the fastest live previews. CPU generation can take several seconds per image. Prompts and artwork stay on the device. The browser can cache the verified model files. Use the settings icon beside the image to clear them. [Model terms and credits](https://charlesdegen.github.io/tesla-custom-wrap-skill/vendor/sdxs/NOTICE.txt) apply.
+
+**Checking a curve?** Load the [circle grid](docs/images/alignment.png) as an image. Choose **Full-body artwork → Fit subject**. Follow the rows over the fenders, doors and bumpers. The editor uses distances along the mesh to keep the circles round and shares image samples at matched seams. [See the measurements for all 12 templates](docs/panel-alignment.md).
 
 [Editing and conversion](references/workflows.md#create-a-wrap-in-wrap-studio) · [AI models, privacy and checks](docs/editor-roadmap.md) · [Submit a remix](community/README.md)
 

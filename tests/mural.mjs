@@ -1,57 +1,9 @@
 // After fetching templates and building dist/pages, run in the Python environment:
 // TESLA_MESH_DIR=/path/to/pinned/models node tests/mural.mjs  (Node 22.15+ or 24+)
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { registerHooks } from "node:module";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import * as THREE from "../dist/pages/vendor/three.module.js";
+import { eachSurface } from "./surfaces.mjs";
 import { muralUV, muralZones } from "../pages/mural.js";
-import { buildSurface, tilePartners } from "../pages/surface.js";
-
-const directory = process.env.TESLA_MESH_DIR;
-assert.ok(directory, "Set TESLA_MESH_DIR to the directory containing the pinned GLBs");
-const build = new URL("../dist/pages/", import.meta.url);
-const catalog = JSON.parse(await readFile(new URL("catalog.json", build), "utf8"));
-assert.equal(Object.keys(catalog).length, 12);
-
-// Resolve the same bare import as the browser import map. Geometry, UVs,
-// node transforms and names are real. Skip loading textures in headless Node.
-const hook = registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === "three")
-      return { shortCircuit: true, url: new URL("vendor/three.module.js", build).href };
-    return next(specifier, context);
-  },
-});
-const { GLTFLoader } = await import("../dist/pages/vendor/loaders/GLTFLoader.js");
-hook.deregister();
-const loader = new GLTFLoader().register((parser) => ({
-  name: "GeometryOnly",
-  beforeRoot() {
-    parser.json.materials = parser.json.materials.map(({ name }) => ({ name }));
-  },
-}));
-
-function template(slug, { width, height }) {
-  const file = fileURLToPath(new URL("../templates/" + slug + "/template.png", import.meta.url));
-  // Read the original alpha independently of the Pages samples.
-  const alpha = execFileSync(
-    process.env.PYTHON || "python3",
-    [
-      "-c",
-      'import sys; from PIL import Image; sys.stdout.buffer.write(Image.open(sys.argv[1]).convert("RGBA").getchannel("A").tobytes())',
-      file,
-    ],
-    { maxBuffer: 2 * 1024 * 1024 },
-  );
-  assert.equal(alpha.length, width * height);
-  const data = new Uint8ClampedArray(4 * alpha.length);
-  for (let i = 0; i < alpha.length; i++) data[4 * i + 3] = alpha[i];
-  return { width, height, data };
-}
+import { tilePartners } from "../pages/surface.js";
 
 // Collect image coordinates over broad regions in physical camera space.
 // Native UV axes vary by trim, including the rotated Model Y L hatch.
@@ -67,7 +19,7 @@ function viewStats() {
     nLow = 0;
   return {
     add(across, height, u, v) {
-      cells[Math.floor(v * 32) * 64 + Math.floor(u * 64)] = 1;
+      if (u >= 0 && u < 1 && v >= 0 && v < 1) cells[Math.floor(v * 32) * 64 + Math.floor(u * 64)] = 1;
       if (across < -0.08) {
         left += u;
         nLeft++;
@@ -94,25 +46,8 @@ function viewStats() {
   };
 }
 
-async function check(slug, meta) {
-  const bytes = await readFile(resolve(directory, slug + ".glb"));
-  assert.equal(createHash("sha256").update(bytes).digest("hex"), meta.digest, slug + " mesh mismatch");
-  const { scene } = await loader.parseAsync(
-    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length),
-    "",
-  );
-  const box = new THREE.Box3().setFromObject(scene, true);
-  const size = box.getSize(new THREE.Vector3());
-  scene.position.sub(box.getCenter(new THREE.Vector3()));
-  scene.position.y += size.y / 2;
-  scene.updateMatrixWorld(true);
-  const panels = [];
-  scene.traverse((obj) => {
-    if (obj.isMesh && obj.material.name === "Tesla_Wrap") panels.push(obj);
-  });
-  assert.ok(panels.length, slug + " has no paint material");
-  const mask = template(slug, meta);
-  const surface = { ...buildSurface(THREE, panels, mask), mask };
+function check(slug, surface, size) {
+  const { mask } = surface;
   const zones = muralZones(surface, size);
   assert.ok(zones instanceof Uint8Array);
   assert.equal(zones.length, mask.width * mask.height);
@@ -149,7 +84,9 @@ function checkMap(slug, surface, size, zones, fit) {
   assert.ok(muralUV(surface, size, fit) === uv, slug + " map not reused");
 
   let area = 0,
-    paired = 0;
+    paired = 0,
+    leftPairs = 0,
+    rightPairs = 0;
   for (let k = 3; k < mask.data.length; k += 4) if (mask.data[k] > 128) area++;
   assert.ok(indices.length >= 0.8 * area && indices.length <= area, slug + " insufficient mapped mask");
   const peers = tilePartners(surface, size.z);
@@ -168,13 +105,17 @@ function checkMap(slug, surface, size, zones, fit) {
   for (const i of indices) {
     const u = uv[2 * i],
       v = uv[2 * i + 1];
-    if (!(u > 0 && u < 1 && v > 0 && v < 1 && mask.data[4 * i + 3] > 128))
+    if (!(Math.abs(u) < 8 && Math.abs(v) < 8 && mask.data[4 * i + 3] > 128))
       assert.fail(slug + " invalid or unpainted coordinate at " + i);
     if (peers[i]) {
       const j = peers[i] - 1;
       equalUV(i, j);
       // Exclude duplicated bleed from the count of mutual physical pairs.
-      if (i < j && peers[j] === i + 1) paired++;
+      if (i < j && peers[j] === i + 1) {
+        paired++;
+        if (p[3 * i] < 0) leftPairs++;
+        else rightPairs++;
+      }
     }
     const k = 3 * i,
       x = p[k] / size.x,
@@ -194,13 +135,16 @@ function checkMap(slug, surface, size, zones, fit) {
   }
   assert.ok(Math.min(sideHits, frontHits, rearHits) > 500, slug + " wrong physical zone");
   for (let i = 0; i < copies.length; i += 2) equalUV(copies[i], copies[i + 1]);
-  // The truck has no separate islands within the close, parallel seam threshold.
-  if (slug !== "cybertruck") assert.ok(paired > 0, slug + " no seam pairs checked");
+  assert.ok(paired > (slug === "cybertruck" ? 800 : 650), slug + " insufficient matched seam samples");
+  if (slug === "cybertruck") assert.ok(Math.min(leftPairs, rightPairs) > 400, "Missing truck door joins");
   const a = left.verify(slug + " left"),
     b = right.verify(slug + " right");
   front.verify(slug + " front and hood");
   rear.verify(slug + " rear");
-  assert.ok(Math.min(a, b) > 0.6 && Math.abs(a - b) < 0.08, slug + " uneven or cropped door artwork");
+  assert.ok(
+    Math.min(a, b) > (fit ? 0.97 : 0.77) && Math.abs(a - b) < 0.04,
+    slug + " uneven or cropped door artwork",
+  );
   console.log(
     "PASS",
     slug,
@@ -214,4 +158,4 @@ function checkMap(slug, surface, size, zones, fit) {
   return { left: a, right: b, uv };
 }
 
-for (const [slug, meta] of Object.entries(catalog)) await check(slug, meta);
+await eachSurface(check);

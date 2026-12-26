@@ -76,10 +76,11 @@ function checkSeams(surface, frame, length) {
     return {
       level: "info",
       title: "Panel seams",
-      detail: "No nearby edges on separate islands could be paired. Inspect the joins in 3D.",
+      detail: "No nearby panel edges could be paired. Inspect the joins in 3D.",
     };
   const { data, width } = frame,
     p = surface.positions,
+    panelIds = surface.panelIds,
     groups = new Map();
   const contrast = (a, b) => {
     const dr = data[4 * a] - data[4 * b],
@@ -92,7 +93,11 @@ function checkSeams(surface, frame, length) {
     let max = 0;
     for (const offset of offsets) {
       const q = i + offset;
-      if (data[4 * q + 3] > 128 && Math.abs((q % width) - (i % width)) <= 1) max = Math.max(max, contrast(i, q));
+      // Packed UVs can put the other door one pixel away. Including its
+      // color here would hide the jump we are testing. Skip bleed too.
+      if (panelIds && panelIds[q] !== panelIds[i]) continue;
+      if (data[4 * q + 3] > 128 && Math.abs((q % width) - (i % width)) <= 1)
+        max = Math.max(max, contrast(i, q));
     }
     return max;
   }
@@ -109,7 +114,8 @@ function checkSeams(surface, frame, length) {
     const delta = contrast(a, b);
     if (delta < 130 * 130 || delta < 4 * Math.max(texture(a), texture(b))) continue;
     const j = 3 * a;
-    const key = Math.floor(p[j] / span) + 256 * Math.floor(p[j + 1] / span) + 65536 * Math.floor(p[j + 2] / span);
+    const key =
+      Math.floor(p[j] / span) + 256 * Math.floor(p[j + 1] / span) + 65536 * Math.floor(p[j + 2] / span);
     const group = groups.get(key) ?? { a, b, count: 0 };
     groups.set(key, group);
     group.count++;
@@ -143,7 +149,8 @@ function checkSeams(surface, frame, length) {
 function layerPin(surface, a, opposite) {
   if (!a) return {};
   const sign = opposite ? -a.sign : a.sign;
-  const view = a.axis === 2 ? "top" : a.axis === 3 ? (sign < 0 ? "front" : "rear") : sign < 0 ? "side" : "right";
+  const view =
+    a.axis === 2 ? "top" : a.axis === 3 ? (sign < 0 ? "front" : "rear") : sign < 0 ? "side" : "right";
   const x = opposite ? -a.x : a.x,
     p = surface.positions;
   let nearest = -1,
@@ -265,7 +272,11 @@ export function inspectDesign(surface, frame, layers, size, slug) {
         level: "warn",
         title: "Template size mismatch",
         detail:
-          "Check the vehicle and trim. This template requires " + mask.width + " × " + mask.height + " pixels.",
+          "Check the vehicle and trim. This template requires " +
+          mask.width +
+          " × " +
+          mask.height +
+          " pixels.",
       },
     ];
   const results = [checkAlpha(surface, frame), checkSeams(surface, frame, size.z)];

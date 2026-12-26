@@ -99,9 +99,14 @@ jobs:
           export EDITOR_OUTPUT_DIR="$RUNNER_TEMP/editor-exports"
           node tests/editor_browser.cjs "$url"
           python tests/editor_exports.py "$EDITOR_OUTPUT_DIR"
-          export EDITOR_OUTPUT_DIR="$RUNNER_TEMP/studio-exports"
           node tests/clip.mjs
           node tests/mural.mjs
+          node tests/distortion.mjs
+          node tests/export_seams.mjs
+          export EDITOR_OUTPUT_DIR="$RUNNER_TEMP/alignment-exports"
+          node tests/alignment_browser.cjs "$url" --all
+          node tests/export_pairs.mjs "$EDITOR_OUTPUT_DIR"/*
+          export EDITOR_OUTPUT_DIR="$RUNNER_TEMP/studio-exports"
           node tests/framing.mjs
           node tests/freeform_browser.cjs "$url"
           node tests/inspection.mjs

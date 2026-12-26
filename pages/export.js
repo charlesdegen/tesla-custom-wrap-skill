@@ -56,7 +56,42 @@ function poolColors(source, { data, width, height }, step) {
   }
 }
 
-export async function encodeWrap(canvas, slug) {
+// Flat pixel indices from edgePairs. Different UV neighborhoods can give a
+// shared paint color two different block averages. Keep only genuine matches,
+// leaving deliberate color breaks and every alpha byte alone.
+function sharedChannel(value, alpha) {
+  if (alpha === 255) return value;
+  // PNG encoders can round a half level differently from getImageData.
+  // Avoid ties without visibly changing the source color.
+  for (const offset of [0, -1, 1, -2, 2]) {
+    const c = value + offset;
+    if (c < 0 || c > 255) continue;
+    const error = Math.abs(Math.round((c * alpha) / 255) * 255 - c * alpha);
+    if (2 * error < alpha) return c;
+  }
+  return value;
+}
+
+function restoreSeams(source, data, pairs, firstPass = false) {
+  for (let i = 0; i + 1 < pairs.length; i += 2) {
+    const a = pairs[i] * 4,
+      b = pairs[i + 1] * 4;
+    if (!source[a + 3] || !source[b + 3]) continue;
+    if (source[a] !== source[b] || source[a + 1] !== source[b + 1] || source[a + 2] !== source[b + 2])
+      continue;
+    // A partially transparent texel can lose one RGB level on the
+    // canvas round trip. Match its opaque partner to the representable
+    // value, only when the pre-canvas paint was identical.
+    const alpha = Math.min(source[a + 3], source[b + 3]);
+    for (let c = 0; c < 3; c++) {
+      const value = source[a + c];
+      data[a + c] = data[b + c] =
+        firstPass && source[a + 3] !== source[b + 3] ? sharedChannel(value, alpha) : value;
+    }
+  }
+}
+
+export async function encodeWrap(canvas, slug, pairs = [], original = null) {
   const stem =
     String(slug ?? "")
       .replace(/[^a-z0-9_-]/gi, "")
@@ -66,6 +101,7 @@ export async function encodeWrap(canvas, slug) {
   // Snapshot before yielding. Changes in the editor cannot affect retries.
   const frame = canvas.getContext("2d").getImageData(0, 0, width, height);
   const { data } = frame;
+  if (original) restoreSeams(original.data, data, pairs, true);
   const output = document.createElement("canvas");
   output.width = width;
   output.height = height;
@@ -83,12 +119,14 @@ export async function encodeWrap(canvas, slug) {
     const source = data.slice();
     for (const levels of [63, 31, 15]) {
       quantize(source, data, levels);
+      restoreSeams(source, data, pairs);
       ctx.putImageData(frame, 0, 0);
       blob = await png(output);
       if (blob.size <= MAX_BYTES) return { blob, name, reduced: true };
     }
     for (const step of [2, 4, 8]) {
       poolColors(source, frame, step);
+      restoreSeams(source, data, pairs);
       ctx.putImageData(frame, 0, 0);
       blob = await png(output);
       if (blob.size <= MAX_BYTES) return { blob, name, reduced: true };

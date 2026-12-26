@@ -26,7 +26,9 @@ export const home = { x: -0.44, y: 0.41, z: -0.03, axis: 1, sign: -1 };
 export function lettering({ text, ink, font }) {
   const name = label(text, 60);
   const c = document.createElement("canvas");
-  const ctx = c.getContext("2d");
+  // Read the glyph mask on a CPU-backed canvas. Switching GPU and CPU
+  // rasterizers mid-session can change edge coverage on project reload.
+  const ctx = c.getContext("2d", { willReadFrequently: true });
   ctx.font = formats[choice(font, Object.keys(formats))];
   const width = Math.ceil(ctx.measureText(name).width) + 72;
   const ratio = Math.min(1, 2048 / width);
@@ -85,10 +87,11 @@ function settings(l) {
       ? {
           muralPanel: choice(l.muralPanel ?? "all", ["all", "sides", "nose", "rear"]),
           muralFit: choice(l.muralFit ?? "cover", ["cover", "subject"]),
+          muralEdges: choice(l.muralEdges ?? "reflect", ["reflect", "soft", "clear"]),
         }
       : {}),
     ...(l.layout === "mural" && l.muralCenter !== undefined
-      ? { muralCenter: { u: bounded(l.muralCenter?.u, 0, 1), v: bounded(l.muralCenter?.v, 0, 1) } }
+      ? { muralCenter: { u: bounded(l.muralCenter?.u, -8, 8), v: bounded(l.muralCenter?.v, -8, 8) } }
       : {}),
     rotate: integer(l.rotate, -180, 180),
     scale: integer(l.scale, 5, 200),
