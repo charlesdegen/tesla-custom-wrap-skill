@@ -1,22 +1,30 @@
 # Wrap Studio gallery
 
-[Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose a gallery design to remix. Try **Alpine Glow** for a sunset over the mountain ridges, **Chicane** for a racing stripe or **Deep Current** for flowing lines. The 12 originals are credited to Wrap Studio.
+[Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose a gallery design to remix. Try **Alpine Glow** for a sunset over the mountain ridges, **Chicane** for a racing stripe or **Deep Current** for flowing lines. All 15 starters are credited to Wrap Studio.
 
 Each starter is an editable project. The pattern recipe stores its style, colors and seed, so the browser can redraw it without running the prompt model. Save your current work before switching projects. Check the model and trim, inspect both sides and confirm the final PNG in Paint Shop.
 
 ## SpaceX collection
 
-[Open the collection](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=spacex) or choose **Gallery → SpaceX** on the current vehicle. These original fan designs are unaffiliated with SpaceX.
+[Open the collection](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=spacex) or choose **Gallery → SpaceX** on your current Tesla. The six AI-created panoramas are independent fan artwork. SpaceX and Tesla have no affiliation with this project. [Artwork and logo sources](../docs/spaceflight-assets.md)
 
-[![SpaceX gallery with Starship, Falcon Heavy and Dragon](../docs/images/spaceflight.png)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=spacex)
+[![Gallery showing six photorealistic SpaceX fan scenes](../docs/images/spaceflight.png)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=spacex)
 
 | Design | Artwork |
 | --- | --- |
-| Starship · Mars | Silver Starship, rust-colored ridges and a glowing Mars |
-| Falcon Heavy · Ascent | Three boosters rising above a blue horizon at sunrise |
-| Dragon · Orbit | A Dragon capsule, crescent moon and turquoise Earth limb |
+| Starship · Mars orbit | A steel Starship above the canyons of Mars |
+| Mechazilla · The catch | Super Heavy between the tower arms at sunrise |
+| Falcon Heavy · Ascent | A triple-core launch over Earth’s blue horizon |
+| Dragon · Aurora | A capsule over the northern lights and city lights |
+| Starbase · Night launch | Starship lifting off over the Gulf at night |
+| Mars · First outpost | An imagined settlement beneath red cliffs |
 
-Each project has a wide artwork layer and a separate **SPACEX** text layer on the sides. Choose **Edit text** to add a mission name, or use the eye icon to hide the lettering. Select the artwork layer to move or scale it independently. Use **Undo** to return to your previous design. All three work with the 12 existing vehicle templates.
+1. Choose **Model** and **Year & trim**. Select a scene to see it on the side of the car.
+2. Select **SpaceX logo** in Layers to drag or scale the white vector wordmark. Use its eye icon to hide it, or **Text** to add separate mission lettering.
+3. Select the scene layer to reposition the panorama. Inspect both doors, hood and rear before downloading.
+4. Choose **Projects → Save project** to keep both layers editable, or download a PNG for Paint Shop. **Undo** restores your previous design.
+
+All six designs work with all 12 templates. Previously saved illustrated SpaceX projects retain their original drawings and editable lettering. Select a new gallery scene to use the photorealistic artwork.
 
 ## Submit a remix
 

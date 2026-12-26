@@ -1,3 +1,4 @@
+import { flightImage, isBackdrop } from "./flight-scenes.js";
 import { setupFreeform } from "./freeform.js";
 import { assetCanvas, canvasAsset } from "./artwork.js";
 import { generateDesigns } from "./designer.js";
@@ -133,7 +134,7 @@ function promptTools(host) {
           layout: "tile",
         };
         const layers = [...host.doc.layers];
-        const selected = layers.findLastIndex((l) => l.kind === "pattern") + 1;
+        const selected = layers.findLastIndex(isBackdrop) + 1;
         layers.splice(selected, 0, layer);
         withinBudget(layers);
         return { title, canvas, doc: { baseColor, layers, selected } };
@@ -268,8 +269,8 @@ function cutTools(host) {
 
 function gallery(host, catalog) {
   let entries = [],
-    drawn = 0;
-  let flights = false;
+    flights = false;
+  const cards = new Map();
   function filter(active) {
     flights = active;
     $("galleryAll").setAttribute("aria-pressed", String(!active));
@@ -280,9 +281,14 @@ function gallery(host, catalog) {
   }
   $("galleryAll").onclick = () => filter(false);
   $("gallerySpaceX").onclick = () => filter(true);
+  let revision = 0;
+  $("galleryDialog").addEventListener("close", () => revision++);
   async function remix(entry) {
+    const request = ++revision,
+      vehicle = host.slug;
     try {
       const { doc } = await parseProject(entry.project, catalog, true);
+      if (request !== revision || vehicle !== host.slug) return;
       if (!host.ready) throw new Error("Wait for the 3D vehicle to load.");
       host.install(doc, host.slug);
       close("galleryDialog");
@@ -292,26 +298,60 @@ function gallery(host, catalog) {
       else host.notice(error.message);
     }
   }
+  let drawing = false;
+  async function thumbnailFor(entry) {
+    const image = flightImage(entry.project.layers[0]?.recipe?.style);
+    if (image) return image;
+    const { doc } = await parseProject(entry.project, catalog, true);
+    return assetCanvas(doc.layers.find(isBackdrop) || doc.layers[0], 576);
+  }
   async function populate() {
-    while (drawn < entries.length && (drawn < 3 || $("galleryDialog").open)) {
-      const i = drawn++,
-        entry = entries[i];
-      try {
-        const { doc } = await parseProject(entry.project, catalog, true);
-        const thumbnail = assetCanvas(
-          doc.layers.find((l) => l.kind === "pattern") || doc.layers[0],
-          entry.id.startsWith("spacex-") ? 1280 : 576,
-        );
-        const select = () => remix(entry);
-        if (i < 3) $("featured").append(card(thumbnail, entry.title, null, select));
-        const button = card(thumbnail, entry.title, entry.author, select);
-        button.dataset.id = entry.id;
-        button.hidden = flights && !entry.id.startsWith("spacex-");
-        $("galleryGrid").append(button);
-      } catch {
-        status("galleryStatus", "A gallery design could not be loaded.");
+    if (drawing || !entries.length) return;
+    drawing = true;
+    const dialog = $("galleryDialog");
+    const grid = $("galleryGrid");
+    const pending = new Map();
+    try {
+      status("galleryStatus", "");
+      for (const [i, entry] of entries.entries()) {
+        if (i >= 3 && !dialog.open) break;
+        // Start the six downloads together on first open. Render in catalog
+        // order, and retry only the missing cards if the user reopens it.
+        if (i === 3) {
+          for (const item of entries.slice(i)) {
+            if (!cards.has(item) && item.id.startsWith("spacex-"))
+              pending.set(
+                item,
+                thumbnailFor(item).catch(() => null),
+              );
+          }
+          if (pending.size) status("galleryStatus", "Loading flight scenes…");
+        }
+        if (cards.has(entry)) continue;
+        try {
+          const thumbnail = await (pending.get(entry) ?? thumbnailFor(entry));
+          if (!thumbnail) continue;
+          const select = () => remix(entry);
+          if (i < 3) $("featured").append(card(thumbnail, entry.title, null, select));
+          const button = card(thumbnail, entry.title, entry.author, select);
+          button.dataset.id = entry.id;
+          button.hidden = flights && !entry.id.startsWith("spacex-");
+          cards.set(entry, button);
+          const next = entries.slice(i + 1).find((later) => cards.has(later));
+          grid.insertBefore(button, cards.get(next) ?? null);
+        } catch {
+          // Leave the other designs usable if one asset is missing.
+        }
+        await new Promise((done) => setTimeout(done, 0));
       }
-      await new Promise((done) => setTimeout(done, 0));
+      status(
+        "galleryStatus",
+        dialog.open && cards.size < entries.length
+          ? "Some designs could not load. Reopen the gallery to retry."
+          : "",
+      );
+    } finally {
+      drawing = false;
     }
   }
   $("allDesigns").onclick = $("gallery").onclick = () => {

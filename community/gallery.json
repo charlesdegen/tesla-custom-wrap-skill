@@ -121,13 +121,13 @@
   },
   {
     "id": "spacex-starship",
-    "title": "Starship · Mars",
+    "title": "Starship · Mars orbit",
     "author": "Wrap Studio",
     "project": {
       "format": "wrap-studio",
       "version": 1,
       "vehicle": "modely-2025-performance",
-      "baseColor": "#160f26",
+      "baseColor": "#210c0c",
       "layers": [
         {
           "anchor": {
@@ -145,18 +145,17 @@
           "muralFit": "cover",
           "muralEdges": "soft",
           "kind": "pattern",
-          "name": "Starship · Mars",
-          "scale": 86,
+          "name": "Starship · Mars orbit",
+          "scale": 92,
           "muralPanel": "all",
           "recipe": {
-            "style": "starship",
-            "colors": [
-              "#160f26",
-              "#f05829",
-              "#ffc676",
-              "#b54327"
-            ],
-            "seed": 2026
+            "style": "flight-v1-starship",
+            "seed": 0,
+            "colors": []
+          },
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.47
           }
         },
         {
@@ -174,16 +173,90 @@
           "locked": false,
           "muralFit": "cover",
           "muralEdges": "clear",
-          "kind": "text",
-          "text": "SPACEX",
-          "font": "sport",
-          "ink": "#ffffff",
-          "scale": 19,
+          "kind": "pattern",
+          "scale": 14,
+          "muralCenter": {
+            "u": 0.51,
+            "v": 0.76
+          },
+          "muralPanel": "sides",
+          "name": "SpaceX logo",
+          "recipe": {
+            "style": "spacex-wordmark",
+            "seed": 0,
+            "colors": []
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "spacex-mechazilla",
+    "title": "Mechazilla · The catch",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "modely-2025-performance",
+      "baseColor": "#071023",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "soft",
+          "kind": "pattern",
+          "name": "Mechazilla · The catch",
+          "scale": 66,
+          "muralPanel": "all",
+          "recipe": {
+            "style": "flight-v1-mechazilla",
+            "seed": 0,
+            "colors": []
+          },
           "muralCenter": {
             "u": 0.5,
-            "v": 0.74
+            "v": 0.475
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
           },
-          "muralPanel": "sides"
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 14,
+          "muralCenter": {
+            "u": 0.53,
+            "v": 0.786
+          },
+          "muralPanel": "sides",
+          "name": "SpaceX logo",
+          "recipe": {
+            "style": "spacex-wordmark",
+            "seed": 0,
+            "colors": []
+          }
         }
       ]
     }
@@ -196,7 +269,7 @@
       "format": "wrap-studio",
       "version": 1,
       "vehicle": "modely-2025-performance",
-      "baseColor": "#040c24",
+      "baseColor": "#001833",
       "layers": [
         {
           "anchor": {
@@ -215,17 +288,16 @@
           "muralEdges": "soft",
           "kind": "pattern",
           "name": "Falcon Heavy · Ascent",
-          "scale": 86,
+          "scale": 94,
           "muralPanel": "all",
           "recipe": {
-            "style": "falcon",
-            "colors": [
-              "#040c24",
-              "#075ce8",
-              "#72cfff",
-              "#143c86"
-            ],
-            "seed": 2027
+            "style": "flight-v1-falcon",
+            "seed": 0,
+            "colors": []
+          },
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.525
           }
         },
         {
@@ -243,29 +315,32 @@
           "locked": false,
           "muralFit": "cover",
           "muralEdges": "clear",
-          "kind": "text",
-          "text": "SPACEX",
-          "font": "sport",
-          "ink": "#ffffff",
-          "scale": 19,
+          "kind": "pattern",
+          "scale": 14,
           "muralCenter": {
-            "u": 0.5,
-            "v": 0.74
+            "u": 0.52,
+            "v": 0.735
           },
-          "muralPanel": "sides"
+          "muralPanel": "sides",
+          "name": "SpaceX logo",
+          "recipe": {
+            "style": "spacex-wordmark",
+            "seed": 0,
+            "colors": []
+          }
         }
       ]
     }
   },
   {
     "id": "spacex-dragon",
-    "title": "Dragon · Orbit",
+    "title": "Dragon · Aurora",
     "author": "Wrap Studio",
     "project": {
       "format": "wrap-studio",
       "version": 1,
       "vehicle": "modely-2025-performance",
-      "baseColor": "#0b102b",
+      "baseColor": "#001c2a",
       "layers": [
         {
           "anchor": {
@@ -283,18 +358,17 @@
           "muralFit": "cover",
           "muralEdges": "soft",
           "kind": "pattern",
-          "name": "Dragon · Orbit",
-          "scale": 86,
+          "name": "Dragon · Aurora",
+          "scale": 88,
           "muralPanel": "all",
           "recipe": {
-            "style": "dragon",
-            "colors": [
-              "#0b102b",
-              "#185a88",
-              "#47fedb",
-              "#693abd"
-            ],
-            "seed": 2028
+            "style": "flight-v1-dragon",
+            "seed": 0,
+            "colors": []
+          },
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.505
           }
         },
         {
@@ -312,16 +386,161 @@
           "locked": false,
           "muralFit": "cover",
           "muralEdges": "clear",
-          "kind": "text",
-          "text": "SPACEX",
-          "font": "sport",
-          "ink": "#ffffff",
-          "scale": 19,
+          "kind": "pattern",
+          "scale": 14,
           "muralCenter": {
             "u": 0.5,
-            "v": 0.74
+            "v": 0.75
           },
-          "muralPanel": "sides"
+          "muralPanel": "sides",
+          "name": "SpaceX logo",
+          "recipe": {
+            "style": "spacex-wordmark",
+            "seed": 0,
+            "colors": []
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "spacex-starbase",
+    "title": "Starbase · Night launch",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "modely-2025-performance",
+      "baseColor": "#08091c",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "soft",
+          "kind": "pattern",
+          "name": "Starbase · Night launch",
+          "scale": 66,
+          "muralPanel": "all",
+          "recipe": {
+            "style": "flight-v1-starbase",
+            "seed": 0,
+            "colors": []
+          },
+          "muralCenter": {
+            "u": 0.52,
+            "v": 0.48
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 14,
+          "muralCenter": {
+            "u": 0.53,
+            "v": 0.79
+          },
+          "muralPanel": "sides",
+          "name": "SpaceX logo",
+          "recipe": {
+            "style": "spacex-wordmark",
+            "seed": 0,
+            "colors": []
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "spacex-mars",
+    "title": "Mars · First outpost",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "modely-2025-performance",
+      "baseColor": "#290b05",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "soft",
+          "kind": "pattern",
+          "name": "Mars · First outpost",
+          "scale": 73,
+          "muralPanel": "all",
+          "recipe": {
+            "style": "flight-v1-mars",
+            "seed": 0,
+            "colors": []
+          },
+          "muralCenter": {
+            "u": 0.51,
+            "v": 0.55
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "pattern",
+          "scale": 14,
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.755
+          },
+          "muralPanel": "sides",
+          "name": "SpaceX logo",
+          "recipe": {
+            "style": "spacex-wordmark",
+            "seed": 0,
+            "colors": []
+          }
         }
       ]
     }

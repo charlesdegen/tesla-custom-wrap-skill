@@ -1,3 +1,4 @@
+import { isBackdrop } from "./flight-scenes.js";
 import { saveSheet } from "./review.js";
 import { canvasAsset } from "./artwork.js";
 import { downloadFile, withinBudget } from "./projects.js";
@@ -147,7 +148,7 @@ export function setupFreeform(host) {
     if (i < 0) {
       const layers = doc.layers.slice();
       // Keep lettering and uploaded foreground graphics above the new art.
-      const position = layers.findLastIndex((l) => l.kind === "pattern") + 1;
+      const position = layers.findLastIndex(isBackdrop) + 1;
       art = Symbol();
       layers.splice(position, 0, {
         ...host.defaults,

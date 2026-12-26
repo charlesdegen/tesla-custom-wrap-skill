@@ -85,9 +85,15 @@ MIT license (ort/LICENSE.txt). See also ort/ThirdPartyNotices.txt.
 
 def fetch_verified(url: str, size: int, sha256: str) -> bytes:
     """Read at most one byte beyond the declared length and fail closed on drift."""
-    for attempt in range(3):
+    # Raw may return a 503 at peak load. The mirror uses the same immutable
+    # commit and still has to pass the exact size and SHA-256 checks below.
+    mirror = url
+    if url.startswith("https://raw.githubusercontent.com/"):
+        owner, repo, commit, path = url.split("/", 6)[3:]
+        mirror = f"https://cdn.jsdelivr.net/gh/{owner}/{repo}@{commit}/{path}"
+    for attempt, source in enumerate((url, mirror, url)):
         try:
-            with urllib.request.urlopen(url, timeout=45) as response:
+            with urllib.request.urlopen(source, timeout=45) as response:
                 data = response.read(size + 1)
             break
         except (OSError, IncompleteRead) as exc:

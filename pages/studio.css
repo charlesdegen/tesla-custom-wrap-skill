@@ -340,16 +340,29 @@ form .primary,
 #galleryGrid.flights {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-@media(max-width:590px){
-  #galleryGrid.flights {grid-template-columns:1fr;}
+@media (max-width: 590px) {
+  #galleryGrid.flights {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
   #galleryGrid.flights button {
     display: grid;
-    grid-template-columns: 42% 1fr;
+    grid-template-columns: 34% minmax(0, 1fr);
     gap: 4px 12px;
     align-items: end;
   }
-  #galleryGrid.flights canvas {grid-row:span 2;}
-  #galleryGrid.flights small {align-self:start;}
+  #galleryGrid.flights canvas {
+    grid-row: span 2;
+    align-self: center;
+  }
+  #galleryGrid.flights strong {
+    margin-top: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #galleryGrid.flights small {
+    align-self: start;
+  }
 }
 #submitDesign {
   margin-top: 14px;
