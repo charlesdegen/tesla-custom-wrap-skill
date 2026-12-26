@@ -282,14 +282,17 @@ function gallery(host, catalog) {
   $("gallerySpaceX").onclick = () => filter(true);
   let revision = 0;
   $("galleryDialog").addEventListener("close", () => revision++);
-  async function remix(entry) {
+  async function remix(entry, initialDoc) {
     const request = ++revision,
       vehicle = host.slug;
     try {
       const { doc } = await parseProject(entry.project, catalog, true);
       if (request !== revision || vehicle !== host.slug) return;
+      if (initialDoc && (initialDoc !== host.doc || !host.canGenerate)) return;
       if (!host.ready) throw new Error("Wait for the 3D vehicle to load.");
       host.install(doc, host.slug);
+      const url = "./gallery/?" + new URLSearchParams({ vehicle, design: entry.id });
+      $("downloads").href = $("galleryDownloads").href = url;
       close("galleryDialog");
       if (entry.id.startsWith("spacex-")) host.side();
     } catch (error) {
@@ -361,7 +364,7 @@ function gallery(host, catalog) {
     close("galleryDialog");
     $("projects").click();
   };
-  fetch("./gallery.json")
+  const ready = fetch("./gallery.json")
     .then((response) => response.json())
     .then((data) => {
       entries = data;
@@ -371,6 +374,18 @@ function gallery(host, catalog) {
       status("galleryStatus", "Could not load the gallery. Reload the page to retry.");
       $("inspiration").hidden = true;
     });
+
+  // Resolve only a bundled recipe ID. Ignore a late arrival if the visitor has started editing.
+  return async (id) => {
+    const initialDoc = host.doc,
+      vehicle = host.slug;
+    if (initialDoc.layers.length) return;
+    await ready;
+    if (vehicle !== host.slug || initialDoc !== host.doc || !host.canGenerate) return;
+    const entry = entries.find((candidate) => candidate.id === id);
+    if (!entry) return host.notice("Design unavailable. Choose another in Gallery.");
+    await remix(entry, initialDoc);
+  };
 }
 
 export function setupTools(host) {
@@ -448,7 +463,7 @@ export function setupTools(host) {
   return {
     setup(data) {
       catalog = data;
-      gallery(host, data);
+      return { openDesign: gallery(host, data) };
     },
     stopGeneration: generation.suspend,
     resetGeneration: generation.reset,

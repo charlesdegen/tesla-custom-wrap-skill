@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Pick a Tesla model and trim, review each wrap from six angles and download a Paint Shop PNG or a complete set for your vehicle."
+    />
+    <title>Full-body wraps · Wrap Studio for Tesla</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232654da'/%3E%3Cpath d='m5 12 11-6 11 6-11 6zM5 17l11 6 11-6M5 22l11 6 11-6' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./gallery.css" />
+    <script type="module" src="./gallery.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="title">
+        <h1>Full-body wraps</h1>
+        <p>15 designs for 12 Tesla templates. Select a view to enlarge it.</p>
+      </div>
+      <nav aria-label="Selected wrap" hidden>
+        <a id="png" class="primary" download>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
+          Download PNG
+        </a>
+        <a id="studio"
+          >Edit in Studio <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg
+        ></a>
+        <button id="share" aria-label="Copy link to this wrap" title="Copy link to this wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="m10 14 4-4m-6.25 0-2.8 2.8a4.5 4.5 0 0 0 6.35 6.35l2.8-2.8m2.15-2.35 2.8-2.8a4.5 4.5 0 0 0-6.35-6.35l-2.8 2.8"
+            />
+          </svg>
+        </button>
+      </nav>
+      <section aria-label="Wrap selection" hidden>
+        <label for="model">Tesla model and trim<select id="model"></select></label>
+        <div>
+          <label for="design">Design</label>
+          <div class="choose">
+            <select id="design"></select>
+            <button id="prevDesign" aria-label="Previous design" title="Previous design">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+            </button>
+            <button id="nextDesign" aria-label="Next design" title="Next design">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </button>
+          </div>
+        </div>
+        <output id="stats" for="model design"></output>
+      </section>
+    </header>
+    <noscript
+      >Enable JavaScript to select a trim, or
+      <a href="./Tesla-Gallery.zip" download>download all 180 PNGs</a>.</noscript
+    >
+    <p id="fallback" role="alert" hidden>
+      This link has an unknown vehicle or design. Check the selection above before downloading.
+    </p>
+    <p id="loading" role="status">Loading the gallery…</p>
+    <div id="message" role="status"></div>
+    <main id="views" aria-label="Six views of the selected wrap"></main>
+    <footer>
+      <div class="packs" hidden>
+        <a id="pack" download></a>
+        <a id="allWraps" href="./Tesla-Gallery.zip" download></a>
+      </div>
+      <p>
+        Only the PNG goes to Paint Shop. For USB, unzip the pack and copy one <strong>Wraps</strong> folder to
+        the drive’s root. Choose Studio (9 designs) or SpaceX (6 designs). Keep up to 10 per source.
+        <a
+          href="https://github.com/charlesdegen/tesla-custom-wrap-skill/blob/main/references/tesla-wrap-specs.md#transfer-a-wrap"
+          >Transfer guide</a
+        >
+      </p>
+      <p>
+        Check the fit in the car. Independent fan designs. Meshes by
+        <a
+          href="https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models"
+          >Wrap Factory</a
+        >.
+        <a href="https://github.com/charlesdegen/tesla-custom-wrap-skill/blob/main/docs/spaceflight-assets.md"
+          >SpaceX artwork credits</a
+        >
+      </p>
+    </footer>
+    <dialog id="zoom" aria-labelledby="caption">
+      <div class="zoom-bar">
+        <div id="caption" aria-live="polite"></div>
+        <button id="closeView" aria-label="Close enlarged view" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <img alt="" />
+      <div class="angles">
+        <button id="prevView" aria-label="Previous view">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <span id="angle"></span>
+        <button id="nextView" aria-label="Next view">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+      </div>
+    </dialog>
+  </body>
+</html>

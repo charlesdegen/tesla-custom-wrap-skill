@@ -1,5 +1,7 @@
 # Wrap Studio gallery
 
+**[Preview and download](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/)** · Pick the exact trim to see all 15 public designs on your Tesla. Select a view to enlarge it, then download one PNG or all 15 for that trim. **Edit in Studio** opens the same design as an editable project. A gallery link includes only the vehicle and the published design ID. Personal changes stay in your project.
+
 [Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose a gallery design to remix. Try **Alpine Glow** for a sunset over the mountain ridges, **Chicane** for a racing stripe or **Deep Current** for flowing lines. All 15 starters are credited to Wrap Studio.
 
 Each starter opens as an editable project with **Seamless wrap** selected. Drag the background to move the design across the painted body. **Panels** can limit it to the sides, front or rear. The pattern recipe stores its style, colors and seed, so the browser can redraw it without running the prompt model. Save your current work before switching projects. Check the model and trim, inspect both sides and confirm the final PNG in Paint Shop.
@@ -42,3 +44,4 @@ Maintainers review each submission before it can appear in the app. The site rea
 - Check the submitted JSON for private data, extra fields, hidden layers, image payloads and external references. Accept only visible `pattern` and `text` layers.
 - Validate the project with [the project reader](https://github.com/charlesdegen/tesla-custom-wrap-skill/blob/main/pages/projects.js) in community mode. Render the named vehicle, inspect the placement and verify that the design can be remixed.
 - Add the reviewed project to `gallery.json` in a pull request with a unique lowercase, hyphenated `id`, a short `title`, the public `author` credit and the `project` object. Keep the first three entries for featured designs. Link the submission issue for attribution.
+- Refresh the [verified download bundle](../references/workflows.md#publish-the-download-gallery) when the artwork changes so the six views and PNGs match the new recipes.

@@ -17,10 +17,12 @@ if __package__:
     from .cutout_build import vendor_cutout
     from .designer_build import vendor_designer
     from .freeform_build import vendor_freeform
+    from .gallery_assets import install as install_gallery
 else:
     from cutout_build import vendor_cutout
     from designer_build import vendor_designer
     from freeform_build import vendor_freeform
+    from gallery_assets import install as install_gallery
 
 PAGES = Path(__file__).resolve().parent
 ROOT = PAGES.parent
@@ -129,6 +131,10 @@ def build(output: Path) -> None:
         vendor_freeform(stage)
         catalog = {slug: sample(slug, stage) for slug in MODELS}
         (stage / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+
+        install_gallery(stage, catalog)
+        for name in ("index.html", "gallery.css", "gallery.js"):
+            shutil.copyfile(PAGES / "gallery" / name, stage / "gallery" / name)
 
         # Avoid publishing stray files or replacing unrelated data on a repeat build.
         if output.is_symlink() or (output.exists() and not output.is_dir()):

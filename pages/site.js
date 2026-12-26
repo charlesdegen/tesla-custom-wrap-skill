@@ -107,6 +107,7 @@ async function selectVehicle(slug, restoreFile) {
   }
   trim.value = slug;
   model.disabled = trim.disabled = false;
+  $("downloads").href = $("galleryDownloads").href = "./gallery/?vehicle=" + slug;
   $("vehicle").textContent = slug === "modely-l" ? "Model Y L" : model.selectedOptions[0].text;
   $("variant").textContent = slug === "modely-l" ? "Long wheelbase" : [edition, year].filter(Boolean).join(" · ");
   if (slug === "cybertruck" || slug === "modelx-2021") $("variant").textContent = year || "Pickup";
@@ -150,8 +151,9 @@ async function selectVehicle(slug, restoreFile) {
         controls(true);
         editor.attach(api, slug, viewer.swap);
         $("view").dataset.state = "ready";
-        if (openFlights) {
-          openFlights = false;
+        if (id === 1 && startup.has("design")) {
+          openDesign(startup.get("design"));
+        } else if (id === 1 && startup.get("gallery") === "spacex") {
           $("gallery").click();
           $("gallerySpaceX").click();
         }
@@ -174,7 +176,8 @@ async function selectVehicle(slug, restoreFile) {
   }
 }
 
-let openFlights = new URL(location.href).searchParams.get("gallery") === "spacex";
+const startup = new URLSearchParams(location.search);
+let openDesign;
 model.onchange = () => selectVehicle(defaults[model.value]);
 trim.onchange = () => selectVehicle(trim.value);
 for (const kind of ["dragover", "drop"]) document.addEventListener(kind, (e) => e.preventDefault());
@@ -182,8 +185,8 @@ try {
   const response = await fetch("./catalog.json");
   if (!response.ok) throw new Error("Catalog unavailable");
   catalog = await response.json();
-  editor.setup(catalog, selectVehicle);
-  await selectVehicle(new URL(location.href).searchParams.get("vehicle"));
+  ({ openDesign } = editor.setup(catalog, selectVehicle));
+  await selectVehicle(startup.get("vehicle"));
 } catch {
   status.textContent = "Couldn’t load the vehicle list.";
   $("retry").hidden = false;

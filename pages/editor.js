@@ -477,7 +477,7 @@ const tools = setupTools({
 export const editor = {
   setup(catalog, select) {
     selectVehicle = select;
-    tools.setup(catalog);
+    return tools.setup(catalog);
   },
   attach(api, vehicle, swap) {
     view = api;
