@@ -15,7 +15,7 @@ Choose **AI artwork** and enter “snowy peaks under a rose sunset, vintage trav
 | AI patterns | Prompt, palette, three generated options and a 3D preview before adding a layer | The model interprets a pattern brief. Use a photo or logo layer for a specific subject. |
 | AI variations | Reuse the selected layer’s colors, edit the prompt and compare options without changing the current design | Adding a pattern can cover earlier patterns. Adjust opacity or reorder them. |
 | Inspect | Mask coverage, projection, likely seam discontinuities, mirrored or inverted lettering and view shortcuts | Deliberate stripes can trigger warnings. Some meshes lack suitable paired seam edges. Readability inside photos requires visual review. |
-| Gallery | Remix reviewed public designs on the selected vehicle. Undo returns to the preceding design within the history budget. | Nine originals ship with the studio. New submissions require public GitHub issue review. |
+| Gallery | Remix reviewed public designs on the selected vehicle. Undo returns to the preceding design within the history budget. | The studio includes 12 originals, with three editable SpaceX fan designs. New submissions require public GitHub issue review. |
 | Convert | Reproject editable layers or estimate a flattened PNG on a different vehicle | The match rate measures surface correspondence. Closely inspect any inferred areas, especially between body styles. |
 
 ## Local AI

@@ -14,6 +14,8 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 
 *“Golden dragon weaving through red clouds, intricate decorative ink” on a Model Y Performance. Each of the [12 templates](references/vehicle-profiles.md) selects its own [Wrap Factory mesh](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models). Check final seams in Tesla Paint Shop.*
 
+**[Open the SpaceX gallery](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=spacex)** for three fan-made designs. Choose Starship over Mars, Falcon Heavy at sunrise or Dragon in orbit. Each fits the selected Tesla and keeps the lettering editable. No AI model download is needed.
+
 ## Design on the car
 
 1. Choose **Model** and **Year & trim**. In **AI artwork**, try “electric blue jellyfish floating in a dark ocean, vivid neon illustration.” Select **Generate wrap** and review the model terms before downloading.

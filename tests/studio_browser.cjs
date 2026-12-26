@@ -28,6 +28,7 @@ const assets = [
   "inspection.js",
   "projects.js",
   "designer.js",
+  "spaceflight.js",
   "cutout.js",
   "clip.js",
   "diffusion.js",

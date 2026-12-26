@@ -150,6 +150,11 @@ async function selectVehicle(slug, restoreFile) {
         controls(true);
         editor.attach(api, slug, viewer.swap);
         $("view").dataset.state = "ready";
+        if(openFlights) {
+          openFlights=false;
+          $("gallery").click();
+          $("gallerySpaceX").click();
+        }
       },
       onFallback: () => {
         editor.detach();
@@ -169,6 +174,7 @@ async function selectVehicle(slug, restoreFile) {
   }
 }
 
+let openFlights = new URL(location.href).searchParams.get("gallery") === "spacex";
 model.onchange = () => selectVehicle(defaults[model.value]);
 trim.onchange = () => selectVehicle(trim.value);
 for (const kind of ["dragover", "drop"]) document.addEventListener(kind, (e) => e.preventDefault());

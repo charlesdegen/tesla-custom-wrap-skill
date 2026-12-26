@@ -321,6 +321,36 @@ form .primary,
 #galleryDialog {
   width: min(728px, 94vw);
 }
+#galleryDialog .collections {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0;
+}
+.collections button {
+  background: #eef2f8;
+  border-radius: 20px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.collections button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+#galleryGrid.flights {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media(max-width:590px){
+  #galleryGrid.flights {grid-template-columns:1fr;}
+  #galleryGrid.flights button {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    gap: 4px 12px;
+    align-items: end;
+  }
+  #galleryGrid.flights canvas {grid-row:span 2;}
+  #galleryGrid.flights small {align-self:start;}
+}
 #submitDesign {
   margin-top: 14px;
 }

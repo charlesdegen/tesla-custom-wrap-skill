@@ -1,3 +1,4 @@
+import { flightNames, flightArt } from "./spaceflight.js";
 // MiniLM supplies semantic matches and palette cues. The renderer is deterministic
 // and independent of the encoder, so a saved recipe needs no model or prompt.
 const motifs = {
@@ -72,7 +73,10 @@ const motifs = {
     "091f30 119f9f 7afbe5 f6c84e",
   ],
 };
-export const recipes = Object.fromEntries(Object.entries(motifs).map(([style, [title]]) => [style, title]));
+export const recipes = {
+  ...Object.fromEntries(Object.entries(motifs).map(([style, [title]]) => [style, title])),
+  ...flightNames,
+};
 
 const moods = [
   ["dark night moonlight midnight moody shadows", "0a132c 5265cb 88ddeb b2a0ff"],
@@ -948,6 +952,11 @@ function circuits(ctx, [a, b, c, d], rng) {
 }
 
 export function renderRecipe(style, colors = [], seed = 1) {
+  if (Object.hasOwn(flightNames, style)) {
+    if (colors.length !== 4 || !colors.every((color) => /^#[0-9a-f]{6}$/i.test(color)))
+      throw new Error("Expected four flight colors.");
+    return flightArt(style, colors, random(seed));
+  }
   if (!Object.hasOwn(motifs, style)) throw new Error("Unknown pattern");
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = S;

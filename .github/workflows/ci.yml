@@ -113,6 +113,9 @@ jobs:
           node tests/studio_browser.cjs "$url"
           python tests/editor_exports.py "$EDITOR_OUTPUT_DIR" --studio
           node tests/transfer_browser.cjs "$url"
+          export EDITOR_OUTPUT_DIR="$RUNNER_TEMP/space-exports"
+          node tests/spacex_browser.cjs "$url" --all
+          node tests/export_pairs.mjs "$EDITOR_OUTPUT_DIR"/*
       - name: Build agent skill from tracked sources
         if: matrix.python-version == '3.12'
         run: |

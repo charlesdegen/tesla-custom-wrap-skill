@@ -120,6 +120,213 @@
     }
   },
   {
+    "id": "spacex-starship",
+    "title": "Starship · Mars",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "modely-2025-performance",
+      "baseColor": "#160f26",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "soft",
+          "kind": "pattern",
+          "name": "Starship · Mars",
+          "scale": 86,
+          "muralPanel": "all",
+          "recipe": {
+            "style": "starship",
+            "colors": [
+              "#160f26",
+              "#f05829",
+              "#ffc676",
+              "#b54327"
+            ],
+            "seed": 2026
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "text",
+          "text": "SPACEX",
+          "font": "sport",
+          "ink": "#ffffff",
+          "scale": 19,
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.74
+          },
+          "muralPanel": "sides"
+        }
+      ]
+    }
+  },
+  {
+    "id": "spacex-falcon",
+    "title": "Falcon Heavy · Ascent",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "modely-2025-performance",
+      "baseColor": "#040c24",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "soft",
+          "kind": "pattern",
+          "name": "Falcon Heavy · Ascent",
+          "scale": 86,
+          "muralPanel": "all",
+          "recipe": {
+            "style": "falcon",
+            "colors": [
+              "#040c24",
+              "#075ce8",
+              "#72cfff",
+              "#143c86"
+            ],
+            "seed": 2027
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "text",
+          "text": "SPACEX",
+          "font": "sport",
+          "ink": "#ffffff",
+          "scale": 19,
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.74
+          },
+          "muralPanel": "sides"
+        }
+      ]
+    }
+  },
+  {
+    "id": "spacex-dragon",
+    "title": "Dragon · Orbit",
+    "author": "Wrap Studio",
+    "project": {
+      "format": "wrap-studio",
+      "version": 1,
+      "vehicle": "modely-2025-performance",
+      "baseColor": "#0b102b",
+      "layers": [
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "soft",
+          "kind": "pattern",
+          "name": "Dragon · Orbit",
+          "scale": 86,
+          "muralPanel": "all",
+          "recipe": {
+            "style": "dragon",
+            "colors": [
+              "#0b102b",
+              "#185a88",
+              "#47fedb",
+              "#693abd"
+            ],
+            "seed": 2028
+          }
+        },
+        {
+          "anchor": {
+            "x": -0.44,
+            "y": 0.41,
+            "z": -0.03,
+            "axis": 1,
+            "sign": -1
+          },
+          "layout": "mural",
+          "rotate": 0,
+          "opacity": 100,
+          "visible": true,
+          "locked": false,
+          "muralFit": "cover",
+          "muralEdges": "clear",
+          "kind": "text",
+          "text": "SPACEX",
+          "font": "sport",
+          "ink": "#ffffff",
+          "scale": 19,
+          "muralCenter": {
+            "u": 0.5,
+            "v": 0.74
+          },
+          "muralPanel": "sides"
+        }
+      ]
+    }
+  },
+  {
     "id": "night-market",
     "title": "Night Market",
     "author": "Wrap Studio",
