@@ -16,12 +16,29 @@ const pathData = [
 
 export const wordmarkAspect = 147 / 19;
 
-export function drawWordmark(ctx, width, height) {
-  const scale = Math.min(width / 147, height / 19);
+export function drawWordmark(ctx, width, height, inkWidth = width) {
+  const scale = Math.min(inkWidth / 147, height / 19);
   ctx.save();
   ctx.translate((width - 147 * scale) / 2, (height - 19 * scale) / 2);
   ctx.scale(scale, scale);
   ctx.fillStyle = "#fff";
   ctx.fill(new Path2D(pathData));
   ctx.restore();
+}
+
+// Space around the vector lets a soft shadow follow the logo over sunlit
+// clouds and exhaust. Use the artwork height, excluding padding, for scale.
+export const paddedMark = { width: 1290, height: 410, inkWidth: 980 };
+
+export function drawBackedMark(ctx) {
+  const { width, height, inkWidth } = paddedMark;
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+  ctx.filter = "blur(37px)";
+  ctx.fillStyle = "rgba(2, 6, 14, .81)";
+  ctx.beginPath();
+  ctx.roundRect(-inkWidth / 2 - 34, -76, inkWidth + 40, 172, 80);
+  ctx.fill();
+  ctx.restore();
+  drawWordmark(ctx, width, height, inkWidth);
 }

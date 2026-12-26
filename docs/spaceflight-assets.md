@@ -12,4 +12,8 @@ To verify the source geometry, concatenate the renderer’s path strings without
 
 The [six panoramas](../pages/flights/) are AI-generated fan artwork for Wrap Studio. Each is a 2048 × 683 WebP. Treat the imagery as an illustration, including the vehicle details and the imagined missions at Mars. For real mission context, see [SpaceX’s account of the first booster catch](https://www.spacex.com/launches/starship-flight-5) and [Starbase overview](https://www.spacex.com/vehicles/starship/assets/media/Starbase%20Overview.pdf).
 
-The studio fetches the panoramas from the same Pages site when the full gallery opens or a saved flight design loads. Project files store fixed scene IDs, placement settings and the separate logo recipe. They contain no external image URLs. Keep the `flight-v1-*` images stable so saved designs remain reproducible. The earlier illustrated `starship`, `falcon` and `dragon` recipes still use their original procedural renderer.
+The studio fetches the panoramas from the same Pages site when the full gallery opens or a saved flight design loads. Project files store fixed scene IDs, placement settings and the logo recipes. They contain no external image URLs.
+
+The six `flight-v2-*` recipes use a [full-body projection](panel-alignment.md#full-body-flight-scenes) and three `spacex-wordmark-v2` layers. A soft shadow travels with each vector so that white letters remain visible over sunlit terrain and exhaust. Hiding a layer removes its shadow as well.
+
+Keep the six image files stable. The two-layer `flight-v1-*` projects and `spacex-wordmark` use the same files with the original framing and logo treatment. The earlier illustrated `starship`, `falcon` and `dragon` recipes still use their original procedural renderer.

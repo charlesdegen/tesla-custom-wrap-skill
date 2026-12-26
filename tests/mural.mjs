@@ -1,6 +1,7 @@
 // After fetching templates and building dist/pages, run in the Python environment:
 // TESLA_MESH_DIR=/path/to/pinned/models node tests/mural.mjs  (Node 22.15+ or 24+)
 import assert from "node:assert/strict";
+import { project } from "../pages/artwork.js";
 import { eachSurface } from "./surfaces.mjs";
 import { muralUV, muralZones } from "../pages/mural.js";
 import { tilePartners } from "../pages/surface.js";
@@ -63,6 +64,7 @@ function check(slug, surface, size) {
     counts[1] > counts[2] && counts[2] > 1000 && counts[3] > 1000,
     slug + " incomplete panel selection",
   );
+  checkFlight(slug, surface, size, zones);
   const original = checkMap(slug, surface, size, zones, false);
   const fitted = checkMap(slug, surface, size, zones, true);
   assert.ok(
@@ -73,6 +75,46 @@ function check(slug, surface, size) {
     fitted.uv !== original.uv && muralUV(surface, size) === original.uv,
     slug + " fit replaced original map",
   );
+}
+
+// A smooth two-axis ramp exposes abrupt changes of projection even when
+// the outermost matched texels are welded. Blue identifies genuine coverage
+// before the base coat, export padding or PNG quantization can conceal a gap.
+function checkFlight(slug, surface, size, zones) {
+  const { mask, indices, panelIds, positions: p } = surface;
+  const image = { width: 6, height: 2, data: new Uint8ClampedArray(48) };
+  for (let i = 0; i < 12; i++) image.data.set([(i % 6) * 51, i >= 6 ? 255 : 0, 193, 255], i * 4);
+  const layer = {
+    layout: "mural",
+    muralEdges: "soft",
+    muralPanel: "all",
+    scale: 100,
+    rotate: 0,
+    recipe: { style: "flight-v2-starship" },
+  };
+  const data = new Uint8ClampedArray(mask.data.length);
+  assert.equal(project(surface, { data }, image, layer, size), indices.length);
+  const jumps = [],
+    steps = [1, mask.width];
+  for (const i of indices) {
+    if (data[i * 4 + 2] !== 193 || data[i * 4 + 3] !== 255)
+      assert.fail(slug + " unpainted flight texel " + i);
+    if (!panelIds[i]) continue;
+    for (const step of steps) {
+      const j = i + step;
+      if (zones[j] === zones[i] || panelIds[j] !== panelIds[i]) continue;
+      const a = 3 * i,
+        b = 3 * j;
+      if (Math.hypot(p[a] - p[b], p[a + 1] - p[b + 1], p[a + 2] - p[b + 2]) > size.z * 0.005) continue;
+      jumps.push(Math.max(Math.abs(data[4 * i] - data[4 * j]), Math.abs(data[4 * i + 1] - data[4 * j + 1])));
+    }
+  }
+  jumps.sort((a, b) => a - b);
+  if (jumps.length) {
+    const p95 = jumps[Math.ceil(jumps.length * 0.95) - 1];
+    console.log("Flight gradient", slug, jumps.length, "transitions, p95", p95);
+    assert.ok(p95 <= 15, slug + " abrupt gradient at end of side panel");
+  }
 }
 
 function checkMap(slug, surface, size, zones, fit) {

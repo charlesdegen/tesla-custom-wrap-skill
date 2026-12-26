@@ -1,4 +1,5 @@
 import { reviewSheet } from "./review.js";
+import { continuousScene, flightCenter, markUV } from "./flight-wrap.js";
 import { muralUV, muralZones } from "./mural.js";
 import { anchorFor, relative, readArt, assetCanvas, compositor } from "./artwork.js";
 import { buildSurface, edgePairs } from "./surface.js";
@@ -207,7 +208,7 @@ function workspace() {
 function prepare() {
   if (!view) throw new Error("Wait for the vehicle to load.");
   if (surface) return;
-  surface = { ...buildSurface(view.THREE, view.panels, view.mask), mask: view.mask };
+  surface = { ...buildSurface(view.THREE, view.panels, view.mask), mask: view.mask, slug };
   flat.width = texture.width = view.mask.width;
   flat.height = texture.height = view.mask.height;
   compose = compositor(surface, view.size);
@@ -658,7 +659,16 @@ function move(x, y) {
     const l = current(),
       zone = { sides: 1, nose: 2, rear: 3 }[l.muralPanel];
     if (zone && muralZones(surface, view.size)[i] !== zone) return;
-    const uv = muralUV(surface, view.size, l.muralFit === "subject");
+    if (continuousScene(l)) {
+      if (i < 0 || i >= width * height) return;
+      const muralCenter = flightCenter(surface, view.size, i);
+      if (muralCenter.u || muralCenter.v) change({ anchor, muralCenter }, "drag");
+      return;
+    }
+    const uv =
+      l.recipe?.style === "spacex-wordmark-v2"
+        ? markUV(surface, view.size)
+        : muralUV(surface, view.size, l.muralFit === "subject");
     if (uv[2 * i] || uv[2 * i + 1])
       change({ anchor, muralCenter: { u: uv[2 * i], v: uv[2 * i + 1] } }, "drag");
   } else change({ anchor }, "drag");

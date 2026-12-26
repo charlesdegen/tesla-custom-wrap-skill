@@ -1,3 +1,5 @@
+import { paddedMark, wordmarkAspect } from "./flight-logo.js";
+import { continuousScene, markUV, paintFlight } from "./flight-wrap.js";
 import { subjectCenter } from "./framing.js";
 import { muralUV, muralZones, placement } from "./mural.js";
 // Read only raster formats. Check the frame size before asking the browser
@@ -175,13 +177,19 @@ const subjects = new WeakMap();
 const zones = { sides: 1, nose: 2, rear: 3 };
 export function project(surface, frame, image, state, size) {
   const { positions: p, normals: n, indices } = surface;
+  if (continuousScene(state)) return paintFlight(surface, frame, image, state, size);
   const { anchor: a, scale, rotate, layout } = state;
   const tile = layout === "tile",
     both = a.axis === 1 && (layout === "copy" || layout === "mirror");
   const { width: w, height: h, data: source } = image;
   const length = size.z;
   const fit = layout === "mural" && state.muralFit === "subject";
-  const mural = layout === "mural" ? muralUV(surface, size, fit) : null;
+  const mural =
+    layout !== "mural"
+      ? null
+      : state.recipe?.style === "spacex-wordmark-v2"
+        ? markUV(surface, size)
+        : muralUV(surface, size, fit);
   const zone = mural && zones[state.muralPanel];
   const panelMap = zone ? muralZones(surface, size) : null;
   const chart = mural ? null : placement(surface, size, a);
@@ -191,7 +199,8 @@ export function project(surface, frame, image, state, size) {
   // A single scale in both axes preserves the aspect ratio even outside
   // the subject. Wrapping happens after the rotation in source pixels.
   const width = (length * scale) / 100;
-  const extent = length * Math.min(fit ? 1.9 : 1.52, (2 * h) / w);
+  const artHeight = state.recipe?.style === "spacex-wordmark-v2" ? paddedMark.inkWidth / wordmarkAspect : h;
+  const extent = length * Math.min(fit ? 1.9 : 1.52, (2 * artHeight) / w);
   const border = mural && state.muralEdges === "soft" ? borderColors(image) : null;
   const angle = (rotate * Math.PI) / 180,
     cos = (Math.cos(angle) * w) / width,
