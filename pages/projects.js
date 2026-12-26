@@ -85,10 +85,11 @@ function settings(l) {
       ? {
           muralPanel: choice(l.muralPanel ?? "all", ["all", "sides", "nose", "rear"]),
           muralFit: choice(l.muralFit ?? "cover", ["cover", "subject"]),
+          muralEdges: choice(l.muralEdges ?? "reflect", ["reflect", "soft", "clear"]),
         }
       : {}),
     ...(l.layout === "mural" && l.muralCenter !== undefined
-      ? { muralCenter: { u: bounded(l.muralCenter?.u, 0, 1), v: bounded(l.muralCenter?.v, 0, 1) } }
+      ? { muralCenter: { u: bounded(l.muralCenter?.u, -8, 8), v: bounded(l.muralCenter?.v, -8, 8) } }
       : {}),
     rotate: integer(l.rotate, -180, 180),
     scale: integer(l.scale, 5, 200),

@@ -330,10 +330,17 @@
                   >
                     Fit subject
                   </button>
-                  <button class="secondary" id="coverFit" title="Restore a centered, edge-to-edge crop">
+                  <button class="secondary" id="coverFit" title="Restore a wider centered crop">
                     Fill panels
                   </button>
                 </div>
+                <label class="row"
+                  >Image edges<select id="muralEdges" title="How to cover paint beyond the artwork">
+                    <option value="soft">Blend colors</option>
+                    <option value="reflect">Reflect image</option>
+                    <option value="clear">Show layer below</option>
+                  </select></label
+                >
               </div>
               <div class="row colors">
                 <label for="baseColor">Base color</label>
@@ -686,7 +693,8 @@
         <li>
           <b>Choose a layout.</b> Place the image once, copy it to the opposite side, or repeat it as a
           pattern. With Full-body artwork, choose the whole car, sides, hood and front, or rear under Panels.
-          Use Fit subject or Fill panels to reset framing. Readable keeps text upright on both doors. Mirrored
+          Use Fit subject or Fill panels to reset framing. At the edges, blend the border colors for photos,
+          reflect a texture, or reveal the layer below. Readable keeps text upright on both doors. Mirrored
           reverses one side.
         </li>
         <li>

@@ -154,6 +154,7 @@ export function setupFreeform(host) {
         ...asset,
         layout: "mural",
         muralFit: "subject",
+        muralEdges: "soft",
         muralPanel: "all",
         scale: 100,
         generation: art,

@@ -3,7 +3,7 @@
 const MAPPED = 255;
 const RADIUS = 4;
 
-function rasterize(THREE, mesh, mask, positions, normals, state) {
+function rasterize(THREE, mesh, mask, positions, normals, state, panelIds, panelId) {
   const { width, height, data } = mask;
   const { geometry, matrixWorld } = mesh;
   const { position, normal, uv } = geometry.attributes;
@@ -76,6 +76,7 @@ function rasterize(THREE, mesh, mask, positions, normals, state) {
           } else n.copy(face);
           n.toArray(normals, 3 * p);
           state[p] = MAPPED;
+          panelIds[p] = panelId;
         }
       }
     }
@@ -121,6 +122,7 @@ function extend(mask, state, nearest, inside) {
 }
 
 /** Return world XYZ and unit normal triples at 3*p, where p = y*width+x.
+ *  panelIds identifies the native mesh at each texel (zero for bleed).
  *  indices contains painted pixels. padding holds [destination, source] pairs
  *  for RGB bleed outside the mask and never modifies the original alpha.
  */
@@ -129,7 +131,9 @@ export function buildSurface(THREE, panels, mask) {
   const positions = new Float32Array(3 * size);
   const normals = new Float32Array(3 * size);
   const state = new Uint8Array(size);
-  for (const panel of panels) rasterize(THREE, panel, mask, positions, normals, state);
+  const panelIds = panels.length > 255 ? new Uint16Array(size) : new Uint8Array(size);
+  for (let i = 0; i < panels.length; i++)
+    rasterize(THREE, panels[i], mask, positions, normals, state, panelIds, i + 1);
 
   const nearest = new Uint32Array(size);
   const indices = new Uint32Array(extend(mask, state, nearest, true));
@@ -151,30 +155,35 @@ export function buildSurface(THREE, panels, mask) {
     padding[k++] = p;
     padding[k++] = nearest[p];
   }
-  return { positions, normals, indices, padding, copies: Uint32Array.from(copies) };
+  return { positions, normals, indices, padding, panelIds, copies: Uint32Array.from(copies) };
 }
 
 const topology = new WeakMap();
-// Label four-connected islands only on mapped pixels. Mask padding can join
-// islands in the PNG even where their actual UV footprints are separate.
+// Label four-connected islands on each mesh before adding bleed. On the
+// Cybertruck the door and fender footprints touch in the native UV map.
+// Joining them here would hide a real panel cut from both paint and checks.
 export function edgePairs(surface, length) {
   if (topology.has(surface)) return topology.get(surface);
   const {
     positions: p,
     normals: n,
     indices,
+    panelIds,
+    copies = [],
     mask: { width: w, height: h },
   } = surface;
   const labels = new Uint32Array(w * h),
     queue = new Uint32Array(indices.length),
     edge = [];
   for (const i of indices) labels[i] = 1;
+  for (let i = 0; i < copies.length; i += 2) labels[copies[i]] = 0;
   const offsets = [-1, 1, -w, w];
   let id = 1;
   for (const start of indices) {
     if (labels[start] !== 1) continue;
     queue[0] = start;
     labels[start] = ++id;
+    const firstEdge = edge.length;
     let end = 1;
     for (let k = 0; k < end; k++) {
       const i = queue[k],
@@ -182,7 +191,12 @@ export function edgePairs(surface, length) {
       let border = false;
       for (const step of offsets) {
         const q = i + step;
-        if ((step === -1 && x === 0) || (step === 1 && x === w - 1) || !labels[q]) {
+        if (
+          (step === -1 && x === 0) ||
+          (step === 1 && x === w - 1) ||
+          !labels[q] ||
+          (panelIds && panelIds[i] !== panelIds[q])
+        ) {
           border = true;
           continue;
         }
@@ -192,6 +206,14 @@ export function edgePairs(surface, length) {
       }
       if (border) edge.push(i);
     }
+    // A grazing return face can rasterize as a chain of disconnected
+    // single-pixel slivers. Require at least one 2×2 patch behind the edge.
+    let supported = false;
+    for (let k = 0; k < end && !supported; k++) {
+      const i = queue[k];
+      supported = i % w < w - 1 && labels[i + 1] === id && labels[i + w] === id && labels[i + w + 1] === id;
+    }
+    if (!supported) edge.length = firstEdge;
   }
 
   // Seek mutual nearest edges within ~17 mm on a sedan. Nearby parallel
@@ -244,19 +266,14 @@ export function edgePairs(surface, length) {
   return pairs;
 }
 
-// Only tile projections share the boundary between two closely paired paint
-// surfaces. Sample once at the physical join to keep stripes in phase. A
-// different normal on each panel can otherwise select two different planes.
-// Exclude artificial mask padding when finding real surface neighbors.
+// Tiles and murals sample once per physical join, even where panel normals
+// select different projection planes. Copies inherit the same partner.
 const partners = new WeakMap();
 export function tilePartners(surface, length) {
   if (partners.has(surface)) return partners.get(surface);
-  const { positions, normals, indices, mask, copies = [] } = surface;
+  const { mask, copies = [] } = surface;
   const peer = new Uint32Array(mask.width * mask.height);
-  for (let i = 0; i < copies.length; i += 2) peer[copies[i]] = 1;
-  const native = indices.filter((i) => !peer[i]);
-  peer.fill(0);
-  const paired = edgePairs({ positions, normals, indices: native, mask }, length);
+  const paired = edgePairs(surface, length);
   for (let i = 0; i < paired.length; i += 2) {
     const a = paired[i],
       b = paired[i + 1];

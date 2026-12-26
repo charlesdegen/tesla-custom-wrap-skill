@@ -1,4 +1,4 @@
-import { tilePartners } from "./surface.js";
+import { tilePartners, edgePairs } from "./surface.js";
 
 const maps = new WeakMap();
 const fittedMaps = new WeakMap();
@@ -111,73 +111,190 @@ function measure(surface, size, inset) {
   return [band(front, 0.2, 1.2), band(side, 0.15, 0.68), band(rear, 0.2, 0.9)];
 }
 
-// Keep the center near the artwork's 2:1 aspect ratio. Let the background
-// span the longer wings. Soft margins carry edge colors onto the roof rails.
-function spread(t, focus = 1) {
-  let d = Math.abs(t);
-  if (focus < 1) d /= Math.sqrt(focus * focus + (1 - focus * focus) * d * d);
-  if (d > 0.9) d = 1 - 0.1 / (1 + 10 * (d - 0.9));
-  return 0.5 + Math.sign(t) * 0.5 * d;
+// Flatten in meters first, independent of image aspect, camera or placement.
+// A rounded footprint gives a continuous starting distance around the bumper.
+// Blend out the arc on the hood before reaching its singular center.
+const charts = new WeakMap();
+function flatten(surface, size) {
+  if (charts.has(surface)) return charts.get(surface);
+  const { positions: p, normals: n, indices, mask, copies, panelIds } = surface;
+  const w = mask.width;
+  const count = w * mask.height;
+  const zone = muralZones(surface, size);
+  const pairs = edgePairs(surface, size.z);
+  const uv = new Float32Array(2 * count);
+  const r = Math.min(0.31 * size.x, 0.14 * size.z);
+  const cx = size.x * 0.44 - r,
+    cz = size.z * 0.49 - r;
+  const turn = cx + cz + (Math.PI * r) / 2;
+  for (const i of indices) {
+    if (!panelIds[i]) continue;
+    const j = 3 * i;
+    const x = p[j],
+      y = p[j + 1],
+      z = p[j + 2];
+    const a = Math.abs(x) - cx,
+      b = Math.abs(z) - cz;
+    const radial = Math.sqrt(Math.max(0, a) ** 2 + Math.max(0, b) ** 2);
+    const t = Math.max(0, Math.min(1, (radial / r - 0.45) / 0.48));
+    const mix = t * t * (3 - 2 * t);
+    if (zone[i] === 1) {
+      const arc = b <= 0 ? b : a > 0 ? r * Math.atan2(b, a) : (Math.PI * r) / 2 - a;
+      uv[2 * i] = -Math.sign(x) * (z + Math.sign(z) * mix * (arc - b));
+      uv[2 * i + 1] = -y;
+    } else {
+      const arc = a <= 0 ? a : b > 0 ? r * Math.atan2(a, b) : (Math.PI * r) / 2 - b;
+      uv[2 * i] = Math.sign(x * z) * (Math.abs(x) + mix * (arc - a));
+      uv[2 * i + 1] = -elevation(y, z, size.z) + 0.8 * mix * (radial - b);
+    }
+  }
+  // Integrate tangent displacements. A minimal rotation from the averaged
+  // normal to the chart's outward axis unfolds both pitch and yaw without
+  // switching planes at a crease. Do not connect unrelated UV neighbors.
+  const rhs = new Float32Array(uv.length);
+  const edges = new Uint8Array(count);
+  for (const stride of [6, 1]) {
+    // The six-pixel pass distributes the correction over broad bends.
+    // The one-pixel pass resolves local curvature and locks seam samples.
+    const limit = (size.z * 0.01 * stride) ** 2;
+    rhs.fill(0);
+    edges.fill(0);
+    function link(i, k, direction) {
+      if (panelIds[i] !== panelIds[k] || zone[i] !== zone[k]) return;
+      if (stride > 1) {
+        const step = direction === 1 ? 1 : w;
+        for (let q = i + step; q < k; q += step)
+          if (panelIds[q] !== panelIds[i] || zone[q] !== zone[i]) return;
+      }
+      const j = 3 * i,
+        l = 3 * k;
+      const x = p[l] - p[j],
+        y = p[l + 1] - p[j + 1],
+        z = p[l + 2] - p[j + 2];
+      if (x * x + y * y + z * z > limit) return;
+      const nx = n[j] + n[l],
+        ny = n[j + 1] + n[l + 1],
+        nz = n[j + 2] + n[l + 2];
+      const magnitude = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (magnitude < 1.7) return;
+      const side = zone[i] === 1;
+      const sign = side ? Math.sign(p[j]) : zone[i] === 2 ? -1 : 1;
+      const denominator = magnitude + sign * (side ? nx : nz);
+      if (denominator < 0.5) return;
+      const depth = (sign * (side ? x : z)) / denominator;
+      const du = sign * (side ? nz * depth - z : x - nx * depth);
+      const dv = ny * depth - y;
+      rhs[2 * i] -= du;
+      rhs[2 * k] += du;
+      rhs[2 * i + 1] -= dv;
+      rhs[2 * k + 1] += dv;
+      // Low nibble marks right/left/down/up, high nibble counts neighbors.
+      edges[i] += direction + 16;
+      edges[k] += 2 * direction + 16;
+    }
+    for (const i of indices) {
+      if (!panelIds[i]) continue;
+      if (i % w <= w - 1 - stride) link(i, i + stride, 1);
+      link(i, i + w * stride, 4);
+    }
+    // Screened Poisson solve. The weak positional term keeps separate
+    // islands registered. Cache the solve across edits and both fit modes.
+    const weight = 0.00025 * stride * stride;
+    for (const i of indices) {
+      rhs[2 * i] += weight * uv[2 * i];
+      rhs[2 * i + 1] += weight * uv[2 * i + 1];
+    }
+    // Fixed successive over-relaxation budget, damped at fine resolution
+    // because enforcing equality on shared edges perturbs each sweep.
+    const relax = stride === 1 ? 1.45 : 1.8;
+    for (let sweep = 0; sweep < 12; sweep++) {
+      for (let m = 0; m < indices.length; m++) {
+        const i = indices[m],
+          e = edges[i];
+        if (!e) continue;
+        const j = 2 * i;
+        let u = rhs[j],
+          v = rhs[j + 1];
+        if (e & 1) {
+          u += uv[j + 2 * stride];
+          v += uv[j + 2 * stride + 1];
+        }
+        if (e & 2) {
+          u += uv[j - 2 * stride];
+          v += uv[j - 2 * stride + 1];
+        }
+        if (e & 4) {
+          u += uv[j + 2 * w * stride];
+          v += uv[j + 2 * w * stride + 1];
+        }
+        if (e & 8) {
+          u += uv[j - 2 * w * stride];
+          v += uv[j - 2 * w * stride + 1];
+        }
+        const scale = 1 / ((e >> 4) + weight);
+        uv[j] += relax * (u * scale - uv[j]);
+        uv[j + 1] += relax * (v * scale - uv[j + 1]);
+      }
+      // Use a common sample on both sides of each join. Enforce this on
+      // the fine grid so adjacent pixels ease into the shared coordinate.
+      if (stride === 1)
+        for (let m = 0; m < pairs.length; m += 2) {
+          const a = 2 * pairs[m],
+            b = 2 * pairs[m + 1];
+          uv[a] = uv[b] = 0.5 * (uv[a] + uv[b]);
+          uv[a + 1] = uv[b + 1] = 0.5 * (uv[a + 1] + uv[b + 1]);
+        }
+    }
+  }
+  for (let k = 0; k < copies.length; k += 2) {
+    const j = 2 * copies[k],
+      l = 2 * copies[k + 1];
+    uv[j] = uv[l];
+    uv[j + 1] = uv[l + 1];
+  }
+  const result = { uv, turn, zone };
+  charts.set(surface, result);
+  return result;
 }
 
-// Linear in the subject, then approach the image boundary with a continuous
-// slope. Retain a small amount of the original wing spacing to avoid streaks.
-function contain(t, shoulder) {
-  const a = Math.abs(t);
-  if (a <= shoulder) return 0.5 + 0.5 * t;
-  const d = (a - shoulder) / (1 - shoulder);
-  return 0.5 + 0.5 * Math.sign(t) * (shoulder + ((1 - shoulder) * d) / Math.sqrt(1 + d * d));
-}
-
-/** Normalized image coordinates at 2 * (y * mask.width + x), in top-left order. */
+// Coordinates are measured in 2:1 image frames. Continue beyond the frame
+// instead of squeezing the outer columns of pixels over the fenders.
 export function muralUV(surface, size, fit = false) {
   const cache = fit ? fittedMaps : maps;
   if (cache.has(surface)) return cache.get(surface);
-  const { positions: p, indices, mask } = surface;
-  const uv = new Float32Array(2 * mask.width * mask.height);
+  const { uv: chart } = flatten(surface, size);
   const zone = muralZones(surface, size);
   const bands = measure(surface, size, fit ? 0.05 : 0.01);
-  const peer = tilePartners(surface, size.z);
-  // Place the image midpoint just forward of the door seam. Preserve a
-  // little more horizontal space than a literal 2:1 fit for wide subjects.
-  const halfLength = 0.44 * size.z;
-  const center = -0.03 * size.z;
-  const focus = Math.max(0.4, Math.min(0.62, (1.18 * bands[1].height) / halfLength));
-
-  for (const i of indices) {
-    const other = peer[i] ? peer[i] - 1 : i;
-    const j = 3 * i,
-      k = 3 * other;
-    const x = (p[j] + p[k]) / 2,
-      y = (p[j + 1] + p[k + 1]) / 2,
-      z = (p[j + 2] + p[k + 2]) / 2;
-    // Paired texels share a single sample at the join, even where an end
-    // panel meets a wing. The factory UV rotation never determines lettering.
-    const end = zone[i] === 1 ? 0 : zone[i] === 2 ? -1 : 1;
-    const band = bands[1 + end];
-    if (fit) {
-      // A centered 2:1 subject uses one physical height as its half-width.
-      // On the ends, limit that height to the width available on the hood.
-      const height = end ? Math.min(band.height, size.x * 0.32) : band.height;
-      const across = end ? end * x : x > 0 ? center - z : z - center;
-      const up = end ? elevation(y, z, size.z) : y;
-      const wing = spread(across / (end ? size.x * 0.39 : halfLength));
-      uv[2 * i] = 0.92 * contain(across / height, 0.48) + 0.08 * wing;
-      uv[2 * i + 1] = contain((2 * (band.center - up)) / height, 0.88);
-    } else if (end) {
-      uv[2 * i] = spread((end * x) / (size.x * 0.39));
-      uv[2 * i + 1] = spread(
-        (2 * (band.center - elevation(y, z, size.z))) / band.height,
-        Math.max(0.6, (size.x * 0.39) / band.height),
-      );
-    } else {
-      // The right camera looks toward -X. Reverse longitude there so text
-      // reads left to right on both sides, with the subject over the doors.
-      const along = (z - center) / (halfLength - Math.sign(z - center) * center);
-      uv[2 * i] = spread(x > 0 ? -along : along, focus);
-      uv[2 * i + 1] = spread((2 * (band.center - y)) / band.height);
-    }
+  const uv = new Float32Array(chart.length);
+  for (const i of surface.indices) {
+    const side = zone[i] === 1;
+    const band = bands[side ? 1 : zone[i] === 2 ? 0 : 2];
+    const height = (side ? band.height : Math.min(band.height, size.x * 0.41)) * (fit ? 1 : 1.22);
+    const center = side ? Math.sign(surface.positions[3 * i]) * size.z * 0.03 : 0;
+    uv[2 * i] = 0.5 + (chart[2 * i] - center) / (2 * height);
+    uv[2 * i + 1] = 0.5 + (chart[2 * i + 1] + band.center) / height;
   }
   cache.set(surface, uv);
   return uv;
+}
+
+// Find the chart point closest to the saved body-space anchor. This keeps
+// placements portable to another trim without storing a trim-specific texel.
+export function placement(surface, size, anchor) {
+  const chart = flatten(surface, size);
+  const p = surface.positions;
+  let best = Infinity,
+    index = 0;
+  for (const i of surface.indices) {
+    const j = 3 * i;
+    const dx = p[j] - anchor.x,
+      dy = p[j + 1] - anchor.y,
+      dz = p[j + 2] - anchor.z;
+    const d = dx * dx + dy * dy + dz * dz;
+    if (d < best) {
+      index = i;
+      best = d;
+    }
+  }
+  return { ...chart, origin: chart.zone[index], u: chart.uv[2 * index], v: chart.uv[2 * index + 1] };
 }
