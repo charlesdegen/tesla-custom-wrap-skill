@@ -1,10 +1,11 @@
+import { isBackdrop } from "./flight-scenes.js";
 import { reviewSheet } from "./review.js";
-import { continuousScene, flightCenter, markUV } from "./flight-wrap.js";
+import { isPanorama, panoramaCenter, markUV } from "./panorama.js";
 import { muralUV, muralZones } from "./mural.js";
 import { anchorFor, relative, readArt, assetCanvas, compositor } from "./artwork.js";
-import { buildSurface, edgePairs } from "./surface.js";
+import { buildSurface, bodyPairs } from "./surface.js";
 import { encodeWrap } from "./export.js";
-import { downloadFile, withinBudget, home } from "./projects.js";
+import { downloadFile, fullBody, withinBudget, home } from "./projects.js";
 import { setupTools } from "./tools.js";
 import { inspectDesign } from "./inspection.js";
 import { remap } from "./remap.js";
@@ -318,18 +319,13 @@ function startAnchor(scale, lettering) {
 }
 function addLayer(asset) {
   prepare();
-  const scale =
-    asset.kind === "text"
-      ? 28
-      : Math.min(30, Math.max(5, Math.round((14 * asset.pixels.width) / asset.pixels.height)));
-  const l = {
-    ...defaults,
-    ...asset,
-    scale,
-    layout: asset.kind === "text" ? "copy" : "single",
-    anchor: startAnchor(scale, asset.kind === "text"),
-  };
-  commit({ ...doc, layers: [...doc.layers, l], selected: doc.layers.length });
+  const placement =
+    asset.kind === "text" ? { scale: 28, layout: "copy", anchor: startAnchor(28, true) } : fullBody();
+  const l = { ...defaults, ...asset, ...placement };
+  const layers = doc.layers.slice();
+  const selected = isBackdrop(l) ? layers.findLastIndex(isBackdrop) + 1 : layers.length;
+  layers.splice(selected, 0, l);
+  commit({ ...doc, layers, selected });
 }
 async function add(file) {
   if (!file) return;
@@ -630,15 +626,16 @@ for (const id of [...inputs, "baseColor"]) {
       if (input.value === "mural")
         Object.assign(next, {
           anchor: home,
-          scale: 100,
+          ...fullBody(),
           muralCenter: undefined,
-          muralPanel: "all",
-          muralFit: "cover",
         });
       else if (current()?.layout === "mural")
         Object.assign(next, {
           anchor: startAnchor(defaults.scale),
-          scale: defaults.scale,
+          scale:
+            current().kind === "image"
+              ? Math.min(30, Math.max(5, Math.round((14 * current().pixels.width) / current().pixels.height)))
+              : defaults.scale,
           muralCenter: undefined,
         });
     }
@@ -659,9 +656,9 @@ function move(x, y) {
     const l = current(),
       zone = { sides: 1, nose: 2, rear: 3 }[l.muralPanel];
     if (zone && muralZones(surface, view.size)[i] !== zone) return;
-    if (continuousScene(l)) {
+    if (isPanorama(l)) {
       if (i < 0 || i >= width * height) return;
-      const muralCenter = flightCenter(surface, view.size, i);
+      const muralCenter = panoramaCenter(surface, view.size, l, i);
       if (muralCenter.u || muralCenter.v) change({ anchor, muralCenter }, "drag");
       return;
     }
@@ -729,7 +726,7 @@ download.onclick = async () => {
     const { blob, name, reduced } = await encodeWrap(
       flat,
       slug,
-      edgePairs(surface, view.size.z),
+      bodyPairs(surface, view.size.z),
       rendered.frame,
     );
     if (revision !== version) return;

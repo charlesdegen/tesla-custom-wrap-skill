@@ -10,18 +10,22 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 
 [3D editor](#design-on-the-car) · [CLI quickstart](#make-your-first-wrap) · [Agent setup](#install-as-an-agent-skill) · [12 vehicle templates](references/tesla-wrap-specs.md#vehicle-templates) · [Design recipes](references/workflows.md) · [Transfer to Tesla](references/tesla-wrap-specs.md#transfer-a-wrap)
 
-[![A golden dragon generated on a Model Y Performance in Wrap Studio](docs/images/studio.png)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-2025-performance)
+[![Full-body gallery, AI and uploaded designs on Cybertruck and Model 3](docs/images/full-body.jpg)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=cybertruck)
 
-*“Golden dragon weaving through red clouds, intricate decorative ink” on a Model Y Performance. Each of the [12 templates](references/vehicle-profiles.md) selects its own [Wrap Factory mesh](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models). Check final seams in Tesla Paint Shop.*
+*Wrap Studio previews from exported Paint Shop PNGs. Each of the [12 templates](references/vehicle-profiles.md) selects its own [Wrap Factory mesh](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models). Check final seams in Tesla Paint Shop.*
 
 **[Open the SpaceX gallery](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=spacex)** to try six photorealistic fan designs, including Mechazilla catching a booster and Starship over Mars. The panorama covers the doors, hood, painted bumpers and trunk or tailgate. Choose a trim, then position or hide the front, rear and side logos independently. The [collection](community/README.md#spacex-collection) works on all 12 templates without an AI model download.
 
 ## Design on the car
 
+**Seamless wrap is the default** for all [15 gallery designs](community/README.md), **AI artwork**, **AI patterns** and **Image** uploads. The design follows the painted doors, hood, bumper corners and trunk or tailgate. Glass, lamps and bare trim stay clear. Each [Cybertruck](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=cybertruck) design now turns across the flat nose and tailgate at the sharp panel folds.
+
+For a quick start, choose your trim and drop a JPG, PNG or WebP onto the car. Drag to move it and scroll or pinch to resize. For a finished Tesla template PNG, open **Check wrap** instead. To update a layer in an older project, choose **Full-body artwork → Full body → Seamless wrap**. Saved layouts stay as selected until you change them.
+
 1. Choose **Model** and **Year & trim**. In **AI artwork**, try “electric blue jellyfish floating in a dark ocean, vivid neon illustration.” Select **Generate wrap** and review the model terms before downloading.
 2. Keep **Live preview** on to redraw the artwork when you pause typing. Try the dice for another composition. **Explore 10** compares ten compositions on your car. **Try 10 styles** adds ten art directions. Select a favorite or save a comparison sheet. Drag on the car to move the subject, pinch or scroll to scale, and use **Orbit car** to check the hood, doors and rear. **Undo** restores the previous version.
-3. In **Full-body artwork**, choose **Fit subject** to frame the focal point, or **Fill panels** for a wider graphic. Use **Panels** to target both sides, the hood and front, the rear, or the full car. Under **Image edges**, blend border colors for a photo, reflect a texture or reveal the layer below.
-4. Add a logo with **Image** or a number with **Text**. Use **Both sides · readable** for lettering. **Remove background** isolates a subject. Try **AI patterns** for a smaller download or **Gallery** for an instant starter.
+3. In **Full-body artwork**, choose **Fit subject** to frame the focal point, or **Fill panels** for a wider graphic. Use **Panels** to target both sides, the hood and front, the rear, or the full car. Keep **Image edges → Seamless wrap** for continuous coverage. You can also blend border colors, reflect a texture or reveal the layer below.
+4. For a single logo, choose **Image** and switch **Layout** to **One placement**. Add a number with **Text**. Use **Both sides · readable** for lettering. **Remove background** isolates a subject. Try **AI patterns** for a smaller download or **Gallery** for an instant starter.
 5. Choose **Review all six views** to inspect every angle together. Save a preview sheet or select a view to open it on the car. Choose **Inspect** to flag likely seam breaks, reversed text and missing coverage. Try another trim with **Convert design**. Select **Projects → Save project** to keep the editable layers before leaving.
 6. Choose **Download wrap PNG** for the native Tesla mask. The exporter targets ≤980,000 bytes, reducing color detail if needed. [Transfer the PNG to Paint Shop](#load-it-in-paint-shop). The small artwork thumbnail downloads the 512 × 512 source image. **Save view** captures a screenshot.
 
@@ -29,7 +33,7 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 
 **First use** downloads about 911 MB for free-form generation. A WebGPU desktop gives the fastest live previews. CPU generation can take several seconds per image. Prompts and artwork stay on the device. The browser can cache the verified model files. Use the settings icon beside the image to clear them. [Model terms and credits](https://charlesdegen.github.io/tesla-custom-wrap-skill/vendor/sdxs/NOTICE.txt) apply.
 
-**Checking a curve?** Load the [circle grid](docs/images/alignment.png) as an image. Choose **Full-body artwork → Fit subject**. Follow the rows over the fenders, doors and bumpers. The editor uses distances along the mesh to keep the circles round and shares image samples at matched seams. [See the measurements for all 12 templates](docs/panel-alignment.md).
+**Checking a curve?** Load the [circle grid](docs/images/alignment.png) as an image. Follow the rows over the fenders, doors and bumpers. Across 216 browser exports and 12 additional on-device generations, all 312,322 registered seam comparisons matched exactly. [See the tests, Cybertruck measurements and limits](docs/panel-alignment.md).
 
 [Editing and conversion](references/workflows.md#create-a-wrap-in-wrap-studio) · [AI models, privacy and checks](docs/editor-roadmap.md) · [Submit a remix](community/README.md)
 

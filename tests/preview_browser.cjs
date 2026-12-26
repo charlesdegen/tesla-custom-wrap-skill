@@ -7,6 +7,8 @@ const { chromium } = require('playwright-core');
 
 async function check(browser, directory, width, height, fallback) {
   const page = await browser.newPage({ viewport: { width, height }, offline: true });
+  // Software WebGL on a shared runner can take over 30s to stabilize.
+  page.setDefaultTimeout(90000);
   const errors = [],
     requests = [];
   page.on('pageerror', (error) => errors.push(error.message));

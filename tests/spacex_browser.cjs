@@ -151,6 +151,7 @@ async function exercise(browser, mobile) {
       Array(4).fill("pattern"),
     );
     assert.match(project.layers[0].recipe.style, /^flight-v2-/);
+    assert.equal(project.layers[0].muralEdges, "seamless");
     assert.deepEqual(
       project.layers.map((l) => l.muralPanel),
       ["all", "nose", "rear", "sides"],

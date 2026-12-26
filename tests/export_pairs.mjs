@@ -4,9 +4,11 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { eachSurface } from "./surfaces.mjs";
-import { edgePairs } from "../pages/surface.js";
+import { bodyPairs, edgePairs } from "../pages/surface.js";
 
 const folders = process.argv.slice(2);
+const fullBody = folders[0] === "--full-body";
+if (fullBody) folders.shift();
 assert.ok(folders.length, "Usage: node tests/export_pairs.mjs <download-folder> [more-folders...]");
 
 function decode(file, { width, height, data }) {
@@ -36,7 +38,7 @@ with Image.open(sys.argv[1], formats=["PNG"]) as image:
 const totals = { files: 0, opaque: 0, partial: 0, failed: 0, maxDelta: 0 };
 await eachSurface((slug, surface, size) => {
   const { mask } = surface;
-  const pairs = edgePairs(surface, size.z);
+  const pairs = (fullBody ? bodyPairs : edgePairs)(surface, size.z);
   assert.ok(pairs.length > 0 && pairs.length % 2 === 0, slug + " missing or incomplete seam pairs");
   for (const folder of folders) {
     const file = resolve(folder, slug + ".png");

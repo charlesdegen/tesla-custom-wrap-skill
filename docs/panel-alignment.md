@@ -2,26 +2,60 @@
 
 [Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) · [Download the circle grid](images/alignment.png) · [Run the checks](../references/workflows.md#test-curved-panels-and-seam-colors)
 
-Choose the model and trim, add the circle grid as an **Image** layer and select **Full-body artwork**. Start with **Fit subject** and **Reflect image**. Open **Review all six views**.
+Choose the model and trim, add the circle grid as an **Image** layer and select **Full-body artwork**. Keep **Full body** and **Seamless wrap** selected. Try **Fit subject** if the center mark is off the panel. Open **Review all six views**.
 
 - Follow a horizontal row over the doors and wheel openings. Check the paired edges for a step.
 - Inspect the hood, bumper corners and tail from more than one angle. A round mark viewed at a grazing angle looks elliptical even on a flat panel.
-- For lettering, choose **Both sides · readable**. For a repeating stripe, try **Repeat across car**. For a photo, use **Blend colors** to keep extra copies of the subject off the fenders.
+- For lettering, choose **Both sides · readable**. For a repeating texture, try **Repeat across car**. For one decal, choose **One placement**.
 - Reopen the exported PNG in **Check wrap**. Inspect sharp creases, disconnected trim and wide gaps in Tesla Paint Shop. A preview mesh cannot certify the in-car rendering.
 
 ![Asymmetric diagnostic grid with cyan and orange rings, a yellow center cross and red orientation bands](images/alignment.png)
 
-## What changed
+## Seamless full-body artwork
 
-The previous fit compressed the outer image columns onto long stretches of bodywork. The current projection uses neighboring points and normals from the selected 3D mesh. It rotates local surface displacements into a common plane, then fits image coordinates to those distances in two passes. Separate views keep artwork upright across the doors, hood and tail. The editor caches the solution so moving, scaling or rotating the layer reuses it.
+All 15 gallery backgrounds, AI patterns, generated images and uploaded images start with **Seamless wrap**. To apply it to a saved layer, select **Layout → Full-body artwork**, **Panels → Full body** and **Image edges → Seamless wrap**. The setting is stored with each layer. You can also limit it to one group of panels.
+
+The [renderer](../pages/panorama.js) uses positions on the vehicle to continue a design across disconnected pieces of the flat PNG. Photos and generated images blend side and end views over the shoulders. A repeating pattern follows a single folded path over the ends to keep stripes distinct. The renderer estimates template pixel spacing and filters fine detail before resampling. It preserves transparency, so a cutout can still show the layer below.
+
+**Cybertruck** has a flat nose and tailgate. A side projection based on vehicle length alone stretched the last few image columns across each end. The new projection adds distance across the face as the artwork turns. A [separate matching pass](../pages/surface.js) checks the outward normals on the front bevels and almost perpendicular tailgate edges. It pairs the nearest unused pixels on different panels within 16 mm in the mesh and 4 mm along the crease. This adds 465 pairs to the truck’s 887 smooth pairs.
+
+### What passed
+
+The [browser test](../tests/full_body_browser.cjs) downloaded 18 designs on each of 12 templates. The 216 files comprise 180 gallery exports, 12 uploads, 12 on-device AI patterns and 12 deterministic images supplied by a test worker. A [separate WebGPU run](../tests/freeform_browser.cjs) used the real SDXS model to generate 12 more wraps. The [PNG check](../tests/export_pairs.mjs) compares the decoded RGB values at 16,438 paired locations per set of 12 vehicles.
+
+| Downloads | Files | Paired colors checked | Mismatches |
+| --- | ---: | ---: | ---: |
+| Gallery, uploads, AI patterns and fixed image fixture | 216 | 295,884 | 0 |
+| Real SDXS generations | 12 | 16,438 | 0 |
+
+All 228 PNGs retained their template dimensions and exact alpha masks within the 980,000-byte export target. These checks cover registered pixels. They cannot guarantee an uninterrupted motif over every gap, an arbitrary crop or an exact match to the in-car renderer. Inspect sharp creases in Paint Shop. Glass, lights and unpainted trim interrupt the artwork by design.
+
+## Full-body flight scenes
+
+The [SpaceX collection](../community/README.md#spacex-collection) keeps the main subject on both doors and the hood. The trunk or tailgate samples the surrounding landscape to leave space for the rear wordmark. Each of the three logo layers moves independently.
+
+The [independent corner test](../tests/cybertruck_corners.mjs) searches the Cybertruck mesh directly. It found 112 nose, 105 hood and 169 tailgate pairs across both sides. On the six SpaceX designs all 2,316 comparisons matched, including the 88–90° folds at the rear. The [nearby-edge test](../tests/flight_junctions.mjs) also checks locations outside the exact pairs. Both tests compare the same six exports per vehicle with the [previous panorama](https://github.com/charlesdegen/tesla-custom-wrap-skill/tree/4a395d2426cf0e6a7d34663f5b881ce07ce1c790).
+
+| Sample locations | Comparisons | Previous mean | New mean | Previous 95th percentile | New 95th percentile |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cybertruck sharp folds | 2,316 | 5.14 | 0 | 17 | 0 |
+| Cybertruck neighboring paint edges | 2,298 | 9.96 | 7.00 | 47 | 30 |
+| All models, adjacent pixels across projection changes | 46,338 | 7.83 | 5.67 | 32 | 23 |
+| All models, neighboring paint edges | 162,036 | 8.67 | 6.25 | 38 | 26 |
+
+The statistic is the largest absolute RGB channel difference on a 0–255 scale. Real artwork detail contributes to it. The nearby-edge test requires a gap within 0.5% of vehicle length and a surface-normal dot product of at least 0.86. Cybertruck has no eligible projection changes under that criterion, which is why the sharp-fold test matters.
+
+## Separate panel layouts
+
+For **Reflect image**, **Show layer below** and ordinary **Blend colors** layouts, the editor uses neighboring points and normals from the selected 3D mesh. It rotates local surface displacements into a common plane, then fits image coordinates to those distances in two passes. Separate views keep artwork upright across the doors, hood and tail. The editor caches the solution so moving, scaling or rotating the layer reuses it.
 
 Both viewers exclude [mesh faces with zero texture area](../references/vehicle-profiles.md). A point or line of image data cannot cover a triangle. The viewer keeps these faces as fixed trim so a single paint pixel cannot color an entire wheel well. This affects preview and picking only.
 
 The seam finder tracks individual meshes even where their flat template regions touch. A pair must be mutually nearest, have similar normals, be close in depth and lie within 0.36% of vehicle length. During the fine pass both points take the same coordinate. The PNG exporter preserves matching colors during size reduction and retains deliberate color breaks. Tesla’s original alpha bytes remain unchanged.
 
-## Measured stretch
+### Measured stretch for separate panels
 
-For each sampled triangle, the ratio of the two principal stretches measures how far a small circle departs from round on the surface. A value of 1 is round. A value of 2 means one axis is twice the length of the other. The table compares **Fit subject** on a 1536 × 768 image with [the earlier projection](https://github.com/charlesdegen/tesla-custom-wrap-skill/tree/aaf8e95f14eb4221c3bc2e3ad47a930940cb339e). The 95th percentile is the current ratio below which 95% of sampled triangles fall.
+The table below measures the separately framed projection before seamless blending. For each sampled triangle, the ratio of the two principal stretches measures how far a small circle departs from round on the surface. A value of 1 is round. A value of 2 means one axis is twice the length of the other. The table compares **Fit subject** on a 1536 × 768 image with [the earlier projection](https://github.com/charlesdegen/tesla-custom-wrap-skill/tree/aaf8e95f14eb4221c3bc2e3ad47a930940cb339e). The 95th percentile is the current ratio below which 95% of sampled triangles fall.
 
 | Template | Samples | Above 2, before | Above 2, after | 95th percentile | Matched edge pairs |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -43,22 +77,3 @@ Across 2,133,683 samples, the share above 2 fell from 66.47% to 0.71% for **Fit 
 [The geometric test](../tests/distortion.mjs) compares local image gradients against the 3D surface metric before edge fill. It samples smooth, oblique paint where no absolute normal component reaches 0.965, excludes bleed and degenerate triangles, and checks matched seam pixels separately. It does not measure camera perspective or require a single panoramic image across independent views.
 
 [The download test](../tests/export_pairs.mjs) checks the 15,973 matched pairs across five exports per vehicle. The cases cover both framings with reflection, blended borders, transparent edges and a tiled image at 27°. Each export must preserve matching RGB at paired texels and the complete native alpha mask. These checks cover the pinned preview meshes. Deep folds, separated surfaces and transitions between artwork regions can still interrupt an individual motif.
-
-## Full-body flight scenes
-
-The [SpaceX collection](../community/README.md#spacex-collection) keeps the main subject on both doors and the hood. The [projection](../pages/flight-wrap.js) follows the door surface, then uses the same body height and fore/aft distance on both sides of each fender join. It blends the panorama around the corners in vehicle coordinates. The hood and hatch continue down the painted bumpers. The rear samples the landscape beside the rocket to keep a second nose cone out of the light bar. Steering the scene moves all these views together. Each of the three logo layers has its own controls.
-
-Only the default **Full body → Fill panels → Blend colors** configuration uses this full panorama. Other framing or edge modes let you switch back to separate panels. The paint mask excludes glass, lamps and unpainted trim. A continuous texture cannot fill those gaps.
-
-### Comparing the two projections
-
-The [browser suite](../tests/spacex_browser.cjs) exported six scenes on 12 vehicles. All 95,838 registered pairs matched exactly in the full-body PNGs, including 192 partially transparent pairs. The [gradient test](../tests/mural.mjs) separately checks coverage before compositing and checks for sudden jumps just inside a projection boundary.
-
-The [junction comparison](../tests/flight_junctions.mjs) compares exported colors at the same nearby locations in the original two-layer gallery (commit `dd6a290`) and the four-layer gallery. The statistic is the largest absolute RGB channel difference on a 0–255 scale. Smaller differences indicate smoother transitions. Fine artwork detail also contributes.
-
-| Sample locations | Comparisons | Original mean | Full-body mean | Original 95th percentile | Full-body 95th percentile |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Adjacent texels across projection changes | 46,338 | 64.80 | 7.83 | 194 | 32 |
-| Neighboring edges on separate paint islands | 162,036 | 22.63 | 8.67 | 117 | 38 |
-
-Samples must be within 0.5% of vehicle length and have a surface-normal dot product of at least 0.86. The second group excludes the exact registered pairs. Cybertruck has no eligible samples in the first group. Its separate-edge mean fell from 10.30 to 9.96, while its 95th percentile rose from 46 to 47. These comparisons cover the pinned preview meshes and exported PNGs. They do not measure in-car rendering or vinyl fit.

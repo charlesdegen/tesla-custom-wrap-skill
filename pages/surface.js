@@ -159,6 +159,32 @@ export function buildSurface(THREE, panels, mask) {
 }
 
 const topology = new WeakMap();
+const folded = new WeakMap();
+
+// Cybertruck's tailgate meets its flanks at almost 90°. Its front corners
+// are beveled. Keep these matches separate from smooth-surface constraints:
+// the normal field changes sharply here even when the artwork is continuous.
+export function bodyPairs(surface, length) {
+  const smooth = edgePairs(surface, length);
+  return folded.get(surface) ?? smooth;
+}
+
+function truckCorner(p, n, a, b, d) {
+  if (d > 0.016 ** 2 || Math.abs(p[a]) < 0.7 || Math.abs(p[a + 2]) < 2) return false;
+  if (Math.abs(n[a]) < Math.abs(n[b])) [a, b] = [b, a];
+  if (n[a] * Math.sign(p[a]) < 0.84) return false;
+  const rear = p[b + 2] > 0;
+  if (rear ? n[b + 2] < 0.8 : n[b + 1] < 0.8 && n[b + 2] > -0.6) return false;
+  const dot = n[a] * n[b] + n[a + 1] * n[b + 1] + n[a + 2] * n[b + 2];
+  if (dot < -0.18 || dot > (rear ? 0.18 : 0.73)) return false;
+  // Reject adjacent corners or staggered samples far apart along the crease.
+  const x = n[a + 1] * n[b + 2] - n[a + 2] * n[b + 1];
+  const y = n[a + 2] * n[b] - n[a] * n[b + 2];
+  const z = n[a] * n[b + 1] - n[a + 1] * n[b];
+  const along = x * (p[a] - p[b]) + y * (p[a + 1] - p[b + 1]) + z * (p[a + 2] - p[b + 2]);
+  return along * along <= 0.004 ** 2 * (x * x + y * y + z * z);
+}
+
 // Label four-connected islands on each mesh before adding bleed. On the
 // Cybertruck the door and fender footprints touch in the native UV map.
 // Joining them here would hide a real panel cut from both paint and checks.
@@ -226,6 +252,8 @@ export function edgePairs(surface, length) {
   const link = new Int32Array(edge.length),
     other = new Int32Array(edge.length).fill(-1);
   const best = new Float64Array(edge.length).fill(gap * gap);
+  const truck = surface.slug === "cybertruck";
+  const corners = [];
   for (let i = 0; i < edge.length; i++) {
     const a = 3 * edge[i],
       x = p[a],
@@ -240,6 +268,10 @@ export function edgePairs(surface, length) {
           dy = y - p[b + 1],
           dz = z - p[b + 2];
         const d = dx * dx + dy * dy + dz * dz;
+        if (truck && panelIds[edge[i]] !== panelIds[edge[j]] && truckCorner(p, n, a, b, d)) {
+          corners.push({ a: edge[i], b: edge[j], d });
+          continue;
+        }
         if (d >= best[i] && d >= best[j]) continue;
         if (n[a] * n[b] + n[a + 1] * n[b + 1] + n[a + 2] * n[b + 2] < 0.86) continue;
         const depth = dx * (n[a] + n[b]) + dy * (n[a + 1] + n[b + 1]) + dz * (n[a + 2] + n[b + 2]);
@@ -261,6 +293,20 @@ export function edgePairs(surface, length) {
   for (let i = 0; i < other.length; i++) {
     const j = other[i];
     if (j > i && other[j] === i) pairs.push(edge[i], edge[j]);
+  }
+  if (truck) {
+    const all = pairs.slice(),
+      used = new Set(pairs);
+    // Unequal sampling densities can point two flank pixels at the same
+    // end pixel. Claim the closest eligible pair first, use each only once.
+    corners.sort((a, b) => a.d - b.d);
+    for (const { a, b } of corners) {
+      if (used.has(a) || used.has(b)) continue;
+      all.push(a, b);
+      used.add(a);
+      used.add(b);
+    }
+    folded.set(surface, all);
   }
   topology.set(surface, pairs);
   return pairs;

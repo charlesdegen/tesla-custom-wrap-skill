@@ -96,7 +96,7 @@ def build(output: Path) -> None:
             "spaceflight.js",
             "flight-logo.js",
             "flight-scenes.js",
-            "flight-wrap.js",
+            "panorama.js",
             "cutout.js",
             "clip.js",
             "diffusion.js",

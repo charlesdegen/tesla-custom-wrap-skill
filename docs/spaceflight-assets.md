@@ -14,6 +14,6 @@ The [six panoramas](../pages/flights/) are AI-generated fan artwork for Wrap Stu
 
 The studio fetches the panoramas from the same Pages site when the full gallery opens or a saved flight design loads. Project files store fixed scene IDs, placement settings and the logo recipes. They contain no external image URLs.
 
-The six `flight-v2-*` recipes use a [full-body projection](panel-alignment.md#full-body-flight-scenes) and three `spacex-wordmark-v2` layers. A soft shadow travels with each vector so that white letters remain visible over sunlit terrain and exhaust. Hiding a layer removes its shadow as well.
+The six `flight-v2-*` recipes use the shared [Seamless wrap projection](panel-alignment.md#full-body-flight-scenes) and three `spacex-wordmark-v2` layers. Earlier four-layer projects with **Blend colors** retain their panorama setting. Pick **Seamless wrap** to use the latest image filtering. A soft shadow travels with each vector so that white letters remain visible over sunlit terrain and exhaust. Hiding a layer removes its shadow as well.
 
 Keep the six image files stable. The two-layer `flight-v1-*` projects and `spacex-wordmark` use the same files with the original framing and logo treatment. The earlier illustrated `starship`, `falcon` and `dragon` recipes still use their original procedural renderer.

@@ -2,7 +2,7 @@
 
 [Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose a gallery design to remix. Try **Alpine Glow** for a sunset over the mountain ridges, **Chicane** for a racing stripe or **Deep Current** for flowing lines. All 15 starters are credited to Wrap Studio.
 
-Each starter is an editable project. The pattern recipe stores its style, colors and seed, so the browser can redraw it without running the prompt model. Save your current work before switching projects. Check the model and trim, inspect both sides and confirm the final PNG in Paint Shop.
+Each starter opens as an editable project with **Seamless wrap** selected. Drag the background to move the design across the painted body. **Panels** can limit it to the sides, front or rear. The pattern recipe stores its style, colors and seed, so the browser can redraw it without running the prompt model. Save your current work before switching projects. Check the model and trim, inspect both sides and confirm the final PNG in Paint Shop.
 
 ## SpaceX collection
 
@@ -21,7 +21,7 @@ Each starter is an editable project. The pattern recipe stores its style, colors
 
 1. Choose **Model** and **Year & trim**. Select a scene to see it on the side of the car.
 2. Under **Layers**, choose **Side logos**, **Front logo** or **Rear logo**. Drag on that part of the car, change the scale or use the eye icon to hide just that placement. Both side logos read left to right.
-3. Choose the bottom layer to reposition the entire scene. Keep **Full body**, **Fill panels** and **Blend colors** for the continuous panorama. Orbit the car to inspect the hood, painted bumpers, trunk or tailgate, and both sides. Glass, lamps and unpainted trim stay clear.
+3. Choose the bottom layer to reposition the entire scene. Keep **Full body**, **Fill panels** and **Seamless wrap** for the continuous panorama. Orbit the car to inspect the hood, painted bumpers, trunk or tailgate, and both sides. Glass, lamps and unpainted trim stay clear.
 4. Choose **Projects → Save project** to keep all four layers editable, or download a PNG for Paint Shop. **Undo** restores your previous design.
 
 All six designs work with all 12 templates. The original illustrated and two-layer photo projects still open with their previous layouts. Select a fresh gallery scene to use the full-body projection.

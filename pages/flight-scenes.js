@@ -7,8 +7,27 @@ const scenes = new Set(["starship", "mechazilla", "falcon", "dragon", "starbase"
 const loaded = new Map();
 const marks = new Set(["spacex-wordmark", "spacex-wordmark-v2"]);
 
+// A new full-body image should not cover existing lettering, cutouts or
+// decals. Conversely, an opaque photo must not hide the next AI pattern.
+const opaque = new WeakMap();
 export function isBackdrop(layer) {
-  return layer.kind === "pattern" && !marks.has(layer.recipe?.style);
+  if (layer.kind === "pattern") return !marks.has(layer.recipe?.style);
+  if (
+    layer.kind !== "image" ||
+    layer.original ||
+    layer.layout !== "mural" ||
+    layer.muralPanel !== "all" ||
+    layer.muralEdges !== "seamless"
+  )
+    return false;
+  const { pixels } = layer;
+  if (!opaque.has(pixels)) {
+    const { data } = pixels;
+    let i = 3;
+    while (i < data.length && data[i] === 255) i += 4;
+    opaque.set(pixels, i >= data.length);
+  }
+  return opaque.get(pixels);
 }
 
 export function flightImage(style) {
