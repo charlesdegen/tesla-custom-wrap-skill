@@ -318,6 +318,11 @@ form .primary,
 #inspectDialog {
   width: min(555px, 94vw);
 }
+/* Keep both links reachable when a project can be converted on a narrow screen. */
+.vehicle-form > .row {
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
 #galleryDialog {
   width: min(728px, 94vw);
 }

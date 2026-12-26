@@ -175,6 +175,20 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist/pages
 
 Open [localhost](http://127.0.0.1:8000/) and rerun the build after edits. The build downloads verified Three.js modules, ONNX Runtime Web, both model files and licenses, copies the reviewed gallery, generates the catalog and checks each sample’s alpha against its Tesla template. The browser fetches meshes on demand. If the primary GitHub host fails, it tries the CDN for smaller files and the public [GitHub contents endpoint](https://docs.github.com/en/rest/repos/contents#get-repository-content) for the same pinned bytes. Model Y Performance goes directly to the contents fallback. All routes enforce the same SHA-256. If all hosts are unavailable, select **Retry** after connectivity returns. Stop the server with Ctrl+C.
 
+### Publish the download gallery
+
+The Pages build reads [a pinned release archive](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/gallery-v1) of the 180 PNGs and 1,080 rendered views. Set `WRAP_GALLERY_BUNDLE` to a local copy of `gallery-v1.zip` to reuse it. Both paths check the same byte count and SHA-256. The [installer](https://github.com/charlesdegen/tesla-custom-wrap-skill/blob/main/pages/gallery_assets.py) checks recipe and mask consistency, then builds one ZIP per trim and a complete collection. Only the selected six JPEGs load on a normal gallery visit. The PNGs and archives download on request.
+
+1. For an artwork or rendering change, export the gallery designs on every trim. Check the PNGs against Tesla’s masks and capture the six views after reimporting each PNG in **Check wrap**. Save the verified files in `main/wraps/<id>/<slug>.png` and `main/angles/<id>/<slug>-<view>.jpg` under the review directory. The views are `iso`, `side`, `right`, `front`, `rear` and `top`, each 1101 × 740 pixels.
+2. Include the build’s `catalog.json`, the reviewed `Tesla-Gallery.zip` and a `wrap-checksums.txt` with one SHA-256, two spaces and the in-ZIP path per line. ZIP paths follow `<slug>/<Studio or SpaceX>/Wraps/<stem>.png`. Keep private project files outside the publication bundle.
+3. Update the approved IDs, stems, recipe digest and trim labels as needed. Run `python pages/gallery_assets.py "$REVIEW_DIRECTORY" gallery-v2.zip` with a fresh output name. Publish only the generated bundle under a new release tag. Pin its URL, size and digest in the installer. Rebuild the site and run the browser test below before deploying.
+
+```bash
+node tests/gallery_browser.cjs http://127.0.0.1:8000/ --all
+```
+
+Use the same Playwright and Chrome environment as the [browser checks](#test-the-package). This verifies all download links, native dimensions, six previews per design, shared URLs, keyboard navigation and the mobile layout.
+
 ## Run from source
 
 If package installation is unavailable, install the libraries from `requirements.txt` and run from the full source folder. This route does not create the `tesla-wrap` executable.

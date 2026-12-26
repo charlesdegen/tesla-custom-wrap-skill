@@ -2,6 +2,8 @@
 
 Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. Start with a description, photo, texture or logo. Check it against the exact vehicle template, then inspect the result before copying it to your phone or USB drive.
 
+**[Browse all 180 wraps](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/)** · Select your Tesla model and trim, inspect six angles and download the matching PNG. The gallery works without WebGL or an AI model download.
+
 **[Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/)** · Pick one of 12 Tesla templates. Generate original artwork from a prompt, remix a gallery design or bring your own image. Edit it directly on the car and download the masked PNG. No account or API key required.
 
 [![CI](https://github.com/charlesdegen/tesla-custom-wrap-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/charlesdegen/tesla-custom-wrap-skill/actions/workflows/ci.yml)
@@ -15,6 +17,14 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 *Wrap Studio previews from exported Paint Shop PNGs. Each of the [12 templates](references/vehicle-profiles.md) selects its own [Wrap Factory mesh](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models). Check final seams in Tesla Paint Shop.*
 
 **[Open the SpaceX gallery](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=spacex)** to try six photorealistic fan designs, including Mechazilla catching a booster and Starship over Mars. The panorama covers the doors, hood, painted bumpers and trunk or tailgate. Choose a trim, then position or hide the front, rear and side logos independently. The [collection](community/README.md#spacex-collection) works on all 12 templates without an AI model download.
+
+## Download a ready-made wrap
+
+1. Open the [six-angle gallery](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/). Choose your **Tesla model and trim** and a design. Try [Mechazilla on Cybertruck](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=cybertruck&design=spacex-mechazilla) or [Chicane on Model 3 Performance](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=model3-2024-performance&design=chicane).
+2. Select a view to enlarge it. Swipe or use the arrow keys to check the sides, nose, rear and top. **Copy link** shares the vehicle and public design. **Edit in Studio** opens the editable layers for that trim.
+3. Choose **Download PNG** for one Paint Shop file or **All 15 for this trim** for a ZIP. Each individual PNG filename includes a trim code. The [complete collection](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/Tesla-Gallery.zip) is about 96 MB and groups all 180 PNGs by vehicle.
+
+For USB, unzip the pack, select your exact trim, then copy the **Wraps** folder from **Studio** (9 designs) or **SpaceX** (6 designs) to the drive’s root. Keep up to 10 files per source. [Check the transfer steps](references/tesla-wrap-specs.md#transfer-a-wrap) and review the result in the car.
 
 ## Design on the car
 

@@ -91,6 +91,8 @@ async function inspect(page, catalog) {
   await page.selectOption("#trim", slug);
   await ready(page, slug);
 
+  assert.equal(await page.getAttribute("#downloads", "href"), "./gallery/?vehicle=" + slug);
+
   // APIRequestContext supplies a mismatched mask independently of page traffic.
   const wrong = await sample(page, catalog, "model3-2024-base");
   const requests = [];
@@ -157,13 +159,26 @@ async function check(browser, catalog, slug, mode) {
       });
     }
     const url = new URL(base);
-    if (mode !== "desktop") url.searchParams.set("vehicle", slug);
+    const design = phone ? "spacex-mechazilla" : "chicane";
+    if (mode !== "desktop") {
+      url.searchParams.set("vehicle", slug);
+      url.searchParams.set("design", design);
+    }
     assert.ok((await page.goto(url.href)).ok(), url.href);
     assert.ok((await page.title()).trim(), "Missing page title");
     await ready(page, slug);
     if (simulateOutage) {
       assert.deepEqual(attempts, catalog[slug].urls);
       assert.equal(attempts.length, 3);
+    }
+    if (mode !== "desktop") {
+      await page.waitForSelector("#downloadWrap:enabled", { timeout: 90000 });
+      assert.equal(await page.locator("#layers .layerRow").count(), phone ? 4 : 1);
+      assert.equal(await page.inputValue("#trim"), slug);
+      const target = new URL("gallery/" + url.search, base).href;
+      for (const id of ["#downloads", "#galleryDownloads"])
+        assert.equal(await page.locator(id).evaluate((a) => a.href), target);
+      console.log("PASS editable gallery project and return links", slug, design);
     }
     if (mode !== "direct") await capture(page, mode);
     if (mode === "desktop") await inspect(page, catalog);

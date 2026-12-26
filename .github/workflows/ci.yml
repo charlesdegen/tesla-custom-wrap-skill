@@ -95,6 +95,7 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
           url=http://127.0.0.1:8765/pages/
           curl --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 1 -o /dev/null "$url"
+          node tests/gallery_browser.cjs "$url" --all
           node tests/pages_browser.cjs "$url"
           export EDITOR_OUTPUT_DIR="$RUNNER_TEMP/editor-exports"
           node tests/editor_browser.cjs "$url"
