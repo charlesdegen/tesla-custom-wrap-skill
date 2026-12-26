@@ -15,6 +15,8 @@ Choose the model and trim, add the circle grid as an **Image** layer and select 
 
 The previous fit compressed the outer image columns onto long stretches of bodywork. The current projection uses neighboring points and normals from the selected 3D mesh. It rotates local surface displacements into a common plane, then fits image coordinates to those distances in two passes. Separate views keep artwork upright across the doors, hood and tail. The editor caches the solution so moving, scaling or rotating the layer reuses it.
 
+Both viewers exclude [mesh faces with zero texture area](../references/vehicle-profiles.md). A point or line of image data cannot cover a triangle. The viewer keeps these faces as fixed trim so a single paint pixel cannot color an entire wheel well. This affects preview and picking only.
+
 The seam finder tracks individual meshes even where their flat template regions touch. A pair must be mutually nearest, have similar normals, be close in depth and lie within 0.36% of vehicle length. During the fine pass both points take the same coordinate. The PNG exporter preserves matching colors during size reduction and retains deliberate color breaks. Tesla’s original alpha bytes remain unchanged.
 
 ## Measured stretch

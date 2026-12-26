@@ -90,11 +90,20 @@ async function checkPixels(browser, directory, name) {
     await page.goto(pathToFileURL(resolve(directory, name)).href);
     await page.waitForFunction(() => !document.querySelector('#snapshot').disabled);
     const trimFaces = {
-      'cybertruck.html': 505,
-      'modely-2025-premium.html': 728,
-      'modely-2025-performance.html': 728,
+      'cybertruck.html': 822,
+      'model3.html': 17480,
+      'model3-2024-base.html': 9502,
+      'model3-2024-performance.html': 9649,
+      'modely.html': 12843,
+      'modely-2025-base.html': 12256,
+      'modely-2025-premium.html': 5602,
+      'modely-2025-performance.html': 4316,
+      'modely-l.html': 21154,
+      'models-2021.html': 8991,
+      'models-2025-plaid.html': 9619,
+      'modelx-2021.html': 8280,
     };
-    assert.equal(Number(await page.locator('#gl').getAttribute('data-trim-triangles')), trimFaces[name] ?? 0);
+    assert.equal(Number(await page.locator('#gl').getAttribute('data-trim-triangles')), trimFaces[name]);
     await page.check('#truecolor');
     for (const side of ['side', 'right']) {
       await page.selectOption('#viewpreset', side);
