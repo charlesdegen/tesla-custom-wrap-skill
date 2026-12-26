@@ -3,7 +3,7 @@ import { setupFreeform } from "./freeform.js";
 import { assetCanvas, canvasAsset } from "./artwork.js";
 import { generateDesigns } from "./designer.js";
 import { removeBackground } from "./cutout.js";
-import { downloadFile, lettering, parseProject, saveProject, withinBudget } from "./projects.js";
+import { downloadFile, fullBody, lettering, parseProject, saveProject, withinBudget } from "./projects.js";
 import { encodeWrap } from "./export.js";
 const $ = (id) => document.getElementById(id);
 const show = (id) => $(id).showModal();
@@ -130,8 +130,7 @@ function promptTools(host) {
           ...canvasAsset(canvas, title),
           kind: "pattern",
           recipe,
-          scale: 66,
-          layout: "tile",
+          ...fullBody(66),
         };
         const layers = [...host.doc.layers];
         const selected = layers.findLastIndex(isBackdrop) + 1;

@@ -9,8 +9,9 @@ const { TESLA_MESH_DIR, CHROME_BIN } = process.env;
 // variations plus every approved starter against the same twelve surfaces.
 async function preparePatterns() {
   const { compositor } = await import("./artwork.js");
-  const { home, pattern, parseProject } = await import("./projects.js");
+  const { fullBody, home, pattern, parseProject } = await import("./projects.js");
   const { generateDesigns } = await import("./designer.js");
+  const { bodyPairs } = await import("./surface.js");
   const { encodeWrap } = await import("./export.js");
   const { inspectDesign } = await import("./inspection.js");
   const catalog = await (await fetch("./catalog.json")).json();
@@ -44,8 +45,7 @@ async function preparePatterns() {
       const layer = {
         ...pattern(recipe, title),
         anchor: home,
-        layout: "tile",
-        scale: 66,
+        ...fullBody(66),
         rotate: 0,
         visible: true,
         opacity: 100,
@@ -69,7 +69,7 @@ async function preparePatterns() {
       if (!count || !results.some((x) => x.title === "Template coverage" && x.level === "pass"))
         throw new Error(slug + " " + name + " coverage");
       ctx.putImageData(frame, 0, 0);
-      const { blob, reduced } = await encodeWrap(c, slug);
+      const { blob, reduced } = await encodeWrap(c, slug, bodyPairs(surface, size.z), frame);
       if (blob.size > 980000) throw new Error("oversize");
       const bmp = await createImageBitmap(blob);
       ctx.clearRect(0, 0, c.width, c.height);
@@ -86,7 +86,9 @@ async function preparePatterns() {
         }
       }
       if (hi - lo < 10) throw new Error(slug + " " + name + " flat");
-      stats.push([slug, name, blob.size, reduced, results.filter((x) => x.level === "warn").length].join(","));
+      stats.push(
+        [slug, name, blob.size, reduced, results.filter((x) => x.level === "warn").length].join(","),
+      );
     }
     window.surfaces.delete(slug);
     return stats;
@@ -94,7 +96,10 @@ async function preparePatterns() {
 }
 
 async function main() {
-  const browser = await chromium.launch({ executablePath: CHROME_BIN, args: ["--enable-unsafe-swiftshader"] });
+  const browser = await chromium.launch({
+    executablePath: CHROME_BIN,
+    args: ["--enable-unsafe-swiftshader"],
+  });
   try {
     const page = await browser.newPage({ viewport: { width: 865, height: 600 } });
     const catalog = await (await page.request.get(new URL("catalog.json", url).href)).json();
@@ -123,14 +128,19 @@ async function main() {
       const attach = editor.attach;
       editor.attach = (api, slug, swap) => {
         const { THREE, panels, mask, size } = api;
-        surfaces.set(slug, { surface: { ...buildSurface(THREE, panels, mask), mask, slug }, size, frame: mask });
+        surfaces.set(slug, {
+          surface: { ...buildSurface(THREE, panels, mask), mask, slug },
+          size,
+          frame: mask,
+        });
         attach(api, slug, swap);
       };
       window.compareSurfaces = (source, target) => {
         const destination = surfaces.get(target);
         const { frame, matched, total } = remap(surfaces.get(source), destination);
         const mask = destination.surface.mask;
-        if (frame.width !== mask.width || frame.height !== mask.height) throw new Error("Wrong target dimensions");
+        if (frame.width !== mask.width || frame.height !== mask.height)
+          throw new Error("Wrong target dimensions");
         const a = frame.data,
           b = mask.data;
         let min = 255,
@@ -172,7 +182,10 @@ async function main() {
           ([from, to]) => window.compareSurfaces(from, to),
           [source, target],
         );
-        assert.ok(matched > 0 && matched <= total && range > 15 && different > 1000, source + " to " + target);
+        assert.ok(
+          matched > 0 && matched <= total && range > 15 && different > 1000,
+          source + " to " + target,
+        );
         console.log([source, target, matched, total, ((100 * matched) / total).toFixed(2), 0].join(","));
       }
   } finally {

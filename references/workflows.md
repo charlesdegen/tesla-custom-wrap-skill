@@ -113,14 +113,14 @@ tesla-wrap validate output/holiday/Holiday_Plate.png --asset-type plate
 
 ### Create a wrap in Wrap Studio
 
-Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose the exact template. For a quick start, select **Gallery** and remix a design. Save an open project first if you want a separate copy.
+Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose the exact template. For a quick start, select **Gallery** and remix a design. Save an open project first if you want a separate copy. Gallery backgrounds, AI artwork, AI patterns and raw uploads default to **Full-body artwork → Full body → Seamless wrap**. To upgrade an older design, select its background and choose those settings. Use **Check wrap** to inspect a finished template PNG.
 
 For free-form generation, open **AI artwork** and describe the subject, background, colors and medium. Try “a golden dragon weaving through red clouds, intricate decorative ink.” Choose **Generate wrap**, review the terms, then download the local model once on an unmetered connection. With **Live preview** on, pause after an edit to update the same layer. Use the dice for a different composition or **Stop** to cancel. The small image downloads the square source. **Explore 10** varies the random seed. **Try 10 styles** keeps the original seed and adds ten different art directions. Tap a thumbnail for a larger comparison. Toggle between completed sets without another generation. **Save sheet** downloads the current set of previews. Choosing a result commits one layer edit. Cancel leaves the original project unchanged. To retain one result while experimenting, duplicate the layer and hide the copy. Save a private project before leaving.
 
 1. **Try a pattern instead.** Choose **AI patterns**, enter a pattern and palette, and select a thumbnail. Compare the three alternatives on the car with the arrows. **Cancel** discards them. **Add design** inserts the chosen pattern above earlier patterns. **AI variations** can use a selected layer’s colors. The [AI guide](../docs/editor-roadmap.md) covers model downloads and limits.
-2. **Add artwork.** Choose **Image** or drop a JPG, PNG or WebP up to 25 MiB, 50 megapixels and 16,384 pixels per side. Each layer uses a still frame at up to 2,048 pixels on the longest side. **Remove background** isolates a subject. Brush in **Erase** or **Restore** mode and check against light and dark backgrounds. **Reset mask** returns to the model result. After applying, **Restore** brings back the original working image.
+2. **Add artwork.** Choose **Image** or drop a JPG, PNG or WebP up to 25 MiB, 50 megapixels and 16,384 pixels per side. Each layer uses a still frame at up to 2,048 pixels on the longest side. For a decal, switch **Layout** to **One placement**. **Remove background** isolates a subject. Brush in **Erase** or **Restore** mode and check against light and dark backgrounds. **Reset mask** returns to the model result. After applying, **Restore** brings back the original working image.
 3. **Add lettering.** Choose **Text**, type a name or number and select a typeface and color. Select the layer and choose **Edit text** to change it later. A project supports up to 12 layers within a shared 18 × 1,024² pixel budget including restored sources. Use the arrows to reorder, the eye to show or hide and the padlock to prevent edits. Undo and redo use Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z.
-4. **Position each layer.** In **Move layer**, drag on the paint and pinch or scroll to resize. **Full-body artwork** places the subject on both sets of doors, hood and rear. Choose a target with **Panels**. **Fit subject** estimates the image’s focal point and frames it in the painted band. **Fill panels** uses the centered crop. Both reset position, rotation and scale. Duplicate the layer before trying different placements on different panels. Scale starts at 100% of the fitted image. Under **Image edges**, choose **Blend colors** for a single subject, **Reflect image** for a texture or **Show layer below** to end the layer at the image boundary. For a single decal, scale measures width as a percentage of car length. Adjust rotation and opacity, then set the base color from a swatch or picker. Switch to **Orbit car** to rotate or zoom the camera. For side panels use **Both sides · readable** for lettering and **Both sides · mirrored** for directional graphics. **Repeat across car** tiles a texture along the surface, with a mirrored return at the center of the nose and tail. Both sides of a matched seam sample the same artwork coordinates. A wide gap or sharp change in surface direction still needs visual review.
+4. **Position each layer.** In **Move layer**, drag on the paint and pinch or scroll to resize. **Full-body artwork** places the subject on both sets of doors, hood and rear. Choose a target with **Panels**. **Fit subject** estimates the image’s focal point and frames it in the painted band. **Fill panels** uses the centered crop. Both reset position, rotation and scale. Duplicate the layer before trying different placements on different panels. Uploads and AI artwork start at 100% scale. Pattern recipes set their own scale. Keep **Image edges → Seamless wrap** to carry a design across the corners. Alternatives include **Blend colors** for a soft border, **Reflect image** for a texture or **Show layer below** to end the layer at the image boundary. For a single decal, scale measures width as a percentage of car length. Adjust rotation and opacity, then set the base color from a swatch or picker. Switch to **Orbit car** to rotate or zoom the camera. For side panels use **Both sides · readable** for lettering and **Both sides · mirrored** for directional graphics. **Repeat across car** tiles a texture along the surface, with a mirrored return at the center of the nose and tail. Both sides of a matched seam sample the same artwork coordinates. A wide gap or sharp change in surface direction still needs visual review.
 5. **Check the result.** Choose **Review all six views** for a single comparison of the current lighting, finish and graphics. Select a view to move the editor camera there, or save the preview sheet. Choose **Inspect**. Follow any view shortcuts, then review both doors, roof, wheel openings and corners by eye. The numbered grid and wrap map trace a point on the 3D surface to a pixel in the PNG. The preview mesh supplies positions and normals for each projected layer. Use the [circle grid and alignment checks](../docs/panel-alignment.md) for seams and curved panels. Review the actual result in Paint Shop.
 6. **Keep an editable copy.** Choose **Projects → Save project** before closing or refreshing. Open the downloaded `wrap-*.wrap.json` with **Projects → Open project**. Keep this file private. It includes hidden layers, image names and the working originals behind cutouts. Generated pixels reopen as image layers. Prompts and the live generation session stay out of the project. For public sharing follow the [gallery guide](../community/README.md).
 7. **Export.** Choose **Download wrap PNG** for a 1024 × 1024 PNG, or 1024 × 768 on Cybertruck. The native alpha channel is retained. Above 980,000 bytes, the editor tries reducing RGB precision, then averaging small groups of pixels. Reopen a detail-reduced export under **Check wrap** before transfer. Camera lighting, guides and original photo metadata stay out of the PNG.
@@ -252,6 +252,21 @@ node tests/transfer_browser.cjs http://127.0.0.1:8000/ --all
 python tests/editor_exports.py "$EDITOR_OUTPUT_DIR/transfers" --all --studio
 ```
 
+#### Test seamless full-body exports
+
+Use a fresh output directory. This run downloads all 15 gallery designs, an uploaded landscape, an actual AI pattern and a repeatable image from a substitute generation worker on each of the 12 vehicles. The [free-form generation test](#test-free-form-generation) exercises the real image model separately.
+
+```bash
+export EDITOR_OUTPUT_DIR="$PWD/output/full-body"
+node tests/full_body_browser.cjs http://127.0.0.1:8000/ --all
+node tests/export_pairs.mjs --full-body "$EDITOR_OUTPUT_DIR"/*
+for design in "$EDITOR_OUTPUT_DIR"/*; do
+  python tests/editor_exports.py "$design" --all --studio
+done
+```
+
+The `--full-body` switch also checks Cybertruck’s sharp folds. Omit it when testing the older, separately framed layouts.
+
 #### Test the SpaceX gallery
 
 Use the same browser and mesh settings. The test opens the collection link, switches filters, checks all six designs and checks the white pixels contributed by each of three logo layers. Restoring all three must reproduce the original design pixels. It saves and reopens the layers, imports a legacy illustrated project and downloads native PNGs. The full run splits 12 vehicles between desktop and mobile viewports and exports 72 files.
@@ -259,13 +274,13 @@ Use the same browser and mesh settings. The test opens the collection link, swit
 ```bash
 export EDITOR_OUTPUT_DIR="$PWD/output/space-exports"
 node tests/spacex_browser.cjs http://127.0.0.1:8000/ --all
-node tests/export_pairs.mjs "$EDITOR_OUTPUT_DIR"/spacex-*
+node tests/export_pairs.mjs --full-body "$EDITOR_OUTPUT_DIR"/spacex-*
 for scene in "$EDITOR_OUTPUT_DIR"/spacex-*; do
   python tests/editor_exports.py "$scene" --all --studio
 done
 ```
 
-For a before-and-after comparison, keep a second export folder from the previous release and run `node tests/flight_junctions.mjs "$PREVIOUS_EXPORT_DIR" "$EDITOR_OUTPUT_DIR"`. Both folders must contain the six `spacex-*` subdirectories. See [panel alignment](../docs/panel-alignment.md#full-body-flight-scenes) for the sampling method and limits.
+For a before-and-after comparison, keep a second export folder from the previous release and run `node tests/flight_junctions.mjs "$PREVIOUS_EXPORT_DIR" "$EDITOR_OUTPUT_DIR"`. For the sharp Cybertruck folds, run `node tests/cybertruck_corners.mjs "$PREVIOUS_EXPORT_DIR" "$EDITOR_OUTPUT_DIR"`. Both folders must contain the six `spacex-*` subdirectories. See [panel alignment](../docs/panel-alignment.md#full-body-flight-scenes) for the sampling method and limits.
 
 #### Test curved panels and seam colors
 

@@ -22,6 +22,12 @@ const choice = (value, options) => (options.includes(value) ? value : bad());
 const label = (value, max) =>
   typeof value === "string" && value.trim() && value.length <= max ? value : bad();
 const integer = (value, min, max) => (Number.isInteger(value) ? bounded(value, min, max) : bad());
+// New backgrounds share the same defaults. Older projects keep their
+// serialized edge setting, including the original panel-by-panel layout.
+export function fullBody(scale = 100, muralFit = "cover") {
+  return { layout: "mural", muralPanel: "all", muralEdges: "seamless", muralFit, scale };
+}
+
 export const home = { x: -0.44, y: 0.41, z: -0.03, axis: 1, sign: -1 };
 
 export function lettering({ text, ink, font }) {
@@ -88,7 +94,7 @@ function settings(l) {
       ? {
           muralPanel: choice(l.muralPanel ?? "all", ["all", "sides", "nose", "rear"]),
           muralFit: choice(l.muralFit ?? "cover", ["cover", "subject"]),
-          muralEdges: choice(l.muralEdges ?? "reflect", ["reflect", "soft", "clear"]),
+          muralEdges: choice(l.muralEdges ?? "reflect", ["seamless", "reflect", "soft", "clear"]),
         }
       : {}),
     ...(l.layout === "mural" && l.muralCenter !== undefined

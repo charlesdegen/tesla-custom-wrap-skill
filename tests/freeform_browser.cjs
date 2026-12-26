@@ -126,7 +126,7 @@ async function editing(p) {
   assert.equal(json.layers[0].layout, "mural");
   assert.equal(json.layers[0].scale, 86);
   assert.ok(json.layers[0].muralCenter);
-  assert.equal(json.layers[0].muralEdges, "soft");
+  assert.equal(json.layers[0].muralEdges, "seamless");
   assert.doesNotMatch(buffer.toString(), /phoenix|crystal lotus|jellyfish|prompt/i);
   await p.click("#projectDialog .closeDialog");
   await p.click("#removeArt");

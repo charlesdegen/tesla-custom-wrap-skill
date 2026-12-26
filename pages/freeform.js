@@ -1,7 +1,7 @@
 import { isBackdrop } from "./flight-scenes.js";
 import { saveSheet } from "./review.js";
 import { canvasAsset } from "./artwork.js";
-import { downloadFile, withinBudget } from "./projects.js";
+import { downloadFile, fullBody, withinBudget } from "./projects.js";
 import { clearWeights, hasWeights, modelTerms } from "./diffusion.js";
 
 const $ = (id) => document.getElementById(id);
@@ -153,11 +153,7 @@ export function setupFreeform(host) {
       layers.splice(position, 0, {
         ...host.defaults,
         ...asset,
-        layout: "mural",
-        muralFit: "subject",
-        muralEdges: "soft",
-        muralPanel: "all",
-        scale: 100,
+        ...fullBody(100, "subject"),
         generation: art,
       });
       withinBudget(layers);

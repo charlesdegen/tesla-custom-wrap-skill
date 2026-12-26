@@ -1,5 +1,5 @@
 import { paddedMark, wordmarkAspect } from "./flight-logo.js";
-import { continuousScene, markUV, paintFlight } from "./flight-wrap.js";
+import { isPanorama, markUV, paintPanorama } from "./panorama.js";
 import { subjectCenter } from "./framing.js";
 import { muralUV, muralZones, placement } from "./mural.js";
 // Read only raster formats. Check the frame size before asking the browser
@@ -177,13 +177,15 @@ const subjects = new WeakMap();
 const zones = { sides: 1, nose: 2, rear: 3 };
 export function project(surface, frame, image, state, size) {
   const { positions: p, normals: n, indices } = surface;
-  if (continuousScene(state)) return paintFlight(surface, frame, image, state, size);
   const { anchor: a, scale, rotate, layout } = state;
   const tile = layout === "tile",
-    both = a.axis === 1 && (layout === "copy" || layout === "mirror");
+    both = (layout === "copy" || layout === "mirror") && a.axis === 1;
   const { width: w, height: h, data: source } = image;
   const length = size.z;
   const fit = layout === "mural" && state.muralFit === "subject";
+  if (fit && !subjects.has(image)) subjects.set(image, subjectCenter(image));
+  const focus = fit ? subjects.get(image) : { u: 0.5, v: 0.5 };
+  if (isPanorama(state)) return paintPanorama(surface, frame, image, state, size, focus);
   const mural =
     layout !== "mural"
       ? null
@@ -193,8 +195,6 @@ export function project(surface, frame, image, state, size) {
   const zone = mural && zones[state.muralPanel];
   const panelMap = zone ? muralZones(surface, size) : null;
   const chart = mural ? null : placement(surface, size, a);
-  if (fit && !subjects.has(image)) subjects.set(image, subjectCenter(image));
-  const focus = fit ? subjects.get(image) : { u: 0.5, v: 0.5 };
   const center = state.muralCenter ?? { u: 0.5, v: 0.5 };
   // A single scale in both axes preserves the aspect ratio even outside
   // the subject. Wrapping happens after the rotation in source pixels.

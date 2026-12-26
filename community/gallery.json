@@ -17,7 +17,7 @@
             "axis": 1,
             "sign": -1
           },
-          "layout": "tile",
+          "layout": "mural",
           "rotate": 0,
           "scale": 60,
           "opacity": 100,
@@ -34,7 +34,10 @@
               "#FFE7A6"
             ],
             "seed": 54
-          }
+          },
+          "muralPanel": "all",
+          "muralEdges": "seamless",
+          "muralFit": "cover"
         }
       ]
     }
@@ -57,7 +60,7 @@
             "axis": 1,
             "sign": -1
           },
-          "layout": "tile",
+          "layout": "mural",
           "rotate": -7,
           "scale": 77,
           "opacity": 100,
@@ -74,7 +77,10 @@
               "#FFBF29"
             ],
             "seed": 53
-          }
+          },
+          "muralPanel": "all",
+          "muralEdges": "seamless",
+          "muralFit": "cover"
         }
       ]
     }
@@ -97,7 +103,7 @@
             "axis": 1,
             "sign": -1
           },
-          "layout": "tile",
+          "layout": "mural",
           "rotate": -9,
           "scale": 72,
           "opacity": 100,
@@ -114,7 +120,10 @@
               "#E6F4CC"
             ],
             "seed": 43
-          }
+          },
+          "muralPanel": "all",
+          "muralEdges": "seamless",
+          "muralFit": "cover"
         }
       ]
     }
@@ -143,7 +152,7 @@
           "visible": true,
           "locked": false,
           "muralFit": "cover",
-          "muralEdges": "soft",
+          "muralEdges": "seamless",
           "kind": "pattern",
           "name": "Starship · Mars orbit",
           "scale": 108,
@@ -272,7 +281,7 @@
           "visible": true,
           "locked": false,
           "muralFit": "cover",
-          "muralEdges": "soft",
+          "muralEdges": "seamless",
           "kind": "pattern",
           "name": "Mechazilla · The catch",
           "scale": 74,
@@ -401,7 +410,7 @@
           "visible": true,
           "locked": false,
           "muralFit": "cover",
-          "muralEdges": "soft",
+          "muralEdges": "seamless",
           "kind": "pattern",
           "name": "Falcon Heavy · Ascent",
           "scale": 111,
@@ -530,7 +539,7 @@
           "visible": true,
           "locked": false,
           "muralFit": "cover",
-          "muralEdges": "soft",
+          "muralEdges": "seamless",
           "kind": "pattern",
           "name": "Dragon · Aurora",
           "scale": 104,
@@ -659,7 +668,7 @@
           "visible": true,
           "locked": false,
           "muralFit": "cover",
-          "muralEdges": "soft",
+          "muralEdges": "seamless",
           "kind": "pattern",
           "name": "Starbase · Night launch",
           "scale": 74,
@@ -788,7 +797,7 @@
           "visible": true,
           "locked": false,
           "muralFit": "cover",
-          "muralEdges": "soft",
+          "muralEdges": "seamless",
           "kind": "pattern",
           "name": "Mars · First outpost",
           "scale": 81,
@@ -911,7 +920,7 @@
             "axis": 1,
             "sign": -1
           },
-          "layout": "tile",
+          "layout": "mural",
           "rotate": 0,
           "scale": 61,
           "opacity": 100,
@@ -928,7 +937,10 @@
               "#FFD892"
             ],
             "seed": 60
-          }
+          },
+          "muralPanel": "all",
+          "muralEdges": "seamless",
+          "muralFit": "cover"
         }
       ]
     }
@@ -951,7 +963,7 @@
             "axis": 1,
             "sign": -1
           },
-          "layout": "tile",
+          "layout": "mural",
           "rotate": 14,
           "scale": 80,
           "opacity": 100,
@@ -968,7 +980,10 @@
               "#59D3C1"
             ],
             "seed": 55
-          }
+          },
+          "muralPanel": "all",
+          "muralEdges": "seamless",
+          "muralFit": "cover"
         }
       ]
     }
@@ -991,7 +1006,7 @@
             "axis": 1,
             "sign": -1
           },
-          "layout": "tile",
+          "layout": "mural",
           "rotate": 4,
           "scale": 71,
           "opacity": 100,
@@ -1008,7 +1023,10 @@
               "#91D6AF"
             ],
             "seed": 56
-          }
+          },
+          "muralPanel": "all",
+          "muralEdges": "seamless",
+          "muralFit": "cover"
         }
       ]
     }
@@ -1031,7 +1049,7 @@
             "axis": 1,
             "sign": -1
           },
-          "layout": "tile",
+          "layout": "mural",
           "rotate": -15,
           "scale": 66,
           "opacity": 100,
@@ -1048,7 +1066,10 @@
               "#FF885C"
             ],
             "seed": 66
-          }
+          },
+          "muralPanel": "all",
+          "muralEdges": "seamless",
+          "muralFit": "cover"
         }
       ]
     }
@@ -1071,7 +1092,7 @@
             "axis": 1,
             "sign": -1
           },
-          "layout": "tile",
+          "layout": "mural",
           "rotate": 12,
           "scale": 75,
           "opacity": 100,
@@ -1088,7 +1109,10 @@
               "#F8E2BA"
             ],
             "seed": 63
-          }
+          },
+          "muralPanel": "all",
+          "muralEdges": "seamless",
+          "muralFit": "cover"
         }
       ]
     }
@@ -1111,7 +1135,7 @@
             "axis": 1,
             "sign": -1
           },
-          "layout": "tile",
+          "layout": "mural",
           "rotate": 11,
           "scale": 72,
           "opacity": 100,
@@ -1128,7 +1152,10 @@
               "#1DCCE5"
             ],
             "seed": 64
-          }
+          },
+          "muralPanel": "all",
+          "muralEdges": "seamless",
+          "muralFit": "cover"
         }
       ]
     }

@@ -125,7 +125,9 @@ async function vehicle(page, slug, meta, grid) {
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.click("#addArt")]);
   await chooser.setFiles({ name: "alignment.png", mimeType: "image/png", buffer: grid });
   await page.waitForSelector("#downloadWrap:enabled");
-  await page.selectOption("#layout", "mural");
+  assert.equal(await page.inputValue("#layout"), "mural");
+  assert.equal(await page.inputValue("#muralEdges"), "seamless");
+  await page.selectOption("#muralEdges", "reflect");
   assert.equal(await page.inputValue("#muralPanel"), "all");
   let lastWrap, lastProof;
   for (const mode of modes) {

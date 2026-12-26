@@ -74,6 +74,7 @@ async function check(slug, meta, verify) {
   await verify(slug, surface, size);
 }
 
-export async function eachSurface(verify) {
-  for (const [slug, meta] of Object.entries(catalog)) await check(slug, meta, verify);
+export async function eachSurface(verify, onlySlug) {
+  for (const [slug, meta] of Object.entries(catalog))
+    if (!onlySlug || slug === onlySlug) await check(slug, meta, verify);
 }

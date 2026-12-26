@@ -231,6 +231,9 @@ async function check(browser, catalog, slug, mode) {
     page.on("websocket", (socket) => requests.push(socket.url()));
 
     await artwork(page, phone ? "jpeg" : mode === "direct" ? "webp" : "png");
+    assert.equal(await page.inputValue("#layout"), "mural");
+    assert.equal(await page.inputValue("#muralEdges"), "seamless");
+    await page.selectOption("#layout", "single");
     if (!(await page.isChecked("#truecolor"))) await click(page, "#truecolor");
     await page.fill("#baseColor", "#352369");
     await page.fill("#scale", "30");

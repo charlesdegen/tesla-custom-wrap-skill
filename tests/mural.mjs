@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { project } from "../pages/artwork.js";
 import { eachSurface } from "./surfaces.mjs";
 import { muralUV, muralZones } from "../pages/mural.js";
-import { tilePartners } from "../pages/surface.js";
+import { bodyPairs, edgePairs, tilePartners } from "../pages/surface.js";
 
 // Collect image coordinates over broad regions in physical camera space.
 // Native UV axes vary by trim, including the rotated Model Y L hatch.
@@ -65,6 +65,7 @@ function check(slug, surface, size) {
     slug + " incomplete panel selection",
   );
   checkFlight(slug, surface, size, zones);
+  checkPanorama(slug, surface, size);
   const original = checkMap(slug, surface, size, zones, false);
   const fitted = checkMap(slug, surface, size, zones, true);
   assert.ok(
@@ -115,6 +116,58 @@ function checkFlight(slug, surface, size, zones) {
     console.log("Flight gradient", slug, jumps.length, "transitions, p95", p95);
     assert.ok(p95 <= 15, slug + " abrupt gradient at end of side panel");
   }
+}
+
+// Test the source stamp before base paint, antialias padding or PNG
+// reduction could hide lost alpha, missed regions or mismatched corners.
+function checkPanorama(slug, surface, size) {
+  const { mask, indices, positions: p } = surface;
+  const data = new Uint8ClampedArray(mask.data.length);
+  const pairs = bodyPairs(surface, size.z);
+  const smooth = edgePairs(surface, size.z);
+  assert.equal(new Set(pairs).size, pairs.length, slug + " reused seam sample");
+  assert.deepEqual(pairs.slice(0, smooth.length), smooth);
+  if (slug === "cybertruck") {
+    const sideEnd = [0, 0, 0, 0];
+    for (let k = smooth.length; k < pairs.length; k += 2) {
+      const i = pairs[k] * 3;
+      sideEnd[Number(p[i] > 0) + 2 * Number(p[i + 2] > 0)]++;
+    }
+    assert.ok(
+      sideEnd.every((n) => n > 60),
+      "Missing Cybertruck fold " + sideEnd,
+    );
+  }
+  const tiny = { width: 1, height: 1, data: new Uint8ClampedArray([45, 85, 115, 127]) };
+  const base = {
+    layout: "mural",
+    muralEdges: "seamless",
+    muralPanel: "all",
+    scale: 100,
+    rotate: 0,
+    kind: "image",
+  };
+  assert.equal(project(surface, { data }, tiny, base, size), indices.length);
+  for (const i of indices) {
+    if (data[4 * i] !== 45 || data[4 * i + 1] !== 85 || data[4 * i + 2] !== 115 || data[4 * i + 3] !== 127)
+      assert.fail(slug + " lost premultiplied RGBA at " + i);
+  }
+  const input = { width: 23, height: 37, data: new Uint8ClampedArray(23 * 37 * 4) };
+  for (let i = 0; i < input.data.length; i += 4) input.data.set([i % 197, i % 211, i % 157, 255], i);
+  for (const settings of [{}, { muralFit: "subject" }, { kind: "pattern", recipe: { style: "racing" } }]) {
+    const l = { ...base, ...settings, scale: 63, rotate: 24, muralCenter: { u: 0.45, v: 0.56 } };
+    assert.equal(project(surface, { data }, input, l, size), indices.length);
+    const packed = new Uint32Array(data.buffer);
+    for (let k = 0; k < pairs.length; k += 2)
+      if (packed[pairs[k]] !== packed[pairs[k + 1]]) assert.fail(slug + " seamless pair " + k / 2);
+  }
+  console.log(
+    "PASS",
+    slug,
+    "seamless wrap",
+    pairs.length / 2,
+    "pairs, partial alpha, portrait, subject and pattern",
+  );
 }
 
 function checkMap(slug, surface, size, zones, fit) {
