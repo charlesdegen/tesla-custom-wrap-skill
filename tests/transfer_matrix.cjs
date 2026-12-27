@@ -112,7 +112,7 @@ async function main() {
     // Record the actual surfaces passed to the editor after material
     // classification and ground alignment. No GLB or DOM mock.
     await page.evaluate(async () => {
-      const { editor } = await import("./studio.js?v=3");
+      const { editor } = await import("./studio.js?v=4");
       const { buildSurface } = await import("./surface.js");
       const { remap } = await import("./remap.js");
       const surfaces = new Map();

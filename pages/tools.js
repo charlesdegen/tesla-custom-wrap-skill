@@ -272,11 +272,14 @@ function gallery(host, catalog) {
     flights = false;
   const cards = new Map();
   const legacy = (show) => {
-    for (const id of ["galleryGrid", "galleryStatus", "galleryDownloads", "submitDesign"])
+    for (const id of ["galleryGrid", "galleryStatus", "submitDesign"])
       $(id).hidden = !show;
   };
   let revision = 0;
-  const hideCollection = collectionPicker(remix, () => {
+  const hideCollection = collectionPicker(remix, (group, racing) => {
+    const params = new URLSearchParams({ vehicle: host.slug, gallery: group.toLowerCase() });
+    if (racing) params.set("edition", "race");
+    $("galleryDownloads").href = "./gallery/?" + params;
     revision++;
     legacy(false);
     $("galleryAll").setAttribute("aria-pressed", "false");
@@ -287,6 +290,7 @@ function gallery(host, catalog) {
     revision++;
     hideCollection();
     legacy(true);
+    $("galleryDownloads").href = "./gallery/?vehicle=" + host.slug;
     flights = active;
     populate();
     $("galleryAll").setAttribute("aria-pressed", String(!active));
@@ -307,13 +311,10 @@ function gallery(host, catalog) {
       if (initialDoc && (initialDoc !== host.doc || !host.canGenerate)) return;
       if (!host.ready) throw new Error("Wait for the 3D vehicle to load.");
       host.install(doc, host.slug);
-      const url = "./gallery/?" + new URLSearchParams(
-        entry.collection ? { vehicle } : { vehicle, design: entry.id },
-      );
       const link = new URLSearchParams({ vehicle, design: entry.id });
       if (entry.racing) link.set("edition", "race");
       history.replaceState(null, "", "?" + link);
-      $("downloads").href = $("galleryDownloads").href = url;
+      $("downloads").href = $("galleryDownloads").href = "./gallery/?" + link;
       close("galleryDialog");
       if (entry.collection || entry.id.startsWith("spacex-")) host.side();
     } catch (error) {

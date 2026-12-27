@@ -1,6 +1,6 @@
 # Wrap Studio gallery
 
-**[Preview and download](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/)** · Pick the exact trim to see all 15 public designs on your Tesla. Select a view to enlarge it, then download one PNG or all 15 for that trim. **Edit in Studio** opens the same design as an editable project. A gallery link includes only the vehicle and the published design ID. Personal changes stay in your project.
+**[Preview and download](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/)** · Pick the exact trim to see 15 Studio and SpaceX wraps plus 204 team and tech designs. Select any of the six views to enlarge it. Download one PNG, a trim pack or a [complete team edition](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/team-gallery-v2). **Edit in Studio** opens the same design as an editable project. A gallery link includes the vehicle, published design ID and optional Racing edition. Personal changes stay in your project.
 
 [Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose a gallery design to remix. Try **Alpine Glow** for a sunset over the mountain ridges, **Chicane** for a racing stripe or **Deep Current** for flowing lines. All 15 starters are credited to Wrap Studio.
 

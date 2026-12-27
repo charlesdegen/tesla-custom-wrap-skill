@@ -1,3 +1,70 @@
+// Both the interactive viewer and gallery exporter use this exact paint surface.
+// CLI template masks use luminance. Pages uses the sample image's alpha channel.
+export function paintGeometry(THREE, car, mask, channel) {
+  const bounds = new THREE.Box3().setFromObject(car, true);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  car.position.sub(center);
+  car.position.y += size.y / 2;
+  car.updateMatrixWorld(true);
+  const panels = [];
+  // A wheel well or return face can collapse onto one UV point, even
+  // inside the mask. Drawing it with the wrap would smear that one color
+  // across the part. Exclude the same zero-area faces as the editor.
+  const native = mask.data;
+  let trimTriangles = 0;
+  function nearMask(u, v) {
+    const x = Math.floor(u * mask.width),
+      y = Math.floor(v * mask.height);
+    for (let r = 0; r <= 4; ++r) {
+      for (let i = -r; i <= r; ++i) {
+        const col = x + i;
+        if (col < 0 || col >= mask.width) continue;
+        const dy = r - Math.abs(i);
+        if (
+          native[4 * ((y - dy) * mask.width + col) + channel] > 128 ||
+          native[4 * ((y + dy) * mask.width + col) + channel] > 128
+        )
+          return true;
+      }
+    }
+    return false;
+  }
+  function classify(geometry) {
+    const uv = geometry.getAttribute("uv"),
+      index = geometry.index;
+    if (!uv) throw new Error("Missing paint UVs");
+    const paint = [],
+      trim = [];
+    const count = index ? index.count : uv.count;
+    for (let i = 0; i < count; i += 3) {
+      const a = index ? index.getX(i) : i,
+        b = index ? index.getX(i + 1) : i + 1,
+        c = index ? index.getX(i + 2) : i + 2;
+      const ax = uv.getX(a), ay = uv.getY(a);
+      const bx = uv.getX(b), by = uv.getY(b);
+      const cx = uv.getX(c), cy = uv.getY(c);
+      const area = ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) * mask.width * mask.height;
+      const mapped = Math.abs(area) >= 1e-9 && nearMask((ax + bx + cx) / 3, (ay + by + cy) / 3);
+      (mapped ? paint : trim).push(a, b, c);
+    }
+    if (!trim.length) return;
+    geometry.setIndex(paint.concat(trim));
+    geometry.clearGroups();
+    geometry.addGroup(0, paint.length, 0);
+    geometry.addGroup(paint.length, trim.length, 1);
+    trimTriangles += trim.length / 3;
+  }
+  car.traverse((obj) => {
+    if (obj.isMesh && obj.material.name === "Tesla_Wrap") {
+      classify(obj.geometry);
+      panels.push(obj);
+    }
+  });
+  if (!panels.length) throw new Error("No paint surfaces");
+  return { size, panels, trimTriangles };
+}
+
 const byId = (id) => document.getElementById(id);
 
 // Both the standalone CLI page and GitHub Pages use this renderer. The public
@@ -322,12 +389,7 @@ export function mountViewer(meta, initial, mask, options = {}) {
     signal.throwIfAborted();
     if (renderer.getContext().isContextLost()) throw new Error("WebGL context lost while loading");
     const car = model.scene;
-    const bounds = new THREE.Box3().setFromObject(car, true);
-    const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
-    car.position.sub(center);
-    car.position.y += size.y / 2;
-    car.updateMatrixWorld(true);
+    const { size, panels, trimTriangles } = paintGeometry(THREE, car, maskData, channel);
     const controls = new OrbitControls(camera, canvas);
     let dirty = true;
     controls.enablePan = false;
@@ -349,65 +411,14 @@ export function mountViewer(meta, initial, mask, options = {}) {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.flipY = false;
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const panels = [],
-      tires = [];
-    // A wheel well or return face can collapse onto one UV point, even
-    // inside the mask. Drawing it with the wrap would smear that one color
-    // across the part. Exclude the same zero-area faces as the editor.
-    const native = maskData.data;
+    const tires = [];
     const seam = new THREE.MeshStandardMaterial({ color: 0x25282c, roughness: 0.54 });
-    let trimTriangles = 0;
-    function nearMask(u, v) {
-      const x = Math.floor(u * meta.width),
-        y = Math.floor(v * meta.height);
-      for (let r = 0; r <= 4; ++r) {
-        for (let i = -r; i <= r; ++i) {
-          const col = x + i;
-          if (col < 0 || col >= meta.width) continue;
-          const dy = r - Math.abs(i);
-          if (
-            native[4 * ((y - dy) * meta.width + col) + channel] > 128 ||
-            native[4 * ((y + dy) * meta.width + col) + channel] > 128
-          )
-            return true;
-        }
-      }
-      return false;
-    }
-    function classify(geometry) {
-      const uv = geometry.getAttribute("uv"),
-        index = geometry.index;
-      if (!uv) throw new Error("Missing paint UVs");
-      const paint = [],
-        trim = [];
-      const count = index ? index.count : uv.count;
-      for (let i = 0; i < count; i += 3) {
-        const a = index ? index.getX(i) : i,
-          b = index ? index.getX(i + 1) : i + 1,
-          c = index ? index.getX(i + 2) : i + 2;
-        const ax = uv.getX(a), ay = uv.getY(a);
-        const bx = uv.getX(b), by = uv.getY(b);
-        const cx = uv.getX(c), cy = uv.getY(c);
-        const area = ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) * meta.width * meta.height;
-        const mapped = Math.abs(area) >= 1e-9 && nearMask((ax + bx + cx) / 3, (ay + by + cy) / 3);
-        (mapped ? paint : trim).push(a, b, c);
-      }
-      if (!trim.length) return;
-      geometry.setIndex(paint.concat(trim));
-      geometry.clearGroups();
-      geometry.addGroup(0, paint.length, 0);
-      geometry.addGroup(paint.length, trim.length, 1);
-      trimTriangles += trim.length / 3;
-    }
     const truck = meta.model === "cybertruck";
     const performance = /performance|plaid/.test(meta.model);
     car.traverse((obj) => {
       if (!obj.isMesh) return;
       const m = obj.material;
-      if (m.name === "Tesla_Wrap") {
-        classify(obj.geometry);
-        panels.push(obj);
-      } else if (/tire/i.test(m.name)) {
+      if (/tire/i.test(m.name)) {
         tires.push(new THREE.Box3().setFromObject(obj, true).getCenter(new THREE.Vector3()));
         m.color.set(0x232429);
         m.roughness = 0.83;
@@ -449,7 +460,6 @@ export function mountViewer(meta, initial, mask, options = {}) {
       }
     });
     canvas.dataset.trimTriangles = String(trimTriangles);
-    if (!panels.length) throw new Error("No paint surfaces");
     const finishes = { glossy: [0.31, 0.15], metallic: [0.32, 0.64], satin: [0.49, 0.15], matte: [0.84, 0.03] };
     let material;
     function finish() {

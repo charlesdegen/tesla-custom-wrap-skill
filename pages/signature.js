@@ -12,7 +12,7 @@ function context(width, height) {
 
 async function readMark(record) {
   const image = new Image();
-  const url = "./marks/" + record.file + "?v=" + record.revision;
+  const url = new URL("./marks/" + record.file + "?v=" + record.revision, import.meta.url).href;
   image.src = url;
   try {
     await image.decode();

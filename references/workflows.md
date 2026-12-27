@@ -140,7 +140,7 @@ Open `?vehicle=cybertruck&gallery=nfl` for a collection or `?vehicle=cybertruck&
 
 [Source records](../pages/marks/README.md) supply the local logo, colors and background for each ID. The build merges these with the original name and search metadata into `collections-v2.json`. The browser requests marks only after a collection, project or design is opened. New projects store an allowlisted `livery-v2` ID and optional Racing edition. The original [catalog](../pages/collections.json) and `livery-v1` renderer preserve the earlier artwork when loading saved projects. System fonts can affect lettering across devices.
 
-The standalone download gallery contains the 15 original designs per trim and links to the team and tech collections for the chosen trim. Generate team and tech PNGs in Studio. Its 102 new designs are separate from the 180-file download ZIP.
+The [download gallery](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=cybertruck&design=nfl-49ers&edition=race) accepts the same team and trim parameters. Select any shot for the enlarged six-angle review. **Download PNG** runs the shared compositor on demand, using the selected mesh and mask without a WebGL context. **Edit in Studio** carries the vehicle, design and edition into the 3D editor. **All 204 for this trim** downloads both layouts for the chosen vehicle. ZIP files contain the original exports used for the review. Use the ZIP if your device cannot prepare the PNG or you need the exact archived file. Each vehicle still has a separate 15-design Studio and SpaceX pack.
 
 ### Check a PNG in Wrap Studio
 
@@ -210,6 +210,31 @@ PAGES_EVIDENCE_DIR=output/local node tests/startup.cjs http://127.0.0.1:8000/ --
 The test opens a fresh browser context per navigation, waits for an enabled camera and a painted body pixel, then switches to the side view. It reports each trim’s median, every individual result and resource timings in `startup.json`. The optional budget fails the command if any trim’s median reaches the threshold. One second is the target. Network throughput, server latency and GPU startup affect the result. The heaviest trim alone requires about 36.3 megabits of mesh data on its first visit.
 
 ### Publish the download gallery
+
+#### Team and tech downloads
+
+The [team release](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/team-gallery-v2) includes two edition ZIPs, twelve trim ZIPs, [a CSV index](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/download/team-gallery-v2/Gallery.csv), SHA-256 checksums and a preview bundle. The Pages build checks the bundle hash, vehicle masks, model revisions, mark catalog and expected paths. Set `WRAP_TEAM_BUNDLE` to a local copy of `Team-Tech-Views.zip` to avoid downloading it again. The gallery loads small WebP views for the selected wrap. Only individual PNG export needs the shared mesh loader. Browsing and bulk downloads work without it.
+
+To reproduce from an existing team release, use its pinned Studio build and both edition ZIPs. Put them in `$ARCHIVE` alongside the build’s `collections-v2.json`. For each edition, copy the ZIP’s `Catalog.csv` to `Signature-catalog.csv` or `Racing-catalog.csv` and copy its checksum line from `SHA256SUMS.txt` into a file with the ZIP’s basename and the extension `.sha256`. Use a fresh `$OUTPUT` directory. Serve the matching build at the URL below. The renderer uses the same Playwright and Chrome setup as the [browser checks](#test-the-package).
+
+```bash
+python pages/team_assets.py packs "$ARCHIVE" "$OUTPUT"
+node scripts/render_team_gallery.cjs http://127.0.0.1:8000/ "$OUTPUT"
+python pages/team_assets.py views "$OUTPUT"
+```
+
+The packer verifies the original PNG masks and catalog hashes, creates one 204-file ZIP per vehicle and writes the native PNGs for rendering. Chrome reopens each PNG on the selected vehicle and captures three-quarter, left, right, front, rear and top views as 768 × 512 WebPs. The last command checks each image against its capture log, rejects missing or duplicate angle sets and prints the bundle size and SHA-256. Repeating a render on another GPU or Chrome version can change the WebP bytes.
+
+For a new release, use a new tag and update `RELEASE` in `pages/team_assets.py` before packaging. Use fresh verified exports for changed designs. Pin `SIZE` and `DIGEST` from the generated bundle, then rebuild and test before publishing. Keep large PNG archives in Releases. Check the expanded Pages build against [GitHub’s size limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+
+```bash
+WRAP_TEAM_BUNDLE="$OUTPUT/release/Team-Tech-Views.zip" python pages/build.py --output dist/pages
+node tests/team_gallery.cjs http://127.0.0.1:8000/ --all
+```
+
+The full run decodes 14,688 camera images and compares 2,448 real Chrome PNG downloads with the pinned release manifest. Use the original export environment for exact PNG bytes. Without `--all`, it checks 96 downloads covering both editions and all four groups on every trim. For a focused run, `--from=0 --to=1` checks the first trim only.
+
+#### Studio and SpaceX downloads
 
 The Pages build reads [a pinned release archive](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/gallery-v1) of the 180 PNGs and 1,080 rendered views. Set `WRAP_GALLERY_BUNDLE` to a local copy of `gallery-v1.zip` to reuse it. Both paths check the same byte count and SHA-256. The [installer](https://github.com/charlesdegen/tesla-custom-wrap-skill/blob/main/pages/gallery_assets.py) checks recipe and mask consistency, then builds one ZIP per trim and a complete collection. Only the selected six JPEGs load on a normal gallery visit. The PNGs and archives download on request.
 

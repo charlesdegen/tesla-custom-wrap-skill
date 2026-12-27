@@ -8,25 +8,43 @@
       name="description"
       content="Pick a Tesla model and trim, review each wrap from six angles and download a Paint Shop PNG or a complete set for your vehicle."
     />
-    <title>Full-body wraps · Wrap Studio for Tesla</title>
+    <title>Wrap gallery · Wrap Studio for Tesla</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232654da'/%3E%3Cpath d='m5 12 11-6 11 6-11 6zM5 17l11 6 11-6M5 22l11 6 11-6' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="./gallery.css" />
-    <script type="module" src="./gallery.js"></script>
+    <link rel="stylesheet" href="./gallery.css?v=2" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../vendor/three.module.js",
+          "three/addons/": "../vendor/",
+          "../signature.js": "../signature.js?v=2",
+          "../collections.js": "../collections.js?v=2",
+          "../viewer.js": "../viewer.js?v=2"
+        }
+      }
+    </script>
+    <script type="module" src="./gallery.js?v=2"></script>
   </head>
   <body>
     <header>
       <div class="title">
-        <h1>Full-body wraps</h1>
-        <p>15 designs for 12 Tesla templates. Select a view to enlarge it.</p>
+        <img id="badge" alt="" hidden />
+        <div>
+          <h1 id="name">Wrap gallery</h1>
+          <p id="description">219 designs per Tesla template. Select an angle to enlarge it.</p>
+        </div>
       </div>
       <nav aria-label="Selected wrap" hidden>
         <a id="png" class="primary" download>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
           Download PNG
         </a>
+        <button id="saveWrap" class="primary" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
+          <span>Download PNG</span>
+        </button>
         <a id="studio"
           >Edit in Studio <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg
         ></a>
@@ -38,10 +56,17 @@
           </svg>
         </button>
       </nav>
+      <div id="categories" role="group" aria-label="Collection" hidden>
+        <button data-group="original" aria-pressed="true">Studio <span>+ SpaceX</span></button>
+        <button data-group="mlb" aria-pressed="false">MLB</button>
+        <button data-group="nba" aria-pressed="false">NBA</button>
+        <button data-group="nfl" aria-pressed="false">NFL</button>
+        <button data-group="tech" aria-pressed="false">Tech</button>
+      </div>
       <section aria-label="Wrap selection" hidden>
         <label for="model">Tesla model and trim<select id="model"></select></label>
         <div>
-          <label for="design">Design</label>
+          <label for="design" id="designLabel">Design</label>
           <div class="choose">
             <select id="design"></select>
             <button id="prevDesign" aria-label="Previous design" title="Previous design">
@@ -52,41 +77,62 @@
             </button>
           </div>
         </div>
+        <div id="editions" hidden>
+          <span id="styleLabel">Edition</span>
+          <div role="group" aria-labelledby="styleLabel">
+            <button data-edition="signature" aria-pressed="true">Signature</button>
+            <button data-edition="race" aria-pressed="false">Racing</button>
+          </div>
+        </div>
         <output id="stats" for="model design"></output>
       </section>
     </header>
     <noscript
       >Enable JavaScript to select a trim, or
-      <a href="./Tesla-Gallery.zip" download>download all 180 PNGs</a>.</noscript
+      <a href="https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/team-gallery-v2"
+        >get the team and tech ZIPs</a
+      >
+      or <a href="./Tesla-Gallery.zip" download>download the 180 Studio and SpaceX PNGs</a>.</noscript
     >
     <p id="fallback" role="alert" hidden>
       This link has an unknown vehicle or design. Check the selection above before downloading.
     </p>
     <p id="loading" role="status">Loading the gallery…</p>
     <div id="message" role="status"></div>
-    <nav class="teams" aria-label="Open editable templates in the 3D studio">
-      <strong>Design in 3D</strong>
-      <a data-team="mlb" href="../?gallery=mlb">MLB</a>
-      <a data-team="nba" href="../?gallery=nba">NBA</a>
-      <a data-team="nfl" href="../?gallery=nfl">NFL</a>
-      <a data-team="tech" href="../?gallery=tech">Tech</a>
-    </nav>
+    <p id="teamError" role="alert" hidden>
+      Team collections couldn’t load. <a href="">Retry</a> or
+      <a href="https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/team-gallery-v2"
+        >browse the ZIPs</a
+      >.
+    </p>
     <main id="views" aria-label="Six views of the selected wrap"></main>
-    <footer>
-      <div class="packs" hidden>
-        <a id="pack" download></a>
-        <a id="allWraps" href="./Tesla-Gallery.zip" download></a>
+    <div class="packs" hidden>
+      <a id="pack" download></a>
+      <a id="allWraps" href="./Tesla-Gallery.zip" download></a>
+      <a id="otherEdition" hidden></a>
+    </div>
+    <aside id="browse" aria-labelledby="collectionHeading" hidden>
+      <div class="browseTitle">
+        <h2 id="collectionHeading"></h2>
+        <input type="search" id="search" autocomplete="off" aria-label="Search this collection" />
       </div>
+      <div id="clubs"></div>
+      <p id="empty" role="status" hidden>No matches. Try another name or city.</p>
+    </aside>
+    <footer>
       <p>
-        Only the PNG goes to Paint Shop. For USB, unzip the pack and copy one <strong>Wraps</strong> folder to
-        the drive’s root. Choose Studio (9 designs) or SpaceX (6 designs). Keep up to 10 per source.
+        Use the PNG in Paint Shop. For USB, unzip your pack and copy one <strong>Wraps</strong> folder to the
+        drive’s root. Keep up to 10 files per source.
         <a
           href="https://github.com/charlesdegen/tesla-custom-wrap-skill/blob/main/references/tesla-wrap-specs.md#transfer-a-wrap"
           >Transfer guide</a
         >
       </p>
       <p>
-        Check the fit in the car. Independent fan designs. Meshes by
+        Check the fit in the car. Independent fan designs.
+        <a href="https://github.com/charlesdegen/tesla-custom-wrap-skill/tree/main/pages/marks"
+          >Logo and color sources</a
+        >. Meshes by
         <a
           href="https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models"
           >Wrap Factory</a

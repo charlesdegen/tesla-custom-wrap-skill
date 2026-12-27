@@ -18,7 +18,7 @@
 }
 [hidden],
 #message:empty {
-  display: none;
+  display: none !important;
 }
 body {
   margin: 0 auto;
@@ -37,7 +37,7 @@ p {
 }
 header {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 20px;
 }
@@ -52,7 +52,8 @@ nav,
 }
 button,
 select,
-nav a {
+nav a,
+#saveWrap {
   font: inherit;
   font-weight: 550;
   color: var(--ink);
@@ -64,7 +65,8 @@ nav a {
   min-width: 0;
 }
 button,
-nav a {
+nav a,
+#saveWrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -109,14 +111,13 @@ nav a:hover {
 section {
   grid-column: 1/-1;
   display: grid;
-  grid-template-columns: minmax(330px, 1.1fr) minmax(340px, 1fr) auto;
+  grid-template-columns: minmax(310px, 1fr) minmax(340px, 1fr) minmax(210px, auto);
   gap: 16px;
   align-items: end;
-  margin-top: 20px;
-  border-top: 1px solid var(--rule);
-  padding-top: 18px;
+  margin-top: 14px;
 }
-label {
+label,
+#styleLabel {
   font-size: 14px;
   font-weight: 600;
   display: block;
@@ -255,6 +256,7 @@ dialog img {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
+  #editions,
   #stats {
     grid-column: 1/-1;
     text-align: left;
@@ -269,7 +271,7 @@ dialog img {
     grid-template-columns: minmax(0, 1fr);
   }
   nav {
-    grid-row: 3;
+    grid-row: 4;
     margin-top: 14px;
   }
   main {
@@ -287,7 +289,6 @@ dialog img {
   section {
     grid-template-columns: minmax(0, 1fr);
     margin-top: 14px;
-    padding-top: 12px;
     gap: 10px;
   }
   select {
@@ -297,9 +298,10 @@ dialog img {
     margin-top: 9px;
     gap: 6px;
     display: grid;
-    grid-template-columns: 1.12fr 1fr auto;
+    grid-template-columns: 1.12fr 1fr 42px;
   }
-  nav a {
+  nav a,
+  #saveWrap {
     font-size: 14px;
     padding: 0 6px;
     gap: 4px;
@@ -331,10 +333,12 @@ dialog img {
   }
 }
 @media (max-width: 420px) {
-  nav a svg {
+  nav a svg,
+  #saveWrap svg {
     display: none;
   }
-  nav a {
+  nav a,
+  #saveWrap {
     font-size: 13px;
     padding: 0 3px;
   }
@@ -364,17 +368,228 @@ dialog img {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.teams {
+.title {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin: 14px auto;
-  justify-content: center;
-  font-size: 14px;
+  gap: 16px;
 }
-.teams a {
-  padding: 6px 8px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+#badge {
+  flex-shrink: 0;
+  width: 76px;
+  aspect-ratio: 1;
+  padding: 9px;
+  object-fit: contain;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+}
+#categories {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 4px;
+  padding-top: 14px;
+  margin: 16px 0 0;
+  border-top: 1px solid var(--rule);
+}
+#categories button {
+  width: auto;
+  height: 38px;
+  padding: 0 18px;
+  gap: 5px;
+  background: transparent;
+  color: var(--secondary);
+  border-color: transparent;
+}
+#categories button[aria-pressed="true"] {
+  color: white;
+  background: var(--ink);
+}
+#categories button:hover {
+  border-color: var(--control);
+}
+#editions > div {
+  display: flex;
+  gap: 2px;
+  margin-top: 6px;
+  background: #e7ecf4;
+  padding: 4px;
+  border-radius: 11px;
+}
+#editions button {
+  height: 38px;
+  flex: 1;
+  padding: 0 10px;
+  border: none;
+  color: var(--secondary);
+  background: transparent;
+  border-radius: 8px;
+}
+#editions button[aria-pressed="true"] {
+  box-shadow: 0 1px 4px #11213c22;
+  background: white;
+  color: var(--blue);
+}
+#saveWrap {
+  width: auto;
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+#saveWrap:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+#saveWrap:hover {
+  background: #113eaa;
+}
+.packs {
+  margin-bottom: 18px;
+}
+#browse {
+  padding: 22px 0;
+  border-top: 1px solid var(--rule);
+}
+.browseTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.browseTitle h2 {
+  font-size: 21px;
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+#search {
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--control);
+  padding: 0 12px;
+  font: inherit;
+  width: min(100%, 320px);
+}
+#clubs {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+#clubs button {
+  width: 100%;
+  display: flex;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+  padding: 7px;
+  gap: 10px;
+  height: auto;
+  font-size: 14px;
+  line-height: 1.25;
+  border-color: var(--rule);
+}
+#clubs button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--blue);
+  color: var(--blue);
+}
+#clubs img {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+#views img {
+  aspect-ratio: 3/2;
+  background: #f1f3f6;
+}
+#views button.failed {
+  aspect-ratio: 3/2;
+}
+#views button.failed img {
+  visibility: hidden;
+}
+#views button.failed span {
+  color: #963507;
+}
+@media (max-width: 1040px) {
+  #editions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  #editions > div {
+    flex: 1;
+    max-width: 300px;
+    margin: 0;
+  }
+  .title {
+    gap: 10px;
+  }
+  h1 {
+    font-size: 26px;
+  }
+  #badge {
+    width: 60px;
+  }
+}
+@media (max-width: 730px) {
+  #categories {
+    padding-top: 10px;
+    margin-top: 10px;
+    justify-content: space-between;
+    gap: 0;
+  }
+  #categories button {
+    height: 36px;
+    font-size: 14px;
+    padding: 0 clamp(5px, 2.6vw, 17px);
+    flex-shrink: 1;
+  }
+  #categories span {
+    display: none;
+  }
+  #model,
+  .choose {
+    margin-top: 3px;
+  }
+  #editions > div {
+    max-width: none;
+  }
+  #editions button {
+    font-size: 15px;
+  }
+  .browseTitle {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  #search {
+    width: 100%;
+  }
+  #clubs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #clubs button {
+    gap: 6px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  #clubs img {
+    width: 36px;
+    height: 36px;
+  }
+  #badge {
+    width: 56px;
+    padding: 6px;
+  }
+  h1 {
+    font-size: clamp(20px, 5.9vw, 26px);
+  }
+  .title p {
+    font-size: 13px;
+  }
+  section {
+    margin-top: 9px;
+  }
+  #saveWrap {
+    width: 100%;
+  }
 }

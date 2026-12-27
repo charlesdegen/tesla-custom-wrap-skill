@@ -23,6 +23,7 @@ if __package__:
     from .gallery_assets import install as install_gallery
     from .marks_build import install_marks
     from .mesh_pack import pack_mesh, vendor_decoder
+    from .team_assets import install as install_teams
 else:
     from cutout_build import vendor_cutout
     from designer_build import vendor_designer
@@ -30,6 +31,7 @@ else:
     from gallery_assets import install as install_gallery
     from marks_build import install_marks
     from mesh_pack import pack_mesh, vendor_decoder
+    from team_assets import install as install_teams
 
 PAGES = Path(__file__).resolve().parent
 ROOT = PAGES.parent
@@ -131,6 +133,8 @@ def vendor(directory: Path) -> None:
 def write_index(stage: Path, catalog: dict) -> None:
     """Start just the requested trim without waiting for the editor module graph."""
     inline = (PAGES / "boot.js").read_text(encoding="utf-8")
+    loader = (PAGES / "mesh.js").read_text(encoding="utf-8").removeprefix("export ")
+    inline = inline.replace("/* PACKED_LOADER */", loader)
     manifest = json.dumps(catalog, separators=(",", ":")).replace("<", "\\u003c")
     html = (PAGES / "index.html").read_text(encoding="utf-8")
     styles = "\n".join((PAGES / name).read_text(encoding="utf-8") for name in ("site.css", "studio.css"))
@@ -144,6 +148,7 @@ def build(output: Path) -> None:
     with TemporaryDirectory(dir=output.parent, prefix="pages-build-") as temp:
         stage = Path(temp)
         for name in (
+            "mesh.js",
             "collections.js",
             "collections.json",
             "livery.js",
@@ -198,8 +203,13 @@ def build(output: Path) -> None:
         (stage / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
 
         install_gallery(stage, catalog)
-        for name in ("index.html", "gallery.css", "gallery.js"):
+        install_teams(stage, catalog)
+        for name in ("index.html", "gallery.css", "gallery.js", "render.js"):
             shutil.copyfile(PAGES / "gallery" / name, stage / "gallery" / name)
+
+        # Count the expanded files that Pages serves, independent of archive compression.
+        if sum(p.stat().st_size for p in stage.rglob("*") if p.is_file()) >= 1_000_000_000:
+            raise SystemExit("Published site exceeds the 1 GB Pages limit")
 
         # Avoid publishing stray files or replacing unrelated data on a repeat build.
         if output.is_symlink() or (output.exists() and not output.is_dir()):

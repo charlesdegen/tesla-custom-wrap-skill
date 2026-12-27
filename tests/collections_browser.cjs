@@ -221,6 +221,11 @@ async function exercise(browser, catalog, records, slugs) {
     await page.waitForSelector("#downloadWrap:enabled", { timeout: 90000 });
     assert.match(await page.title(), /Wrap Studio/);
     assert.equal(await page.textContent("#artName"), "New York Yankees");
+    for (const id of ["#downloads", "#galleryDownloads"])
+      assert.equal(
+        new URL(await page.getAttribute(id, "href"), base).href,
+        new URL("gallery/" + link.search, base).href,
+      );
     const linked = await mapHash(page);
     await browse(page, records, mobile);
     for (const slug of slugs) {
@@ -234,6 +239,10 @@ async function exercise(browser, catalog, records, slugs) {
         label = slug + "/" + id;
         await activate(page, entry);
         assert.equal(new URL(page.url()).searchParams.get("edition"), race ? "race" : null);
+        assert.equal(
+          await page.getAttribute("#downloads", "href"),
+          "./gallery/" + new URL(page.url()).search,
+        );
         const state = await page.evaluate(() => {
           const $ = (id) => document.getElementById(id);
           return [

@@ -6,7 +6,7 @@ const records = new Map();
 function catalog(legacy = false) {
   const url = legacy ? "./collections.json" : "./collections-v2.json";
   if (records.has(url)) return records.get(url);
-  const pending = fetch(url)
+  const pending = fetch(new URL(url, import.meta.url))
     .then((response) => {
       if (!response.ok) throw new Error("Could not load the team and tech collections.");
       return response.json();
@@ -125,7 +125,7 @@ export function collectionPicker(remix, switchGroup) {
       button.setAttribute("aria-pressed", String(button.dataset.collection === value));
     $("teamPicker").hidden = !value;
     if (!value) return;
-    switchGroup();
+    switchGroup(value, racing);
     if (!refresh && group === value && grid.childElementCount) return;
     group = value;
     if (!refresh) field.value = "";

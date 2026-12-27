@@ -103,70 +103,209 @@ function options(select, rows, preferred, fallback) {
   select.value = rows.some(([id]) => id === preferred) ? preferred : fallback;
 }
 
-function init({ vehicles, designs, bytes }) {
+const featured = {
+  original: "spacex-mechazilla",
+  mlb: "mlb-yankees",
+  nba: "nba-lakers",
+  nfl: "nfl-49ers",
+  tech: "tech-nvidia",
+};
+
+function mark(img, item) {
+  img.src = "../marks/" + item.file + "?v=" + item.revision;
+  img.style.backgroundColor = item.plate;
+  img.alt = "";
+}
+
+function previews(description, source) {
+  views.replaceChildren(
+    ...angles.map(([key, label], i) => {
+      const button = document.createElement("button");
+      button.dataset.view = key;
+      const image = new Image();
+      image.alt = description + ", " + label.toLowerCase() + " view";
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      image.onerror = () => {
+        button.classList.add("failed");
+        caption.textContent = label + " · Retry";
+      };
+      button.onclick = () => {
+        if (button.classList.contains("failed")) {
+          button.classList.remove("failed");
+          caption.textContent = label;
+          image.src = source(key);
+        } else showView(i);
+      };
+      image.src = source(key);
+      button.append(image, caption);
+      return button;
+    }),
+  );
+}
+
+function clubs(items, pick) {
+  const field = $("search");
+  field.value = "";
+  field.placeholder = items[0].group === "Tech" ? "Search tech designs" : "Search team, city or abbreviation";
+  $("collectionHeading").textContent = items[0].group + " designs · " + items.length;
+  $("empty").hidden = true;
+  $("clubs").replaceChildren(
+    ...items.map((item) => {
+      const button = document.createElement("button");
+      button.dataset.id = item.id;
+      button.dataset.search = [item.name, item.title, item.monogram, item.city, item.id]
+        .join(" ")
+        .toLowerCase();
+      const logo = new Image();
+      logo.loading = "lazy";
+      mark(logo, item);
+      button.append(logo, item.name);
+      button.onclick = () => {
+        pick(item.id);
+        design.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+      };
+      return button;
+    }),
+  );
+  field.oninput = () => {
+    const terms = field.value.trim().toLowerCase().split(/\s+/);
+    let matches = 0;
+    for (const button of $("clubs").children) {
+      button.hidden = !terms.every((word) => button.dataset.search.includes(word));
+      if (!button.hidden) matches++;
+    }
+    $("empty").hidden = matches > 0;
+  };
+}
+
+function packLink(anchor, manifest, item, label) {
+  anchor.href = manifest.release + item.zip;
+  anchor.textContent = label + " · ZIP · " + mb(item.bytes);
+  anchor.title = "Download " + label;
+}
+
+function init({ vehicles, designs, bytes }, teams, manifest) {
   const params = new URLSearchParams(location.search);
-  const byDesign = new Map(designs.map((d) => [d.id, d]));
+  const byDesign = new Map([...designs, ...teams].map((d) => [d.id, d]));
+  const requested = byDesign.get(params.get("design"));
+  let edition = params.get("edition") === "race" ? "race" : "signature";
+  let group,
+    revision = 0;
+  const last = new Map(Object.entries(featured));
   options(
     model,
     Object.entries(vehicles).map(([id, meta]) => [id, meta.vehicle, names[id.split("-")[0]]]),
     params.get("vehicle"),
     "cybertruck",
   );
-  options(
-    design,
-    designs.map(({ id, title }) => [id, title, id.startsWith("spacex-") ? "SpaceX" : "Studio"]),
-    params.get("design"),
-    "spacex-mechazilla",
-  );
-  const invalid =
-    (params.has("vehicle") && params.get("vehicle") !== model.value) ||
-    (params.has("design") && params.get("design") !== design.value);
-  $("allWraps").textContent = "All 180 wraps · ZIP · " + mb(bytes);
+  function selectGroup(next, preferred) {
+    group = next;
+    const original = group === "original";
+    const items = original ? designs : teams.filter((item) => item.group.toLowerCase() === group);
+    for (const button of $("categories").children)
+      button.setAttribute("aria-pressed", String(button.dataset.group === group));
+    design.replaceChildren();
+    options(
+      design,
+      items.map((d) => [
+        d.id,
+        d.name || d.title,
+        d.group || (d.id.startsWith("spacex-") ? "SpaceX" : "Studio"),
+      ]),
+      preferred,
+      last.get(group),
+    );
+    $("designLabel").textContent = original || group === "tech" ? "Design" : "Team";
+    if (!original)
+      clubs(items, (id) => {
+        design.value = id;
+        render();
+      });
+    render();
+  }
 
   function render() {
+    const current = ++revision;
     const slug = model.value,
       meta = vehicles[slug],
       item = byDesign.get(design.value);
-    const query = "?" + new URLSearchParams({ vehicle: slug, design: item.id });
-    if (location.search !== query) history.replaceState(null, "", query);
-    $("fallback").hidden = true;
-    const description = item.title + " · " + meta.vehicle;
+    const team = Boolean(item.group);
+    const racing = edition === "race";
+    const title = item.name || item.title;
+    const query = new URLSearchParams({ vehicle: slug, design: item.id });
+    if (team && racing) query.set("edition", "race");
+    if (location.search !== "?" + query) history.replaceState(null, "", "?" + query);
+    last.set(group, item.id);
+    const label = team ? title + (racing ? " · Racing" : " · Signature") : title;
+    const description = label + " · " + meta.vehicle;
     document.title = description + " · Wrap Studio";
     $("caption").textContent = description;
-    $("stats").textContent =
-      meta.width + " × " + meta.height + " · " + (item.bytes[slug] / 1000).toFixed(1) + " kB · PNG";
-    $("png").href = "./" + slug + "/" + item.stem + ".png";
-    $("png").download = fileTags[slug] + "-" + item.stem + ".png";
-    $("png").title = "Download " + description;
-    $("pack").href = "./" + slug + "/Wraps-" + slug + ".zip";
-    $("pack").textContent = "All 15 for this trim · ZIP · " + mb(meta.bytes);
-    $("pack").title = "Download all 15 wraps for " + meta.vehicle;
-    $("studio").href = "../" + query;
-    for (const link of document.querySelectorAll("[data-team]"))
-      link.href = "../?" + new URLSearchParams({ vehicle: slug, gallery: link.dataset.team });
-    views.replaceChildren(
-      ...angles.map(([key, label], i) => {
-        const button = document.createElement("button");
-        button.dataset.view = key;
-        button.onclick = () => showView(i);
-        const image = new Image();
-        image.alt = description + ", " + label.toLowerCase() + " view";
-        const caption = document.createElement("span");
-        caption.textContent = label;
-        image.onerror = () => {
-          caption.textContent = label + " · Retry";
-          button.onclick = () => {
-            image.src = image.src;
-            caption.textContent = label;
-            button.onclick = () => showView(i);
-          };
-        };
-        image.src = "./" + slug + "/" + item.id + "-" + key + ".jpg";
-        button.append(image, caption);
-        return button;
-      }),
-    );
+    $("name").textContent = title;
+    $("description").textContent = meta.vehicle + " · " + meta.width + " × " + meta.height + " PNG";
+    $("studio").href = "../?" + query;
+    $("fallback").hidden = true;
+    $("message").textContent = "";
+    for (const id of ["stats", "png"]) $(id).hidden = team;
+    for (const id of ["badge", "browse", "editions", "saveWrap", "otherEdition"]) $(id).hidden = !team;
+    const save = $("saveWrap");
+    save.disabled = false;
+    save.querySelector("span").textContent = "Download PNG";
+    if (team) {
+      mark($("badge"), item);
+      for (const button of document.querySelectorAll("[data-edition]"))
+        button.setAttribute("aria-pressed", String(button.dataset.edition === edition));
+      for (const button of $("clubs").children)
+        button.setAttribute("aria-pressed", String(button.dataset.id === item.id));
+      const key = item.id + "-" + edition;
+      const vehicle = manifest.vehicles[slug];
+      packLink($("pack"), manifest, vehicle, "All 204 for this trim");
+      packLink($("allWraps"), manifest, manifest.editions.signature, "1,224 Signature");
+      packLink($("otherEdition"), manifest, manifest.editions.race, "1,224 Racing");
+      previews(description, (view) => "./teams/" + slug + "/" + key + "-" + view + ".webp");
+      // Only an explicit request loads geometry. Discard late results after any selection change.
+      save.onclick = async () => {
+        save.disabled = true;
+        save.querySelector("span").textContent = "Preparing…";
+        try {
+          const { wrapPNG } = await import("./render.js");
+          if (revision !== current) return;
+          const blob = await wrapPNG(slug, item.id, racing);
+          if (revision !== current) return;
+          if (!blob.size || blob.size > 980000 || blob.type !== "image/png") throw new Error("Invalid PNG");
+          const link = document.createElement("a");
+          link.download = [fileTags[slug], racing ? "R" : "S", item.group, item.monogram].join("-") + ".png";
+          link.href = URL.createObjectURL(blob);
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+          notify(link.download + " · " + meta.vehicle);
+        } catch {
+          if (revision === current) notify("Couldn’t prepare the PNG. Retry or use the ZIP for this trim.");
+        } finally {
+          if (revision === current) {
+            save.disabled = false;
+            save.querySelector("span").textContent = "Download PNG";
+          }
+        }
+      };
+    } else {
+      $("stats").textContent = (item.bytes[slug] / 1000).toFixed(1) + " kB · PNG";
+      $("png").href = "./" + slug + "/" + item.stem + ".png";
+      $("png").download = fileTags[slug] + "-" + item.stem + ".png";
+      $("png").title = "Download " + description;
+      $("pack").href = "./" + slug + "/Wraps-" + slug + ".zip";
+      $("pack").textContent = "All 15 for this trim · ZIP · " + mb(meta.bytes);
+      $("pack").title = "Download all 15 wraps for " + meta.vehicle;
+      $("allWraps").href = "./Tesla-Gallery.zip";
+      $("allWraps").textContent = "All 180 Studio & SpaceX · ZIP · " + mb(bytes);
+      $("allWraps").removeAttribute("title");
+      previews(description, (view) => "./" + slug + "/" + item.id + "-" + view + ".jpg");
+    }
   }
+
   function step(delta) {
     const n = design.options.length;
     design.selectedIndex = (design.selectedIndex + delta + n) % n;
@@ -175,17 +314,41 @@ function init({ vehicles, designs, bytes }) {
   $("prevDesign").onclick = () => step(-1);
   $("nextDesign").onclick = () => step(1);
   model.onchange = design.onchange = render;
-  render();
-  $("fallback").hidden = !invalid;
+  for (const button of $("categories").children) button.onclick = () => selectGroup(button.dataset.group);
+  for (const button of document.querySelectorAll("[data-edition]"))
+    button.onclick = () => {
+      edition = button.dataset.edition;
+      render();
+    };
+  const tab = params.get("gallery")?.toLowerCase();
+  const initial = requested ? requested.group?.toLowerCase() : tab;
+  selectGroup(manifest && Object.hasOwn(featured, initial) ? initial : "original", requested?.id);
+  $("fallback").hidden = !(
+    (params.has("vehicle") && params.get("vehicle") !== model.value) ||
+    (params.has("design") && !requested) ||
+    (tab && !Object.hasOwn(featured, tab)) ||
+    (params.has("edition") && !["race", "signature"].includes(params.get("edition")))
+  );
   $("loading").hidden = true;
+  $("categories").hidden = !manifest;
+  $("teamError").hidden = Boolean(manifest);
   for (const el of document.querySelectorAll("nav, section, .packs")) el.hidden = false;
+}
+
+async function data(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error("Gallery unavailable");
+  return response.json();
 }
 
 async function start() {
   try {
-    const res = await fetch("./manifest.json");
-    if (!res.ok) throw new Error("Gallery unavailable");
-    init(await res.json());
+    $("teamError").querySelector("a").href = location.href;
+    const [original, teams] = await Promise.all([
+      data("./manifest.json"),
+      Promise.all([data("../collections-v2.json"), data("./teams/packs.json")]).catch(() => [[], null]),
+    ]);
+    init(original, ...teams);
   } catch {
     const retry = document.createElement("a");
     retry.href = location.href;

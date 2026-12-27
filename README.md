@@ -2,7 +2,7 @@
 
 Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. Start with a description, photo, texture or logo. Check it against the exact vehicle template, then inspect the result before copying it to your phone or USB drive.
 
-**[Browse all 180 wraps](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/)** · Select your Tesla model and trim, inspect six angles and download the matching PNG. The gallery works without WebGL or an AI model download.
+**[Browse the six-angle gallery](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=modely-2025-performance&design=nba-lakers&edition=race)** · Choose a Tesla model and trim to review 204 team and tech wraps plus 15 Studio and SpaceX designs. No account, WebGL or AI model needed.
 
 **[Open Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/)** · Pick one of 12 Tesla templates. Generate original artwork from a prompt, remix a gallery design or bring your own image. Edit it directly on the car and download the masked PNG. No account or API key required.
 
@@ -20,18 +20,20 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 
 ## Team and tech templates
 
-| Open in Studio | Designs | Try a wrap |
+[![Los Angeles Lakers Racing design on a Model Y Performance, with all six review angles](docs/images/team-review.png)](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=modely-2025-performance&design=nba-lakers&edition=race)
+
+| Collection | Teams or brands | Open a six-angle preview |
 | --- | ---: | --- |
-| [MLB](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=mlb) | 30 | [New York Yankees on Model Y Premium](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-2025-premium&design=mlb-yankees) |
-| [NBA](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=nba) | 30 | [Los Angeles Lakers on Model Y Performance](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-2025-performance&design=nba-lakers) |
-| [NFL](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=nfl) | 32 | [San Francisco 49ers on Model Y L](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-l&design=nfl-49ers) |
-| [Tech](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=tech) | 10 | [Grok on Cybertruck](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=cybertruck&design=tech-grok) |
+| [MLB](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?gallery=mlb) | 30 | [New York Yankees on Model Y Premium](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=modely-2025-premium&design=mlb-yankees) |
+| [NBA](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?gallery=nba) | 30 | [Los Angeles Lakers on Model Y Performance](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=modely-2025-performance&design=nba-lakers) |
+| [NFL](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?gallery=nfl) | 32 | [San Francisco 49ers on Model Y L](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=modely-l&design=nfl-49ers) |
+| [Tech](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?gallery=tech) | 10 | [Grok on Cybertruck](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=cybertruck&design=tech-grok) |
 
-Pick your trim, open **Gallery** and search for a team, city, abbreviation or product. Choose **Signature** for a team or brand name alongside the logo. Choose **Racing** for a larger door mark, sweeping panels and checkered stripes. Try [Racing with the Raiders](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-2025-performance&design=nfl-raiders&edition=race) or [Racing with NVIDIA](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=cybertruck&design=tech-nvidia&edition=race).
+Choose your trim and collection. Use the dropdown or search the logo grid below the previews by team, city, abbreviation or product. Choose **Signature** for a team or brand name alongside the logo. Choose **Racing** for a larger door mark, sweeping panels and checkered stripes. Try [Racing with the Raiders](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-2025-performance&design=nfl-raiders&edition=race) or [Racing with NVIDIA](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=cybertruck&design=tech-nvidia&edition=race).
 
-Both layouts follow the doors, hood, painted bumpers and trunk or tailgate. Move and scale the artwork, add lettering or a jersey number, then choose **Review all six views** and **Download wrap PNG**. Save an editable copy under **Projects**. Earlier saved projects retain their original illustrated artwork.
+Both layouts follow the doors, hood, painted bumpers and trunk or tailgate. Choose **Edit in Studio** to customize the design. Move and scale the artwork, add lettering or a jersey number, then choose **Review all six views** and **Download wrap PNG**. Save an editable copy under **Projects**. Earlier saved projects retain their original illustrated artwork.
 
-**102 designs × 2 layouts × 12 trims = 2,448 combinations.** Studio generates them locally without downloading an AI model. Tech covers NVIDIA, Palantir, Tesla, Skunk Works, Grok, Anthropic, Codex, OpenAI, Gemini and Block.
+**102 designs × 2 layouts × 12 trims = 2,448 wraps and 14,688 previews.** Tech covers NVIDIA, Palantir, Tesla, Skunk Works, Grok, Anthropic, Codex, OpenAI, Gemini and Block.
 
 The [logo and color sources](pages/marks/README.md) document the original league and company marks, team colors, sampled brand colors and contrast backgrounds. These independent fan designs have no affiliation with or endorsement from the brands, leagues or teams. Third-party marks remain the property of their respective owners.
 
@@ -39,9 +41,11 @@ The [logo and color sources](pages/marks/README.md) document the original league
 
 1. Open the [six-angle gallery](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/). Choose your **Tesla model and trim** and a design. Try [Mechazilla on Cybertruck](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=cybertruck&design=spacex-mechazilla) or [Chicane on Model 3 Performance](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=model3-2024-performance&design=chicane).
 2. Select a view to enlarge it. Swipe or use the arrow keys to check the sides, nose, rear and top. **Copy link** shares the vehicle and public design. **Edit in Studio** opens the editable layers for that trim.
-3. Choose **Download PNG** for one Paint Shop file or **All 15 for this trim** for a ZIP. Each individual PNG filename includes a trim code. The [complete collection](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/Tesla-Gallery.zip) is about 96 MB and groups all 180 PNGs by vehicle.
+3. Choose **Download PNG** for the selected wrap. Team and tech downloads use the exact trim’s geometry on your device. The first download can take a few seconds. Filenames include a trim code and **S** for Signature or **R** for Racing.
+4. Choose **All 204 for this trim** for both editions in a single ZIP. For all trims, download [Signature · 539 MB](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/download/team-gallery-v2/Team-Tech-Signature.zip) or [Racing · 460 MB](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/download/team-gallery-v2/Team-Tech-Racing.zip). The [release](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/team-gallery-v2) lists all 12 vehicle packs. The [CSV index](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/download/team-gallery-v2/Gallery.csv) links every combination to its review, editor and ZIP.
+5. **Studio + SpaceX** retains [all 180 original PNGs](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/Tesla-Gallery.zip) and the original 15-file trim packs. Individual team and tech files use the same renderer as Studio. Fonts and PNG encoding can vary by browser. The ZIPs contain the exact files used for the published previews.
 
-For USB, unzip the pack, select your exact trim, then copy the **Wraps** folder from **Studio** (9 designs) or **SpaceX** (6 designs) to the drive’s root. Keep up to 10 files per source. [Check the transfer steps](references/tesla-wrap-specs.md#transfer-a-wrap) and review the result in the car.
+For USB, unzip your pack, choose the exact trim and copy one **Wraps** folder to the drive’s root. Keep up to 10 files per source. [Check the transfer steps](references/tesla-wrap-specs.md#transfer-a-wrap) and review the result in the car.
 
 ## Design on the car
 
