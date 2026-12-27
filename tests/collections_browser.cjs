@@ -146,11 +146,9 @@ async function activate(page, { id, group }) {
   await page.locator("#galleryDialog").waitFor({ state: "hidden" });
 }
 
-async function exercise(browser, catalog, records, mobile) {
-  const start = mobile ? "cybertruck" : first;
-  const slugs = [start];
-  if (!mobile && (all || process.argv.includes("--sample")))
-    slugs.push(...Object.keys(catalog).filter((s) => s !== first && s !== "cybertruck"));
+async function exercise(browser, catalog, records, slugs) {
+  const start = slugs[0];
+  const mobile = start === "cybertruck";
   const entries = all ? records : examples.map((id) => records.find((r) => r.id === id));
   const page = await browser.newPage({
     viewport: mobile ? { width: 390, height: 844 } : { width: 1360, height: 850 },
@@ -252,10 +250,17 @@ async function main() {
         await mkdir(resolve(EDITOR_OUTPUT_DIR, id), { recursive: true });
     }
     if (PAGES_EVIDENCE_DIR) await mkdir(PAGES_EVIDENCE_DIR, { recursive: true });
-    const results = [
-      ...(await exercise(browser, catalog, records, false)),
-      ...(await exercise(browser, catalog, records, true)),
-    ];
+    // Scope full-size download sessions to a single trim. This releases Chrome's
+    // download and blob state, and also tests each deep link from a fresh context.
+    // The sample run deliberately exercises trim changes within a single page.
+    const results = [];
+    const desktop = [first];
+    if (all || process.argv.includes("--sample"))
+      desktop.push(...Object.keys(catalog).filter((s) => s !== first && s !== "cybertruck"));
+    const batches = all ? desktop.map((slug) => [slug]) : [desktop];
+    for (const slugs of [...batches, ["cybertruck"]])
+      results.push(...(await exercise(browser, catalog, records, slugs)));
+
     const expected = all ? 1224 : process.argv.includes("--sample") ? 48 : 8;
     assert.equal(results.length, expected);
     assert.equal(new Set(results.map(({ slug, id }) => slug + "/" + id)).size, expected);
