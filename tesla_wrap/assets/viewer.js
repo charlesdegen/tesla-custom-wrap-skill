@@ -162,6 +162,7 @@ export function mountViewer(meta, initial, mask, options = {}) {
 
   // GLB and wrap coordinates both start at top left. Pad only the space outside
   // the template to keep mip filtering from drawing bright seams along its edge.
+  let maskData;
   function paintMap(image) {
     const c = imageCanvas(image),
       w = c.width,
@@ -173,7 +174,10 @@ export function mountViewer(meta, initial, mask, options = {}) {
     ctx.globalCompositeOperation = "source-over";
     const raw = ctx.getImageData(0, 0, w, h);
     const rgb = new Uint32Array(raw.data.buffer);
-    const alpha = imageCanvas(mask, w, h).getContext("2d").getImageData(0, 0, w, h).data;
+    const alpha =
+      w === maskData.width && h === maskData.height
+        ? maskData.data
+        : imageCanvas(mask, w, h).getContext("2d").getImageData(0, 0, w, h).data;
     const distance = new Uint8Array(w * h);
     for (let i = 0; i < distance.length; ++i) distance[i] = alpha[4 * i + channel] > 128 ? 0 : 255;
     for (let ring = 1; ring <= 4; ++ring) {
@@ -229,25 +233,9 @@ export function mountViewer(meta, initial, mask, options = {}) {
       return bytes.buffer;
     }
     const hash = btoa(String.fromCharCode(...meta.digest.match(/../g).map((hex) => parseInt(hex, 16))));
-    // Some browsers evict large GLBs from the HTTP cache even on a single trim cycle.
-    // Keep one verified body per trim and site path. Never store a wrap or the CLI's embedded data.
-    let cache, key;
-    if (meta.urls[0]?.startsWith("./models/") && self.crypto?.subtle) {
-      try {
-        key = new URL("./models/" + meta.model + ".glb", location.href).href;
-        cache = await caches.open("wrap-studio-meshes");
-        const saved = !options.retryMesh && (await cache.match(key));
-        if (saved) {
-          const bytes = await saved.arrayBuffer();
-          const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-          if (btoa(String.fromCharCode(...digest)) === hash) return bytes;
-          await cache.delete(key);
-        }
-      } catch {
-        // Private profiles, storage restrictions and quota limits must not block the viewer.
-        cache = null;
-      }
-    }
+    const prepared = await options.prepared?.mesh;
+    if (options.prepared) options.prepared.mesh = null;
+    if (prepared?.bytes) return prepared.bytes;
     for (const url of meta.urls) {
       signal.throwIfAborted();
       const request = new AbortController();
@@ -260,7 +248,7 @@ export function mountViewer(meta, initial, mask, options = {}) {
           headers: url.startsWith("https://api.github.com/")
             ? { Accept: "application/vnd.github.raw+json" }
             : undefined,
-          cache: cache ? "no-store" : options.retryMesh ? "reload" : "default",
+          cache: options.retryMesh ? "reload" : "default",
           integrity: "sha256-" + hash,
           credentials: "omit",
           referrerPolicy: "no-referrer",
@@ -268,7 +256,7 @@ export function mountViewer(meta, initial, mask, options = {}) {
         });
         if (response.ok) {
           const bytes = await response.arrayBuffer();
-          if (cache) cache.put(key, new Response(bytes)).catch(() => {});
+          prepared?.save?.(bytes);
           return bytes;
         }
       } catch {
@@ -282,23 +270,16 @@ export function mountViewer(meta, initial, mask, options = {}) {
   }
 
   async function studio() {
-    const [bytes, THREE, { OrbitControls }, { RoomEnvironment }, { GLTFLoader }] = await Promise.all([
-      meshBytes(),
+    const [THREE, { OrbitControls }, { RoomEnvironment }, { GLTFLoader }, standalone] = await Promise.all([
       import("three"),
       import("three/addons/controls/OrbitControls.js"),
       import("three/addons/environments/RoomEnvironment.js"),
       import("three/addons/loaders/GLTFLoader.js"),
+      options.prepared ? null : meshBytes(),
     ]);
     signal.throwIfAborted();
-    const model = await new GLTFLoader().parseAsync(bytes, "");
-    signal.throwIfAborted();
-    const car = model.scene;
-    const bounds = new THREE.Box3().setFromObject(car, true);
-    const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
-    car.position.sub(center);
-    car.position.y += size.y / 2;
-    car.updateMatrixWorld(true);
+    // Pages starts loading the selected mesh in the document head. Prepare lighting
+    // and the WebGL context while its compressed parts are still in flight.
     const renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -311,6 +292,37 @@ export function mountViewer(meta, initial, mask, options = {}) {
     renderer.toneMappingExposure = 1.04 * Number(byId("light").value);
     const scene = new THREE.Scene(),
       camera = new THREE.PerspectiveCamera(28, 1, 0.05, 100);
+    const env = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    const reflection = env.fromScene(room, 0.035);
+    room.dispose();
+    env.dispose();
+    scene.environment = reflection.texture;
+    function disposeRenderer() {
+      reflection.dispose();
+      // The next trim reuses this canvas. Three.js creates 3D textures on startup,
+      // which WebGL rejects if a prior 2D upload left either unpack flag enabled.
+      const gl = renderer.getContext();
+      if (!gl.isContextLost()) {
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      }
+      renderer.dispose();
+    }
+    releaseScene = disposeRenderer;
+    maskData = imageCanvas(mask).getContext("2d").getImageData(0, 0, meta.width, meta.height);
+    const bytes = standalone ?? (await meshBytes());
+    signal.throwIfAborted();
+    const model = await new GLTFLoader().parseAsync(bytes, "");
+    signal.throwIfAborted();
+    if (renderer.getContext().isContextLost()) throw new Error("WebGL context lost while loading");
+    const car = model.scene;
+    const bounds = new THREE.Box3().setFromObject(car, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    car.position.sub(center);
+    car.position.y += size.y / 2;
+    car.updateMatrixWorld(true);
     const controls = new OrbitControls(camera, canvas);
     let dirty = true;
     controls.enablePan = false;
@@ -320,12 +332,6 @@ export function mountViewer(meta, initial, mask, options = {}) {
     controls.maxDistance = size.z * 6;
     controls.maxPolarAngle = Math.PI * 0.493;
     controls.target.set(0, size.y * 0.51, 0);
-    const env = new THREE.PMREMGenerator(renderer);
-    const room = new RoomEnvironment();
-    const reflection = env.fromScene(room, 0.035);
-    room.dispose();
-    env.dispose();
-    scene.environment = reflection.texture;
     const hemi = new THREE.HemisphereLight(0xffffff, 0xb6c4d8, 1.25);
     const key = new THREE.DirectionalLight(0xfff8ef, 1.9);
     key.position.set(-3, 6, -4);
@@ -342,7 +348,6 @@ export function mountViewer(meta, initial, mask, options = {}) {
     // A wheel well or return face can collapse onto one UV point, even
     // inside the mask. Drawing it with the wrap would smear that one color
     // across the part. Exclude the same zero-area faces as the editor.
-    const maskData = imageCanvas(mask).getContext("2d").getImageData(0, 0, meta.width, meta.height);
     const native = maskData.data;
     const seam = new THREE.MeshStandardMaterial({ color: 0x25282c, roughness: 0.54 });
     let trimTriangles = 0;
@@ -593,10 +598,13 @@ export function mountViewer(meta, initial, mask, options = {}) {
       controls.autoRotate = spin.checked;
       clearPin();
     });
+    let width, height;
     function resize() {
       const w = canvas.parentElement.clientWidth,
         h = canvas.parentElement.clientHeight;
-      if (!w || !h) return;
+      if (!w || !h || (w === width && h === height)) return;
+      width = w;
+      height = h;
       renderer.setSize(w, h, false);
       camera.aspect = w / Math.max(h, 1);
       camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(0.18 / Math.min(1, camera.aspect)));
@@ -691,6 +699,10 @@ export function mountViewer(meta, initial, mask, options = {}) {
         dirty = true;
       }
     });
+    // Ready means the car has actually been drawn on the selected canvas.
+    controls.update();
+    renderer.render(scene, camera);
+    dirty = false;
     controlsUI.forEach((el) => (el.disabled = false));
     if (status.textContent.includes("Loading")) status.textContent = "";
     options.onReady?.({
@@ -731,7 +743,6 @@ export function mountViewer(meta, initial, mask, options = {}) {
       observer.disconnect();
       renderer.setAnimationLoop(null);
       controls.dispose();
-      reflection.dispose();
       tex.dispose();
       shadow.material.map.dispose();
       scene.traverse((o) => {
@@ -740,14 +751,7 @@ export function mountViewer(meta, initial, mask, options = {}) {
           for (const m of [o.material].flat()) m.dispose();
         }
       });
-      // The next trim reuses this canvas. Three.js creates 3D textures on startup,
-      // which WebGL rejects if a prior 2D upload left either unpack flag enabled.
-      const gl = renderer.getContext();
-      if (!gl.isContextLost()) {
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      }
-      renderer.dispose();
+      disposeRenderer();
     };
     listen(canvas, "webglcontextlost", (e) => {
       e.preventDefault();
@@ -757,6 +761,7 @@ export function mountViewer(meta, initial, mask, options = {}) {
   }
 
   function destroy() {
+    options.prepared?.cancel();
     lifetime.abort();
     releaseScene?.();
     flatObserver?.disconnect();
@@ -772,6 +777,12 @@ export function mountViewer(meta, initial, mask, options = {}) {
   else
     studio().catch((e) => {
       if (signal.aborted) return;
+      if (options.prepared) {
+        options.prepared.cancel();
+        options.prepared.mesh = null;
+      }
+      releaseScene?.();
+      releaseScene = null;
       console.warn(e.message);
       fallback(options.errorMessage || "3D unavailable. Check WebGL or rebuild with --vendor-three.");
     });

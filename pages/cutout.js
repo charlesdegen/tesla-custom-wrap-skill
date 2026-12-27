@@ -74,7 +74,7 @@ if (typeof DedicatedWorkerGlobalScope !== "undefined" && self instanceof Dedicat
 }
 
 async function runWorker(rgba, signal, onProgress) {
-  const worker = new Worker(import.meta.url, { type: "module" });
+  const worker = new Worker(new URL("./cutout.js", import.meta.url), { type: "module" });
   let timer, cancel;
   try {
     return await new Promise((resolve, reject) => {

@@ -164,20 +164,36 @@ The map uses zero-based pixels from the PNG’s top left. Grid cells are 64 pixe
 
 ## Run Wrap Studio locally
 
-From the repository root with your [virtual environment](../README.md#install) active, build and serve only the static output directory.
+Use Node.js 24 or newer and npm for the Pages build. From the repository root with your [virtual environment](../README.md#install) active, build and serve only the static output directory.
 
 ```bash
 python -m pip install -e ".[dev]"
 tesla-wrap fetch
+npm install --prefix build/viewer --ignore-scripts --no-audit --no-fund esbuild@0.28.2 playwright-core@1.62.1
+export NODE_PATH="$PWD/build/viewer/node_modules"
 python pages/build.py --output dist/pages
 python -m http.server 8000 --bind 127.0.0.1 --directory dist/pages
 ```
 
 Open [localhost](http://127.0.0.1:8000/) and rerun the build after edits. The build downloads verified Three.js modules, ONNX Runtime Web, both model files and licenses, copies the reviewed gallery, generates the catalog and checks each sample’s alpha against its Tesla template. Stop the server with Ctrl+C.
 
-The build also stages all 12 [Wrap Factory preview models](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models) under `models/<source-commit>/` in the site output. To reuse verified files, set `TESLA_MESH_DIR` to a directory containing the 12 original `<vehicle-slug>.glb` files before building. CI uses a sparse checkout of that revision. Missing or mismatched local files stop the build before it updates the site. Without the variable, the build downloads about 100 MB. Use a fresh output directory when changing the source revision.
+The build also stages all 12 [Wrap Factory preview models](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models) under `models/<source-commit>/` in the site output. To reuse verified files, set `TESLA_MESH_DIR` to a directory containing the 12 original `<vehicle-slug>.glb` files before building. CI uses a sparse checkout of that revision. Missing or mismatched local files stop the build before it updates the site. Without the variable, the build downloads about 100 MB. Use a fresh output directory when changing the source revision or pack format.
 
-On each selection the viewer requests one model in parallel with Three.js. When browser storage is available, the viewer saves one copy per visited trim and checks its SHA-256 again before reuse. The cache holds about 100 MB if you visit every trim. Clearing site data removes it. Storage restrictions do not prevent 3D preview. If the Pages copy is missing or fails SHA-256 verification, the viewer tries GitHub raw, jsDelivr and the [GitHub contents endpoint](https://docs.github.com/en/rest/repos/contents#get-repository-content) with the same digest. Model Y Performance skips jsDelivr because of its size. If all sources fail, the viewer keeps a flat preview. **Retry** bypasses the mesh cache and restores the linked design if you have kept the same vehicle and sample.
+The [Pages packer](../pages/mesh_pack.py) stores differences between consecutive triangle indices, groups bytes by place value and compresses the file with Zstandard. The browser fetches two to eight parts in parallel for the selected trim while it loads the editor and Three.js as one module. It checks each part, reverses the transform and verifies the original GLB digest before parsing. Across all 12 trims the compressed payloads total 24,398,646 bytes. The original files total 101,671,256 bytes before HTTP compression. The startup script ships inside the page, with a [pinned decoder](https://www.npmjs.com/package/zstddec/v/0.3.4) and [license](https://charlesdegen.github.io/tesla-custom-wrap-skill/vendor/zstddec-LICENSE.txt) on the same origin.
+
+If WebAssembly is unavailable, a part fails verification or the decoder fails, the viewer requests the full GLB on Pages. When browser storage is available, the viewer saves one copy per visited trim and checks its SHA-256 again before reuse. The cache holds about 100 MB if you visit every trim. Clearing site data removes it. Storage restrictions do not prevent 3D preview. If the Pages copy is missing or fails SHA-256 verification, the viewer tries GitHub raw, jsDelivr and the [GitHub contents endpoint](https://docs.github.com/en/rest/repos/contents#get-repository-content) with the same digest. Model Y Performance skips jsDelivr because of its size. If all sources fail, the viewer keeps a flat preview. **Retry** bypasses the mesh cache and restores the linked design if you have kept the same vehicle and sample.
+
+### Measure 3D startup
+
+With the Node settings above and `CHROME_BIN` set to your Chrome executable, run from the checkout. The first command uses the actual public connection. The second uses the local server with Chrome simulating 100 Mbps down, 20 Mbps up and 40 ms latency.
+
+```bash
+export CHROME_BIN="$(command -v google-chrome)"
+PAGES_EVIDENCE_DIR=output/public node tests/startup.cjs https://charlesdegen.github.io/tesla-custom-wrap-skill/ --rounds=3
+PAGES_EVIDENCE_DIR=output/local node tests/startup.cjs http://127.0.0.1:8000/ --rounds=3 --broadband --budget-ms=1000
+```
+
+The test opens a fresh browser context per navigation, waits for an enabled camera and a painted body pixel, then switches to the side view. It reports each trim’s median, every individual result and resource timings in `startup.json`. The optional budget fails the command if any trim’s median reaches the threshold. One second is the target. Network throughput, server latency and GPU startup affect the result. The heaviest trim alone requires nearly 38 megabits of mesh data on its first visit.
 
 ### Publish the download gallery
 
@@ -239,7 +255,7 @@ CI runs the viewer with the browser network disabled at desktop and phone widths
 To reproduce from a source checkout with Node.js, Chrome, the CLI and templates already available, set `CHROME_BIN` to your Chrome executable. The example uses the Ubuntu executable name.
 
 ```bash
-npm install --prefix build/viewer --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+npm install --prefix build/viewer --ignore-scripts --no-audit --no-fund esbuild@0.28.2 playwright-core@1.62.1
 export NODE_PATH="$PWD/build/viewer/node_modules"
 export CHROME_BIN="$(command -v google-chrome)"
 bash tests/preview_browser.sh

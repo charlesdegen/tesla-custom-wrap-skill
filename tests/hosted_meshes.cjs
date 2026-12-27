@@ -1,16 +1,17 @@
 // node tests/hosted_meshes.cjs https://owner.github.io/repo/
 // The normal pass deliberately uses no Playwright routes or TESLA_MESH_DIR.
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const { mkdir, writeFile } = require("node:fs/promises");
 const { resolve } = require("node:path");
 const { chromium } = require("playwright-core");
-const { validateMeshCatalog } = require("./mesh_routes.cjs");
+const { meshRequest, packedURLs, validateMeshCatalog } = require("./mesh_routes.cjs");
 
 const base = new URL(process.argv[2]);
 assert.ok(base.pathname.endsWith("/"), "Provide the site URL with a trailing slash");
 const evidence = process.env.PAGES_EVIDENCE_DIR;
-// Switch to each family's default first so changing #model loads exactly one GLB.
+// Switch to each family's default first so changing #model loads exactly one trim’s pack.
 const order = [
   "modely-2025-premium",
   "modely",
@@ -25,7 +26,15 @@ const order = [
   "modelx-2021",
   "cybertruck",
 ];
-const mesh = /\.glb(?:\?|$)/;
+// Pin the decoded bytes independently of both the site's inline metadata and catalog.json.
+const registry = JSON.parse(
+  execFileSync(
+    process.env.PYTHON || "python3",
+    ["-c", "import json; from tesla_wrap.vehicles import MESH_SHA256; print(json.dumps(MESH_SHA256))"],
+    { cwd: resolve(__dirname, ".."), encoding: "utf8" },
+  ),
+);
+const hash = (data) => createHash("sha256").update(data).digest("hex");
 const viewport = { width: 1360, height: 850 };
 
 async function ready(page, slug) {
@@ -71,6 +80,26 @@ async function inspect(page, meta) {
   );
 }
 
+async function restored(page, meta) {
+  // Cache writes can finish just after rendering. Hash the actual reconstructed bytes.
+  const handle = await page.waitForFunction(async (slug) => {
+    const cache = await caches.open("wrap-studio-meshes");
+    const saved = await cache.match("./models/" + slug + ".glb");
+    if (!saved) return false;
+    const bytes = await saved.arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    return {
+      bytes: bytes.byteLength,
+      sha256: Array.from(digest, (n) => n.toString(16).padStart(2, "0")).join(""),
+    };
+  }, meta.model);
+  const result = await handle.jsonValue();
+  await handle.dispose();
+  assert.equal(result.bytes, meta.pack.bytes, meta.model);
+  assert.equal(result.sha256, registry[meta.model], meta.model);
+  return result;
+}
+
 async function live(browser, catalog) {
   const page = await browser.newPage({ viewport });
   const errors = [],
@@ -81,23 +110,23 @@ async function live(browser, catalog) {
   page.on("request", (req) => {
     const url = new URL(req.url());
     if (/^https?:/.test(url.protocol) && url.origin !== base.origin) errors.push(req.url());
-    if (mesh.test(req.url())) requests.push(req.url());
+    if (meshRequest.test(req.url())) requests.push(req.url());
   });
-  // Retain even the 24 MB Performance response. Passive CDP observation leaves
-  // Chromium's HTTP cache enabled and avoids a second download to check the hash.
+  // Observe real responses without interception or disabling Chromium's HTTP cache.
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(1000));
   const client = await page.context().newCDPSession(page);
   await client.send("Network.enable", {
     maxTotalBufferSize: 64 * 1024 * 1024,
     maxResourceBufferSize: 32 * 1024 * 1024,
   });
   client.on("Network.responseReceived", (event) => {
-    if (mesh.test(event.response.url)) responses.push(event);
+    if (meshRequest.test(event.response.url)) responses.push(event);
   });
-  let cybertruck;
+  let firstPart;
   try {
     for (const [i, slug] of [...order, order[0]].entries()) {
-      const meta = catalog[slug],
-        url = new URL(meta.urls[0], base).href;
+      const meta = catalog[slug];
+      const urls = packedURLs(base, meta);
       const warm = i === order.length;
       const start = performance.now();
       const family = slug.split("-")[0];
@@ -110,32 +139,44 @@ async function live(browser, catalog) {
       if (warm) {
         assert.deepEqual(requests, [], "repeat trim should not hit the network");
         await inspect(page, meta);
-        results.push({ slug, warm, url, readyMs, transferBytes: 0 });
+        results.push({ slug, warm, readyMs, transferBytes: 0 });
         console.log("PASS", slug, "revisit, zero mesh bytes transferred", readyMs, "ms ready");
         continue;
       }
-      assert.deepEqual(requests.splice(0), [url]);
-      assert.equal(responses.length, 1);
-      const { response, requestId } = responses.shift();
-      assert.equal(response.url, url);
-      assert.equal(response.status, 200);
-      const { body, base64Encoded } = await client.send("Network.getResponseBody", { requestId });
-      const data = Buffer.from(body, base64Encoded ? "base64" : "utf8");
-      const sha256 = createHash("sha256").update(data).digest("hex");
-      assert.equal(sha256, meta.digest, slug);
-      if (slug === "cybertruck") cybertruck = data;
-      const timing = await page.evaluate((u) => {
-        const entry = performance.getEntriesByName(u, "resource").at(-1);
-        return { fetchMs: Math.round(entry.duration), transferBytes: entry.transferSize };
-      }, url);
+      assert.deepEqual(requests.splice(0).sort(), [...urls].sort());
+      const fetched = new Map(responses.splice(0).map((event) => [event.response.url, event]));
+      assert.equal(fetched.size, urls.length);
+      let packedBytes = 0;
+      for (const [index, url] of urls.entries()) {
+        const { response, requestId } = fetched.get(url);
+        assert.equal(response.status, 200, url);
+        const { body, base64Encoded } = await client.send("Network.getResponseBody", { requestId });
+        const data = Buffer.from(body, base64Encoded ? "base64" : "utf8");
+        assert.equal(hash(data), meta.pack.parts[index].digest, url);
+        packedBytes += data.length;
+        if (slug === "cybertruck" && !index) firstPart = data;
+      }
+      assert.equal(packedBytes, meta.pack.size, slug);
+      const timing = await page.evaluate((urls) => {
+        const entries = urls.map((url) => performance.getEntriesByName(url, "resource").at(-1));
+        const elapsed =
+          Math.max(...entries.map((e) => e.responseEnd)) - Math.min(...entries.map((e) => e.startTime));
+        return {
+          fetchMs: Math.round(elapsed),
+          transferBytes: entries.reduce((n, e) => n + e.transferSize, 0),
+        };
+      }, urls);
+      const original = await restored(page, meta);
       await inspect(page, meta);
-      results.push({ slug, warm, url, sha256, bytes: data.length, readyMs, ...timing });
+      results.push({ slug, warm, urls, packedBytes, ...original, readyMs, ...timing });
       console.log(
         "PASS",
         slug,
         "cold",
-        data.length,
-        "B",
+        original.bytes,
+        "B restored from",
+        packedBytes,
+        "B packed",
         timing.transferBytes,
         "B transferred",
         timing.fetchMs,
@@ -145,52 +186,84 @@ async function live(browser, catalog) {
       );
     }
     // A stale or damaged cached entry must be rejected and replaced from Pages.
-    const url = new URL(catalog[order[0]].urls[0], base).href;
+    const urls = packedURLs(base, catalog[order[0]]);
     await page.evaluate(async () => {
       const cache = await caches.open("wrap-studio-meshes");
       await cache.put("./models/modely-2025-premium.glb", new Response("invalid"));
     });
     await page.reload();
     await ready(page, order[0]);
-    assert.deepEqual(requests.splice(0), [url]);
+    assert.deepEqual(requests.splice(0).sort(), urls.sort());
     await inspect(page, catalog[order[0]]);
     await page.reload();
     await ready(page, order[0]);
     assert.deepEqual(requests, [], "the repaired cache entry should be reusable");
     assert.deepEqual(errors, []);
     console.log("PASS corrupt cache → verified Pages response → warm reload");
-    return { results, cybertruck };
+    return { results, firstPart };
   } finally {
     await page.close();
   }
 }
 
-// Simulate failures only in fresh contexts, with verified live bytes for recovery.
-// Flip just one bit. The digest must catch it before the GLB parser runs.
-async function recovery(browser, meta, bytes, outage) {
+// Use one-bit changes to real payloads so MIME or length checks alone cannot pass.
+function damaged(data) {
+  const copy = Buffer.from(data);
+  copy[copy.length - 1] ^= 1;
+  return copy;
+}
+
+async function recovery(browser, meta, firstPart, bytes, scenario) {
   const page = await browser.newPage({ viewport });
-  const attempts = [],
-    errors = [];
   const urls = meta.urls.map((u) => new URL(u, base).href);
-  const corrupt = Buffer.from(bytes);
-  corrupt[corrupt.length - 1] ^= 1;
+  const parts = packedURLs(base, meta);
+  const outage = scenario === "outage";
+  const stalled = scenario === "stalled-decoder";
+  if (stalled) {
+    await page.route(new URL("vendor/zstddec.module.js", base).href, (route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        body: "export class ZSTDDecoder { init() { window.decoderStarted = true; return new Promise(() => {}); } }",
+      }),
+    );
+  }
+  const attempts = [],
+    errors = [],
+    requested = [],
+    refreshed = [];
   let retry = false;
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.route(mesh, (route) => {
+  await page.route(meshRequest, (route) => {
     const url = route.request().url();
+    if (parts.includes(url)) {
+      if (retry) {
+        refreshed.push(url);
+        return route.continue();
+      }
+      requested.push(url);
+      if (stalled) return route.continue();
+      if (outage) return route.fulfill({ status: 503, body: "unavailable" });
+      if (url === parts[0])
+        return route.fulfill({ body: damaged(firstPart), contentType: "application/octet-stream" });
+      return route.continue();
+    }
+    if (!requested.length || !urls.includes(url)) {
+      errors.push("Unexpected request " + url);
+      return route.abort();
+    }
     attempts.push(url);
-    if (retry) return url === urls[0] ? route.continue() : route.abort();
+    if (retry || stalled || scenario === "damaged-pack")
+      return url === urls[0] ? route.continue() : route.abort();
     const unavailable = outage || url === urls[1];
     return route.fulfill({
       status: unavailable ? 503 : 200,
       headers: { "Access-Control-Allow-Origin": "*" },
       contentType: "model/gltf-binary",
-      body: unavailable ? "unavailable" : url === urls[0] ? corrupt : bytes,
+      body: unavailable ? "unavailable" : url === urls[0] ? damaged(bytes) : bytes,
     });
   });
   try {
-    // Also verify recovery with browser storage disabled.
-    if (!outage)
+    if (scenario === "damaged-glb")
       await page.addInitScript(() => {
         Object.defineProperty(window, "caches", { value: undefined });
       });
@@ -203,7 +276,7 @@ async function recovery(browser, meta, bytes, outage) {
       assert.ok((await page.isDisabled("#snapshot")) && (await page.isHidden("#gl")));
       assert.match(await page.textContent("#status"), /flat fallback/i);
       retry = true;
-      // Even if another tab filled the cache, an explicit Retry must refresh from Pages.
+      // A second tab may fill the cache while the first is in flat preview.
       await page.evaluate(async (url) => {
         const cache = await caches.open("wrap-studio-meshes");
         await cache.put("./models/cybertruck.glb", await fetch(url));
@@ -212,42 +285,55 @@ async function recovery(browser, meta, bytes, outage) {
       await page.click("#retry");
     }
     await ready(page, "cybertruck");
-    assert.deepEqual(attempts, outage ? [...urls, urls[0]] : urls.slice(0, 3));
+    assert.ok(requested.length);
+    assert.deepEqual(attempts, outage ? urls : urls.slice(0, stalled || scenario === "damaged-pack" ? 1 : 3));
     if (outage) {
+      assert.deepEqual(refreshed.sort(), parts.sort());
       await page.waitForSelector("#downloadWrap:enabled");
       assert.equal(await page.locator("#layers .layerRow").count(), 1);
       assert.equal(await page.getAttribute("#createTab", "aria-pressed"), "true");
       await page.click("#checkTab");
-    }
+    } else if (stalled) {
+      assert.ok(await page.evaluate(() => window.decoderStarted), "decoder did not start");
+      assert.deepEqual(requested.sort(), parts.sort());
+      await restored(page, meta);
+    } else assert.ok(requested.includes(parts[0]), "failed to exercise corrupted part");
     await inspect(page, meta);
     assert.deepEqual(errors, []);
     console.log(
       "PASS",
-      outage ? "all sources unavailable → flat preview → retry" : "bad digest → raw 503 → CDN",
+      scenario,
+      "pack attempts",
+      requested.length,
+      "GLB attempts",
+      attempts.length,
+      "retry parts",
+      refreshed.length,
     );
-    return attempts;
+    return { requested, attempts, refreshed };
   } finally {
     await page.close();
   }
 }
 
 // Hold a mesh while the visitor chooses a PNG instead of the linked project.
-async function duringLoad(browser, catalog, bytes) {
+async function duringLoad(browser, catalog) {
   const page = await browser.newPage({ viewport });
   try {
     const meta = catalog.cybertruck;
-    const url = new URL(meta.urls[0], base).href;
+    const url = packedURLs(base, meta)[0];
     const sample = await page.request.get(new URL(meta.sample, base).href);
     assert.ok(sample.ok());
     let release;
     const held = new Promise((resolve) => (release = resolve));
     await page.route(url, async (route) => {
       await held;
-      await route.fulfill({ body: bytes, contentType: "model/gltf-binary" });
+      await route.continue();
     });
     const started = page.waitForRequest(url);
     await page.goto(new URL("?vehicle=cybertruck&design=chicane", base).href);
     await started;
+    await page.waitForSelector("#swap:enabled", { state: "attached" });
     await page.click("#checkTab");
     await page.setInputFiles("#upload", {
       name: "my-wrap.png",
@@ -279,15 +365,26 @@ async function main() {
     await api.close();
     assert.deepEqual(Object.keys(catalog).sort(), [...order].sort());
     validateMeshCatalog(base, catalog);
-    const { results, cybertruck } = await live(browser, catalog);
-    const badDigest = await recovery(browser, catalog.cybertruck, cybertruck, false);
-    const offline = await recovery(browser, catalog.cybertruck, cybertruck, true);
-    await duringLoad(browser, catalog, cybertruck);
+    for (const slug of order) assert.equal(catalog[slug].digest, registry[slug], slug);
+    const { results, firstPart } = await live(browser, catalog);
+    // Fetch the uncompressed source only for independent fallback simulations.
+    const meta = catalog.cybertruck;
+    const source = await browser.newContext();
+    const glb = await source.request.get(new URL(meta.urls[0], base).href);
+    assert.ok(glb.ok());
+    const bytes = await glb.body();
+    await source.close();
+    assert.equal(hash(bytes), registry.cybertruck);
+    const simulated = {};
+    for (const scenario of ["damaged-pack", "damaged-glb", "outage", "stalled-decoder"]) {
+      simulated[scenario] = await recovery(browser, meta, firstPart, bytes, scenario);
+    }
+    await duringLoad(browser, catalog);
     if (evidence) {
       await mkdir(evidence, { recursive: true });
       await writeFile(
         resolve(evidence, "hosted-meshes.json"),
-        JSON.stringify({ base, results, simulated: { badDigest, offline } }, null, 2) + "\n",
+        JSON.stringify({ base, results, simulated }, null, 2) + "\n",
       );
     }
   } finally {

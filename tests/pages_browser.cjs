@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { mkdir } = require("node:fs/promises");
 const { resolve } = require("node:path");
 const { chromium, request } = require("playwright-core");
-const { hostedMeshes, validateMeshCatalog } = require("./mesh_routes.cjs");
+const { hostedMeshes, meshRequest, packedURLs, validateMeshCatalog } = require("./mesh_routes.cjs");
 
 const base = new URL(process.argv[2]);
 assert.ok(base.pathname.endsWith("/"), "Provide the site URL with a trailing slash");
@@ -136,16 +136,25 @@ async function check(browser, catalog, slug, mode) {
   try {
     const simulateOutage = Boolean(TESLA_MESH_DIR && phone);
     const attempts = [];
+    const unavailable = new Set();
     const expected = catalog[slug].urls.map((path) => new URL(path, base).href);
     if (simulateOutage) {
       validateMeshCatalog(base, catalog);
-      // Simulate missing Pages, raw and CDN files before a successful GitHub API response.
-      await page.route(/\.glb(?:\?|$)/, (route) => {
+      const parts = packedURLs(base, catalog[slug]);
+      // Reject parallel pack requests, then fail Pages, raw and CDN before the API.
+      await page.route(meshRequest, (route) => {
         const req = route.request();
+        if (req.method() !== "GET" || req.headers().authorization) {
+          errors.push("Unexpected mesh request " + req.url());
+          return route.abort();
+        }
+        if (parts.includes(req.url())) {
+          unavailable.add(req.url());
+          return route.fulfill({ status: 404, body: "missing part" });
+        }
         const index = attempts.length;
         attempts.push(req.url());
-        if (req.url() !== expected[index] || req.method() !== "GET" || req.headers().authorization)
-          return route.abort();
+        if (!unavailable.size || req.url() !== expected[index]) return route.abort();
         if (index < 3)
           return route.fulfill({
             status: [404, 503, 403][index],
@@ -172,6 +181,7 @@ async function check(browser, catalog, slug, mode) {
     assert.ok((await page.title()).trim(), "Missing page title");
     await ready(page, slug);
     if (simulateOutage) {
+      assert.ok(unavailable.size, "expected the compressed mesh to be attempted first");
       assert.deepEqual(attempts, expected);
       assert.equal(attempts.length, 4);
     }
