@@ -87,9 +87,16 @@ window.wrapBoot = (() => {
     }
     const save = cache && ((bytes) => cache.put(key, new Response(bytes)).catch(() => {}));
     if (!self.WebAssembly || controller.signal.aborted) return { save };
+    // A stalled dynamic import or WebAssembly initialization can outlive all
+    // the fetches. Bound the entire unpack, even after the last part arrives.
+    const signal = controller.signal;
+    const aborted = new Promise((_, reject) => {
+      signal.onabort = () => reject(signal.reason);
+    });
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const bytes = await unpack(meta, controller.signal, cache ? "no-store" : retry ? "reload" : "default");
+      const mode = cache ? "no-store" : retry ? "reload" : "default";
+      const bytes = await Promise.race([unpack(meta, signal, mode), aborted]);
       save?.(bytes);
       return { bytes };
     } catch {
@@ -97,6 +104,7 @@ window.wrapBoot = (() => {
       controller.abort();
       return { save };
     } finally {
+      signal.onabort = null;
       clearTimeout(timeout);
     }
   }

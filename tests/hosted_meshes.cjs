@@ -218,6 +218,15 @@ async function recovery(browser, meta, firstPart, bytes, scenario) {
   const urls = meta.urls.map((u) => new URL(u, base).href);
   const parts = packedURLs(base, meta);
   const outage = scenario === "outage";
+  const stalled = scenario === "stalled-decoder";
+  if (stalled) {
+    await page.route(new URL("vendor/zstddec.module.js", base).href, (route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        body: "export class ZSTDDecoder { init() { window.decoderStarted = true; return new Promise(() => {}); } }",
+      }),
+    );
+  }
   const attempts = [],
     errors = [],
     requested = [],
@@ -232,6 +241,7 @@ async function recovery(browser, meta, firstPart, bytes, scenario) {
         return route.continue();
       }
       requested.push(url);
+      if (stalled) return route.continue();
       if (outage) return route.fulfill({ status: 503, body: "unavailable" });
       if (url === parts[0])
         return route.fulfill({ body: damaged(firstPart), contentType: "application/octet-stream" });
@@ -242,7 +252,8 @@ async function recovery(browser, meta, firstPart, bytes, scenario) {
       return route.abort();
     }
     attempts.push(url);
-    if (retry || scenario === "damaged-pack") return url === urls[0] ? route.continue() : route.abort();
+    if (retry || stalled || scenario === "damaged-pack")
+      return url === urls[0] ? route.continue() : route.abort();
     const unavailable = outage || url === urls[1];
     return route.fulfill({
       status: unavailable ? 503 : 200,
@@ -275,13 +286,17 @@ async function recovery(browser, meta, firstPart, bytes, scenario) {
     }
     await ready(page, "cybertruck");
     assert.ok(requested.length);
-    assert.deepEqual(attempts, outage ? urls : urls.slice(0, scenario === "damaged-pack" ? 1 : 3));
+    assert.deepEqual(attempts, outage ? urls : urls.slice(0, stalled || scenario === "damaged-pack" ? 1 : 3));
     if (outage) {
       assert.deepEqual(refreshed.sort(), parts.sort());
       await page.waitForSelector("#downloadWrap:enabled");
       assert.equal(await page.locator("#layers .layerRow").count(), 1);
       assert.equal(await page.getAttribute("#createTab", "aria-pressed"), "true");
       await page.click("#checkTab");
+    } else if (stalled) {
+      assert.ok(await page.evaluate(() => window.decoderStarted), "decoder did not start");
+      assert.deepEqual(requested.sort(), parts.sort());
+      await restored(page, meta);
     } else assert.ok(requested.includes(parts[0]), "failed to exercise corrupted part");
     await inspect(page, meta);
     assert.deepEqual(errors, []);
@@ -361,7 +376,7 @@ async function main() {
     await source.close();
     assert.equal(hash(bytes), registry.cybertruck);
     const simulated = {};
-    for (const scenario of ["damaged-pack", "damaged-glb", "outage"]) {
+    for (const scenario of ["damaged-pack", "damaged-glb", "outage", "stalled-decoder"]) {
       simulated[scenario] = await recovery(browser, meta, firstPart, bytes, scenario);
     }
     await duringLoad(browser, catalog);
