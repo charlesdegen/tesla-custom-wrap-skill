@@ -54,7 +54,7 @@ The build checks asset sizes and SHA-256 digests before publishing the [prompt m
 
 ## What leaves the browser
 
-Opening the site requests static assets, samples and the selected vehicle mesh. An AI action requests the required runtime and weights. Hugging Face and its delivery network receive standard network information during an SDXS download. There are no accounts, analytics events or remote inference calls. A vehicle link contains the trim selection. Prompts, images and filenames stay local during editing.
+GitHub Pages serves the site, sample and selected vehicle mesh. If the mesh fails to load or verify, the browser may request that same file from GitHub or jsDelivr without sending the page URL or credentials. An AI action requests the required runtime and weights. Hugging Face and its delivery network receive standard network information during an SDXS download. There are no accounts, analytics events or remote inference calls. A vehicle link contains the trim selection. Prompts, images and filenames stay local during editing.
 
 | File | Contents | Use |
 | --- | --- | --- |

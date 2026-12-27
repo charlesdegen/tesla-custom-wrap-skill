@@ -5,12 +5,13 @@
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const { mkdir, readFile, writeFile } = require("node:fs/promises");
-const { basename, resolve } = require("node:path");
+const { resolve } = require("node:path");
 const { chromium } = require("playwright-core");
+const { hostedMeshes } = require("./mesh_routes.cjs");
 
 const base = new URL(process.argv[2]);
 assert.ok(base.pathname.endsWith("/"), "Supply the studio URL ending in /");
-const { CHROME_BIN, TESLA_MESH_DIR, EDITOR_OUTPUT_DIR, PAGES_EVIDENCE_DIR } = process.env;
+const { CHROME_BIN, EDITOR_OUTPUT_DIR, PAGES_EVIDENCE_DIR } = process.env;
 const first = "modely-2025-premium";
 const defaults = ["mural", "all", "seamless"];
 const expected = ["upload", "freeform-fixture", "ai-pattern"];
@@ -79,19 +80,7 @@ async function routes(page, catalog, errors) {
       await source.dispose();
     }
   });
-  if (TESLA_MESH_DIR) {
-    const meshes = new Set(Object.values(catalog).flatMap((meta) => meta.urls));
-    await page.route(/\.glb(?:\?|$)/, (r) => {
-      const url = r.request().url();
-      return meshes.has(url)
-        ? r.fulfill({
-            path: resolve(TESLA_MESH_DIR, basename(new URL(url).pathname)),
-            contentType: "model/gltf-binary",
-            headers: { "Access-Control-Allow-Origin": "*" },
-          })
-        : r.abort();
-    });
-  }
+  await hostedMeshes(page, base, catalog, errors);
 }
 
 async function digest(page) {

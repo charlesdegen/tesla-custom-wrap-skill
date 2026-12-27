@@ -137,7 +137,7 @@ For free-form generation, open **AI artwork** and describe the subject, backgrou
 3. Turn on **Numbered grid**, zoom in and point or tap on the paint on both sides of a seam. Use the highlighted pixels on the flat map to adjust your source art. Choose **Replace wrap PNG** to inspect the revision or **Use sample** to reset.
 4. Use **Save view** for a screenshot. Only the original flat wrap PNG goes to the car. Confirm seams and orientation in Paint Shop.
 
-The browser downloads a sample and a verified third-party mesh for the selected vehicle. WebGL and a connection are required for the live 3D view. Your PNG and its filename stay in the tab. A link such as [Model 3 Performance](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=model3-2024-performance) shares only the [vehicle slug](tesla-wrap-specs.md#vehicle-templates).
+The browser loads a sample and a verified 3D mesh for your selected trim from the same GitHub Pages site. WebGL and a connection are required for the live 3D view. Your PNG and its filename stay in the tab. A link such as [Model 3 Performance](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=model3-2024-performance) shares only the [vehicle slug](tesla-wrap-specs.md#vehicle-templates).
 
 ### Generate a standalone preview
 
@@ -173,7 +173,11 @@ python pages/build.py --output dist/pages
 python -m http.server 8000 --bind 127.0.0.1 --directory dist/pages
 ```
 
-Open [localhost](http://127.0.0.1:8000/) and rerun the build after edits. The build downloads verified Three.js modules, ONNX Runtime Web, both model files and licenses, copies the reviewed gallery, generates the catalog and checks each sample’s alpha against its Tesla template. The browser fetches meshes on demand. If the primary GitHub host fails, it tries the CDN for smaller files and the public [GitHub contents endpoint](https://docs.github.com/en/rest/repos/contents#get-repository-content) for the same pinned bytes. Model Y Performance goes directly to the contents fallback. All routes enforce the same SHA-256. If all hosts are unavailable, select **Retry** after connectivity returns. Stop the server with Ctrl+C.
+Open [localhost](http://127.0.0.1:8000/) and rerun the build after edits. The build downloads verified Three.js modules, ONNX Runtime Web, both model files and licenses, copies the reviewed gallery, generates the catalog and checks each sample’s alpha against its Tesla template. Stop the server with Ctrl+C.
+
+The build also stages all 12 [Wrap Factory preview models](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models) under `models/<source-commit>/` in the site output. To reuse verified files, set `TESLA_MESH_DIR` to a directory containing the 12 original `<vehicle-slug>.glb` files before building. CI uses a sparse checkout of that revision. Missing or mismatched local files stop the build before it updates the site. Without the variable, the build downloads about 100 MB. Use a fresh output directory when changing the source revision.
+
+On each selection the viewer requests one model in parallel with Three.js. When browser storage is available, the viewer saves one copy per visited trim and checks its SHA-256 again before reuse. The cache holds about 100 MB if you visit every trim. Clearing site data removes it. Storage restrictions do not prevent 3D preview. If the Pages copy is missing or fails SHA-256 verification, the viewer tries GitHub raw, jsDelivr and the [GitHub contents endpoint](https://docs.github.com/en/rest/repos/contents#get-repository-content) with the same digest. Model Y Performance skips jsDelivr because of its size. If all sources fail, the viewer keeps a flat preview. **Retry** bypasses the mesh cache and restores the linked design if you have kept the same vehicle and sample.
 
 ### Publish the download gallery
 
@@ -241,7 +245,9 @@ export CHROME_BIN="$(command -v google-chrome)"
 bash tests/preview_browser.sh
 ```
 
-With [Wrap Studio running locally](#run-wrap-studio-locally), run `node tests/pages_browser.cjs http://127.0.0.1:8000/ --all` in a second terminal with the same Node and Chrome settings. Omit `--all` for a shorter smoke test. Set `TESLA_MESH_DIR` to use local GLBs instead of fetching them in the browser.
+With [Wrap Studio running locally](#run-wrap-studio-locally), run `node tests/pages_browser.cjs http://127.0.0.1:8000/ --all` in a second terminal with the same Node and Chrome settings. Omit `--all` for a shorter smoke test. With `TESLA_MESH_DIR` set, the phone test simulates a failed Pages request and two unavailable mirrors before serving the verified fixture through the final fallback.
+
+Run `node tests/hosted_meshes.cjs http://127.0.0.1:8000/` to test real site responses, including all 12 SHA-256 values, paint picking, repeat visits and the absence of third-party requests during normal use. Separate browser sessions simulate a corrupt model and a total outage, then retry the original gallery link. Substitute the public site URL with its trailing slash to verify a deployment.
 
 
 To test the editor end to end, start the local site and run the following with the same browser settings. Each test generates its own image, moves it on a door, checks the rendered and exported pixels and records a real download. The Python check compares every alpha byte with Tesla’s original.
@@ -317,7 +323,7 @@ The geometry checks use the original masks and verify the mesh digests. The brow
 
 #### Test free-form generation
 
-Build the site and serve it on localhost as above. Set `TESLA_MESH_DIR` to the directory of the [12 pinned GLBs](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models) for the geometry suite. The browser tests use those files when set. Unset the variable to exercise live mesh downloads.
+Build the site and serve it on localhost as above. Set `TESLA_MESH_DIR` to the directory of the [12 pinned GLBs](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models) for the geometry suite. The browser tests load the selected mesh from the built site.
 
 ```bash
 node tests/clip.mjs

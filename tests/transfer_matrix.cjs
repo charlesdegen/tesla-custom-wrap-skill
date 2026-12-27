@@ -1,10 +1,10 @@
 // Exhaustive surface registration with actual meshes. Run the upload/download
 // cycle separately in transfer_browser.cjs to exercise the UI and PNG encoder.
 const assert = require("node:assert/strict");
-const { basename, resolve } = require("node:path");
 const { chromium } = require("playwright-core");
+const { hostedMeshes } = require("./mesh_routes.cjs");
 const url = new URL(process.argv[2]);
-const { TESLA_MESH_DIR, CHROME_BIN } = process.env;
+const { CHROME_BIN } = process.env;
 // Optional release sweep. Generate each prompt once and check all three
 // variations plus every approved starter against the same twelve surfaces.
 async function preparePatterns() {
@@ -105,16 +105,8 @@ async function main() {
     const catalog = await (await page.request.get(new URL("catalog.json", url).href)).json();
     const slugs = Object.keys(catalog);
     assert.equal(slugs.length, 12);
-    if (TESLA_MESH_DIR)
-      await page.route(/\.glb$/, (route) => {
-        const file = basename(route.request().url());
-        if (!slugs.includes(basename(file, ".glb"))) return route.abort();
-        return route.fulfill({
-          path: resolve(TESLA_MESH_DIR, file),
-          contentType: "model/gltf-binary",
-          headers: { "Access-Control-Allow-Origin": "*" },
-        });
-      });
+    const errors = [];
+    await hostedMeshes(page, url, catalog, errors);
     await page.goto(url.href);
     await page.waitForSelector("#snapshot:enabled", { timeout: 90000 });
     // Record the actual surfaces passed to the editor after material
@@ -173,6 +165,7 @@ async function main() {
         console.log(stats.join("\n"));
       }
     }
+    assert.deepEqual(errors, []);
     if (patterns) return;
     console.log("source,target,matched,total,percent,alpha_mismatches");
     for (const source of slugs)

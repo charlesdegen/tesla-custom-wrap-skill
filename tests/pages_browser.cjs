@@ -2,8 +2,9 @@
 // node tests/pages_browser.cjs https://owner.github.io/repo/ [--all]
 const assert = require("node:assert/strict");
 const { mkdir } = require("node:fs/promises");
-const { basename, resolve } = require("node:path");
+const { resolve } = require("node:path");
 const { chromium, request } = require("playwright-core");
+const { hostedMeshes, validateMeshCatalog } = require("./mesh_routes.cjs");
 
 const base = new URL(process.argv[2]);
 assert.ok(base.pathname.endsWith("/"), "Provide the site URL with a trailing slash");
@@ -135,28 +136,31 @@ async function check(browser, catalog, slug, mode) {
   try {
     const simulateOutage = Boolean(TESLA_MESH_DIR && phone);
     const attempts = [];
-    if (TESLA_MESH_DIR) {
-      await page.route(/\.glb(\?|$)/, (route) => {
-        const file = basename(new URL(route.request().url()).pathname);
-        if (!Object.hasOwn(catalog, basename(file, ".glb"))) return route.abort();
-        if (simulateOutage) {
-          const req = route.request();
-          attempts.push(req.url());
-          if (new URL(req.url()).hostname !== "api.github.com")
-            return route.fulfill({
-              status: attempts.length === 1 ? 503 : 403,
-              body: "unavailable",
-              headers: { "Access-Control-Allow-Origin": "*" },
-            });
-          if (req.headers().accept !== "application/vnd.github.raw+json" || req.headers().authorization)
-            return route.abort();
-        }
+    const expected = catalog[slug].urls.map((path) => new URL(path, base).href);
+    if (simulateOutage) {
+      validateMeshCatalog(base, catalog);
+      // Simulate missing Pages, raw and CDN files before a successful GitHub API response.
+      await page.route(/\.glb(?:\?|$)/, (route) => {
+        const req = route.request();
+        const index = attempts.length;
+        attempts.push(req.url());
+        if (req.url() !== expected[index] || req.method() !== "GET" || req.headers().authorization)
+          return route.abort();
+        if (index < 3)
+          return route.fulfill({
+            status: [404, 503, 403][index],
+            body: "unavailable",
+            headers: { "Access-Control-Allow-Origin": "*" },
+          });
+        if (req.headers().accept !== "application/vnd.github.raw+json") return route.abort();
         return route.fulfill({
-          path: resolve(TESLA_MESH_DIR, file),
+          path: resolve(TESLA_MESH_DIR, slug + ".glb"),
           contentType: "model/gltf-binary",
           headers: { "Access-Control-Allow-Origin": "*" },
         });
       });
+    } else {
+      await hostedMeshes(page, base, catalog, errors);
     }
     const url = new URL(base);
     const design = phone ? "spacex-mechazilla" : "chicane";
@@ -168,8 +172,8 @@ async function check(browser, catalog, slug, mode) {
     assert.ok((await page.title()).trim(), "Missing page title");
     await ready(page, slug);
     if (simulateOutage) {
-      assert.deepEqual(attempts, catalog[slug].urls);
-      assert.equal(attempts.length, 3);
+      assert.deepEqual(attempts, expected);
+      assert.equal(attempts.length, 4);
     }
     if (mode !== "desktop") {
       await page.waitForSelector("#downloadWrap:enabled", { timeout: 90000 });

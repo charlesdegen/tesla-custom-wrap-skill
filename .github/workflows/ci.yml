@@ -68,7 +68,7 @@ jobs:
       - name: Check every official template
         if: matrix.python-version == '3.12'
         run: pytest tests/official_templates.py
-      - name: Fetch only the 12 pinned preview meshes for testing
+      - name: Fetch the 12 pinned preview meshes for Pages and alignment tests
         if: matrix.python-version == '3.12'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,6 +95,7 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
           url=http://127.0.0.1:8765/pages/
           curl --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 1 -o /dev/null "$url"
+          node tests/hosted_meshes.cjs "$url"
           node tests/gallery_browser.cjs "$url" --all
           node tests/pages_browser.cjs "$url"
           export EDITOR_OUTPUT_DIR="$RUNNER_TEMP/editor-exports"
