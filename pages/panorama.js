@@ -24,6 +24,7 @@ export function isPanorama(layer) {
 function repeating(layer) {
   return (
     layer.kind === "pattern" &&
+    layer.recipe.style !== "livery-v1" &&
     !layer.recipe.style.startsWith("flight-") &&
     !layer.recipe.style.startsWith("spacex-wordmark")
   );
@@ -270,6 +271,7 @@ export function paintPanorama(surface, output, image, layer, size, focus) {
   const { u, v } = layer.muralCenter ?? { u: 0.5, v: 0.5 };
   const tile = repeating(layer);
   const flight = layer.recipe?.style?.startsWith("flight-v2-");
+  const livery = layer.recipe?.style === "livery-v1";
   const aspect = image.width / image.height;
   const angle = (layer.rotate * Math.PI) / 180;
   // Keep square and portrait subjects proportional. Fit subject uses the
@@ -314,7 +316,13 @@ export function paintPanorama(surface, output, image, layer, size, focus) {
         sy = cos * y - sin * x;
       if (flight && surface.positions[i * 3 + 2] > 0)
         sample(image, flank + 0.16 * Math.tanh(0.85 * sx), 0.5 + 0.85 * sy, end);
-      else sample(image, focus.u + sx / aspect, focus.v + sy, end);
+      else if (livery) {
+        // Clear rear light bars and hood shut lines without scaling the doors.
+        const rear = surface.positions[i * 3 + 2] > 0;
+        const scale = rear ? 1.36 : 1.18;
+        const drop = rear ? (surface.slug === "cybertruck" ? 0.025 : 0.112) : 0.035;
+        sample(image, focus.u + (scale * sx) / aspect, focus.v + scale * (sy - drop), end);
+      } else sample(image, focus.u + sx / aspect, focus.v + sy, end);
     }
     for (let c = 0; c < 4; c++) dst[4 * i + c] = (1 - a) * side[c] + a * end[c];
     if (dst[4 * i + 3]) count++;

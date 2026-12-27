@@ -69,7 +69,8 @@ export function mountViewer(meta, initial, mask, options = {}) {
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
-    c.getContext("2d").drawImage(image, 0, 0, w, h);
+    const source = image === initial && options.sampleBitmap ? options.sampleBitmap : image;
+    c.getContext("2d").drawImage(source, 0, 0, w, h);
     return c;
   }
 
@@ -311,6 +312,10 @@ export function mountViewer(meta, initial, mask, options = {}) {
     }
     releaseScene = disposeRenderer;
     maskData = imageCanvas(mask).getContext("2d").getImageData(0, 0, meta.width, meta.height);
+    // Finish edge padding while the model is in transit. An upload can
+    // supersede this frame before parseAsync finishes.
+    const firstImage = current;
+    let firstPaint = paintMap(firstImage);
     const bytes = standalone ?? (await meshBytes());
     signal.throwIfAborted();
     const model = await new GLTFLoader().parseAsync(bytes, "");
@@ -339,7 +344,8 @@ export function mountViewer(meta, initial, mask, options = {}) {
     rim.position.set(2, 4, 4);
     scene.add(car, hemi, key, rim);
 
-    const tex = new THREE.CanvasTexture(paintMap(current));
+    const tex = new THREE.CanvasTexture(firstImage === current ? firstPaint : paintMap(current));
+    firstPaint = null;
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.flipY = false;
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -762,6 +768,7 @@ export function mountViewer(meta, initial, mask, options = {}) {
 
   function destroy() {
     options.prepared?.cancel();
+    options.sampleBitmap?.close();
     lifetime.abort();
     releaseScene?.();
     flatObserver?.disconnect();

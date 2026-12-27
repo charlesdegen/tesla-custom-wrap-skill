@@ -162,3 +162,39 @@ def test_pack_mesh_rejects_mismatch_before_writing_parts(transport, tmp_path, mo
     with pytest.raises(SystemExit, match=f"integrity check failed for {slug}"):
         codec.pack_mesh(tmp_path, slug, glb)
     assert not list(tmp_path.rglob("*.bin"))
+
+
+@pytest.mark.parametrize("mode", ["split", "interleaved"])
+def test_vertex_pack_restores_signed_bits_and_strides(transport, mode):
+    codec, _ = transport
+    # Include negative zero, denormals, signed infinities, arbitrary attribute
+    # bits and non-byte-aligned sign streams. No floating-point math is allowed.
+    binary = bytearray(b"HEAD")
+    views = []
+    for width in (24, 32, 36, 48):
+        views.append(
+            {"target": 34962, "byteStride": width, "byteOffset": len(binary), "byteLength": 3 * width}
+        )
+        for row in range(3):
+            values = [0x80000000, 0x7F800000, 0xFF800000, 0xFFFFFFFF, 0x80000001, 0x01234567]
+            values.extend(0x80102030 + j for j in range(width // 4 - 6))
+            binary.extend(b"".join(struct.pack("<I", v ^ row) for v in values))
+    binary.extend(b"TAIL")
+    header = json.dumps({"bufferViews": views}).encode()
+    header += b" " * (-len(header) % 4)
+    length = 28 + len(header) + len(binary)
+    glb = struct.pack("<4sIII4s", b"glTF", 2, length, len(header), b"JSON") + header
+    glb += struct.pack("<I4s", len(binary), b"BIN\0") + binary
+    packed = codec.vertex_filter(glb, mode)
+    assert packed[length] == 0b01011101
+    assert packed[length - 4 : length] == b"TAIL"
+    assert codec.vertex_filter(packed, mode, reverse=True) == glb
+    for invalid in (packed[:-1], packed + b"!"):
+        with pytest.raises(ValueError):
+            codec.vertex_filter(invalid, mode, reverse=True)
+
+
+def test_vertex_filter_rejects_unknown_layout(transport):
+    codec, source = transport
+    with pytest.raises(ValueError, match="Unknown vertex"):
+        codec.vertex_filter(source, "unknown")

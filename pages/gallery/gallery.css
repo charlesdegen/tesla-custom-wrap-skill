@@ -364,3 +364,17 @@ dialog img {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.teams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 14px auto;
+  justify-content: center;
+  font-size: 14px;
+}
+.teams a {
+  padding: 6px 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

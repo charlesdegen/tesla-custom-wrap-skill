@@ -142,6 +142,8 @@ function init({ vehicles, designs, bytes }) {
     $("pack").textContent = "All 15 for this trim · ZIP · " + mb(meta.bytes);
     $("pack").title = "Download all 15 wraps for " + meta.vehicle;
     $("studio").href = "../" + query;
+    for (const link of document.querySelectorAll("[data-team]"))
+      link.href = "../?" + new URLSearchParams({ vehicle: slug, gallery: link.dataset.team });
     views.replaceChildren(
       ...angles.map(([key, label], i) => {
         const button = document.createElement("button");

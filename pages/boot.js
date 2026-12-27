@@ -11,9 +11,34 @@ window.wrapBoot = (() => {
 
   // Invert pages/mesh_pack.py's byte-plane and modular delta transforms in place.
   // All faces keep their original winding, vertex order and texture coordinates.
-  function restoreIndices(bytes) {
+  function restoreMesh(bytes, pack) {
     const length = new DataView(bytes.buffer).getUint32(12, true);
     const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + length)));
+    let tail = pack.bytes;
+    if (pack.vertices) {
+      for (const view of json.bufferViews) {
+        const stride = view.byteStride;
+        if (view.target !== 34962 || ![24, 32, 36, 48].includes(stride)) continue;
+        const offset = 28 + length + (view.byteOffset || 0);
+        const values = new Uint32Array(bytes.buffer, offset, view.byteLength / 4);
+        if (pack.vertices === "split") {
+          const copy = values.slice();
+          const columns = stride / 4;
+          let k = 0;
+          for (let col = 0; col < columns; col += 3) {
+            const width = Math.min(3, columns - col);
+            for (let row = col; row < values.length; row += columns) {
+              for (let j = 0; j < width; j++) values[row + j] = copy[k++];
+            }
+          }
+        }
+        // Restore the IEEE-754 sign as an integer bit, with no float conversion.
+        for (let j = 0; j < values.length; j++)
+          values[j] |= (bytes[tail + (j >>> 3)] >>> (j & 7)) << 31;
+        tail += Math.ceil(values.length / 8);
+      }
+    }
+    if (tail !== bytes.length) throw new Error("Unexpected sign data");
     for (const accessor of json.accessors) {
       const view = json.bufferViews[accessor.bufferView];
       if (view.target !== 34963) continue;
@@ -29,7 +54,7 @@ window.wrapBoot = (() => {
         indices[i] = value = (value + delta) >>> 0;
       }
     }
-    return bytes.buffer;
+    return pack.vertices ? bytes.buffer.slice(0, pack.bytes) : bytes.buffer;
   }
 
   async function decoder() {
@@ -40,18 +65,27 @@ window.wrapBoot = (() => {
   }
 
   async function unpack(meta, signal, cacheMode) {
-    const { parts, size, bytes } = meta.pack;
+    const { parts, size, bytes, decoded: length = bytes } = meta.pack;
     const chunks = parts.map(async (part) => {
-      const response = await fetch(part.url, {
-        signal,
-        priority: "high",
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        cache: cacheMode,
-        integrity: "sha256-" + expected(part.digest),
-      });
-      if (!response.ok) throw new Error("Missing mesh part");
-      return new Uint8Array(await response.arrayBuffer());
+      // A transient failure should cost one part, not a second full model.
+      // Keep the integrity constraint on both attempts.
+      for (const cache of [cacheMode, "reload"]) {
+        try {
+          const response = await fetch(part.url, {
+            signal,
+            priority: "high",
+            credentials: "omit",
+            referrerPolicy: "no-referrer",
+            cache,
+            integrity: "sha256-" + expected(part.digest),
+          });
+          if (response.ok) return new Uint8Array(await response.arrayBuffer());
+          if (response.status < 500) break;
+        } catch {
+          signal.throwIfAborted();
+        }
+      }
+      throw new Error("Missing mesh part");
     });
     const [codec, data] = await Promise.all([decoder(), Promise.all(chunks)]);
     signal.throwIfAborted();
@@ -62,9 +96,9 @@ window.wrapBoot = (() => {
       offset += part.byteLength;
     }
     if (offset !== size) throw new Error("Incomplete mesh");
-    const decoded = codec.decode(packed, bytes);
-    if (decoded.length !== bytes) throw new Error("Incorrect mesh length");
-    const glb = restoreIndices(decoded);
+    const decoded = codec.decode(packed, length);
+    if (decoded.length !== length) throw new Error("Incorrect mesh length");
+    const glb = restoreMesh(decoded, meta.pack);
     if (!(await matches(glb, meta.digest))) throw new Error("Incorrect restored mesh");
     return glb;
   }
@@ -95,7 +129,9 @@ window.wrapBoot = (() => {
     });
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const mode = cache ? "no-store" : retry ? "reload" : "default";
+      // Immutable part URLs include a content revision. Allow the HTTP cache
+      // to serve verified parts if Cache Storage is unavailable or evicted.
+      const mode = retry ? "reload" : "force-cache";
       const bytes = await Promise.race([unpack(meta, signal, mode), aborted]);
       save?.(bytes);
       return { bytes };
@@ -116,7 +152,7 @@ window.wrapBoot = (() => {
     const meta = catalog[slug];
     const sample = new Image();
     sample.fetchPriority = "high";
-    sample.src = meta.sample;
+    sample.src = meta.preview || meta.sample;
     const mesh = load(meta, controller, retry).catch(() => ({}));
     return { sample, mesh, cancel: () => controller.abort() };
   }

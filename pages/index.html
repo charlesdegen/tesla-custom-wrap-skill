@@ -15,7 +15,7 @@
     />
     <script>/* BOOT */</script>
     <style>/* STYLES */</style>
-    <script type="module" src="./studio.js"></script>
+    <script type="module" src="./studio.js?v=2"></script>
   </head>
   <body>
     <header>
@@ -252,6 +252,7 @@
                 <button class="link" id="allDesigns">View gallery ↗</button>
               </div>
               <div id="featured"></div>
+              <button id="openCollections" class="link">Explore 92 teams &amp; 10 tech designs ↗</button>
             </div>
             <button id="recoverProject" class="link" hidden>Undo last edit</button>
             <p class="hint" id="artHint">Drop a JPG, PNG or WebP to wrap the car. Images stay in this tab.</p>
@@ -606,8 +607,17 @@
         >Preview six angles and download ready-made wraps ↗</a
       >
       <div class="collections" role="group" aria-label="Gallery collection">
-        <button id="galleryAll" aria-pressed="true">All designs</button>
+        <button id="galleryAll" aria-pressed="true">Studio</button>
         <button id="gallerySpaceX" aria-pressed="false">SpaceX</button>
+        <button data-collection="MLB" aria-pressed="false">MLB</button>
+        <button data-collection="NBA" aria-pressed="false">NBA</button>
+        <button data-collection="NFL" aria-pressed="false">NFL</button>
+        <button data-collection="Tech" aria-pressed="false">Tech</button>
+      </div>
+      <div id="teamPicker" hidden>
+        <input type="search" id="collectionSearch" aria-label="Search this collection" autocomplete="off" />
+        <p class="collectionCaption"><span id="collectionCount" role="status"></span> · Independent fan artwork</p>
+        <div class="cards" id="collectionGrid"></div>
       </div>
       <p id="flightNote" hidden>Six full-body fan designs. Move, resize or hide the front, rear and side logos separately.</p>
       <div id="galleryGrid" class="cards"></div>

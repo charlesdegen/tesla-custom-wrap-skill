@@ -76,7 +76,7 @@ async function inspect(page, meta) {
   assert.ok(coords && +coords[1] < meta.width && +coords[2] < meta.height, meta.model + " paint UV");
   assert.deepEqual(
     await page.locator("#uv").evaluate((img) => [img.src, img.naturalWidth, img.naturalHeight]),
-    [new URL(meta.sample, base).href, meta.width, meta.height],
+    [new URL(meta.preview, base).href, meta.width, meta.height],
   );
 }
 
@@ -316,6 +316,34 @@ async function recovery(browser, meta, firstPart, bytes, scenario) {
   }
 }
 
+// A transient part outage must not fetch the full GLB or repeat its siblings.
+// Disable WebP in the same session to check the native PNG recovery path.
+async function partialFailure(browser, meta) {
+  const page = await browser.newPage({ viewport });
+  try {
+    const parts = packedURLs(base, meta);
+    const requests = [];
+    const failed = parts[0];
+    await page.route(new URL(meta.preview, base).href, (route) => route.abort());
+    await page.route(meshRequest, (route) => {
+      const url = route.request().url();
+      const interrupt = url === failed && !requests.includes(url);
+      requests.push(url);
+      if (interrupt) return route.fulfill({ status: 503, body: "unavailable" });
+      if (!parts.includes(url)) return route.abort();
+      return route.continue();
+    });
+    await page.goto(new URL("?vehicle=" + meta.model, base).href);
+    await ready(page, meta.model);
+    assert.deepEqual(requests.sort(), [...parts, failed].sort());
+    await restored(page, meta);
+    await inspect(page, { ...meta, preview: meta.sample });
+    console.log("PASS single-part retry, no GLB download, lossless PNG fallback");
+  } finally {
+    await page.close();
+  }
+}
+
 // Hold a mesh while the visitor chooses a PNG instead of the linked project.
 async function duringLoad(browser, catalog) {
   const page = await browser.newPage({ viewport });
@@ -379,6 +407,7 @@ async function main() {
     for (const scenario of ["damaged-pack", "damaged-glb", "outage", "stalled-decoder"]) {
       simulated[scenario] = await recovery(browser, meta, firstPart, bytes, scenario);
     }
+    await partialFailure(browser, meta);
     await duringLoad(browser, catalog);
     if (evidence) {
       await mkdir(evidence, { recursive: true });

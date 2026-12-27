@@ -177,7 +177,7 @@ function workspace() {
   $("inspiration").hidden = $("artHint").hidden = Boolean(l);
   $("convert").hidden = !editing;
   $("recoverProject").hidden = Boolean(l) || !past.length;
-  for (const id of ["designAI", "addText", "gallery", "projects"]) $(id).disabled = !view;
+  for (const id of ["designAI", "addText", "gallery", "openCollections", "projects"]) $(id).disabled = !view;
   $("addArt").disabled = false;
   $("manipulate").hidden = !editing || Boolean(comparing);
   flat.hidden = !(editing || comparing);

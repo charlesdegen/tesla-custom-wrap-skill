@@ -76,7 +76,15 @@ def sample(slug: str, stage: Path) -> dict:
         alpha = image.convert("RGBA").getchannel("A")
         if alpha.size != template.size or alpha.tobytes() != template.alpha.tobytes():
             raise SystemExit(f"Sample mask mismatch for {slug}")
-    return {**meta, "sample": relative}
+        # Lossless preview only. Keep the native PNG for imports, export checks
+        # and browsers without WebP. Reject any change, including hidden RGB.
+        preview = f"./samples/{slug}.webp"
+        rgba = image.convert("RGBA")
+        rgba.save(stage / preview, format="WEBP", lossless=True, method=6, exact=True)
+        with Image.open(stage / preview, formats=["WEBP"]) as restored:
+            if restored.size != rgba.size or restored.convert("RGBA").tobytes() != rgba.tobytes():
+                raise SystemExit(f"Lossless preview mismatch for {slug}")
+    return {**meta, "sample": relative, "preview": preview}
 
 
 def stage_meshes(stage: Path) -> dict[str, str]:
@@ -134,6 +142,9 @@ def build(output: Path) -> None:
     with TemporaryDirectory(dir=output.parent, prefix="pages-build-") as temp:
         stage = Path(temp)
         for name in (
+            "collections.js",
+            "collections.json",
+            "livery.js",
             "site.css",
             "studio.css",
             "tools.js",

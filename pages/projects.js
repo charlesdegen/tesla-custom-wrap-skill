@@ -1,4 +1,5 @@
 import { assetCanvas, canvasAsset, readArt } from "./artwork.js";
+import { collectionLayer } from "./collections.js";
 import { flightLayer } from "./flight-scenes.js";
 import { recipes, renderRecipe } from "./designer.js";
 
@@ -189,7 +190,9 @@ export async function parseProject(input, catalog, community = false) {
     } else if (layer.kind === "text") data = lettering(layer);
     else if (layer.kind === "pattern") {
       const name = label(layer.name, 100);
-      data = (await flightLayer(layer.recipe, name)) ?? pattern(layer.recipe, name);
+      data = layer.recipe?.style === "livery-v1"
+        ? await collectionLayer(layer.recipe)
+        : (await flightLayer(layer.recipe, name)) ?? pattern(layer.recipe, name);
     } else bad();
     doc.layers.push({ ...common, ...data });
     withinBudget(doc.layers);

@@ -18,6 +18,19 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 
 **[Open the SpaceX gallery](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=spacex)** to try six photorealistic fan designs, including Mechazilla catching a booster and Starship over Mars. The panorama covers the doors, hood, painted bumpers and trunk or tailgate. Choose a trim, then position or hide the front, rear and side logos independently. The [collection](community/README.md#spacex-collection) works on all 12 templates without an AI model download.
 
+## Team and tech templates
+
+| Open in Studio | Designs | Try a wrap |
+| --- | ---: | --- |
+| [MLB](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=mlb) | 30 | [New York Yankees on Model Y Premium](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-2025-premium&design=mlb-yankees) |
+| [NBA](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=nba) | 30 | [Los Angeles Lakers on Model Y Performance](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-2025-performance&design=nba-lakers) |
+| [NFL](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=nfl) | 32 | [San Francisco 49ers on Model Y L](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-l&design=nfl-49ers) |
+| [Tech](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=tech) | 10 | [Grok on Cybertruck](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=cybertruck&design=tech-grok) |
+
+Pick your trim and open **Gallery**. Search a collection by team, city, abbreviation or product. Select a design to apply it to the doors, hood, painted bumpers and rear. Drag or resize the layer, add a number or lettering, then use **Review all six views** and **Download wrap PNG**. Save an editable copy under **Projects**.
+
+The 102 new templates generate **1,224 design and trim combinations** in the browser, without an AI model download. Tech includes NVIDIA, Palantir, Tesla, Skunk Works, Grok, Anthropic, Codex, OpenAI, Gemini and Block. These are independent fan designs with original illustrations and custom palettes. The [catalog](pages/collections.json) follows the [MLB](https://www.mlb.com/team), [NBA](https://www.nba.com/teams/) and [NFL](https://www.nfl.com/teams/) team directories.
+
 ## Download a ready-made wrap
 
 1. Open the [six-angle gallery](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/). Choose your **Tesla model and trim** and a design. Try [Mechazilla on Cybertruck](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=cybertruck&design=spacex-mechazilla) or [Chicane on Model 3 Performance](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=model3-2024-performance&design=chicane).
@@ -28,7 +41,7 @@ For USB, unzip the pack, select your exact trim, then copy the **Wraps** folder 
 
 ## Design on the car
 
-**Seamless wrap is the default** for all [15 gallery designs](community/README.md), **AI artwork**, **AI patterns** and **Image** uploads. The design follows the painted doors, hood, bumper corners and trunk or tailgate. Glass, lamps and bare trim stay clear. Each [Cybertruck](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=cybertruck) design now turns across the flat nose and tailgate at the sharp panel folds.
+**Seamless wrap is the default** for the [15 original designs](community/README.md), [team and tech templates](#team-and-tech-templates), **AI artwork**, **AI patterns** and **Image** uploads. The design follows the painted doors, hood, bumper corners and trunk or tailgate. Glass, lamps and bare trim stay clear. Each [Cybertruck](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=cybertruck) design now turns across the flat nose and tailgate at the sharp panel folds.
 
 For a quick start, choose your trim and drop a JPG, PNG or WebP onto the car. Drag to move it and scroll or pinch to resize. For a finished Tesla template PNG, open **Check wrap** instead. To update a layer in an older project, choose **Full-body artwork → Full body → Seamless wrap**. Saved layouts stay as selected until you change them.
 
@@ -133,6 +146,8 @@ Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) in a
 ![Synthetic examples showing contour lines, a star chart and a waveform on a generic mask](docs/images/data_wraps.png)
 
 ## Development
+
+The [startup benchmark](references/workflows.md#measure-3d-startup) measures the first visible, interactive frame on all 12 trims. The viewer verifies the original mesh bytes after lossless decoding.
 
 Use `python -m pip install -e ".[dev]"` for an editable checkout. [Run Wrap Studio locally](references/workflows.md#run-wrap-studio-locally) and [run the tests](references/workflows.md#test-the-package) before contributing. CI exercises installed builds, source wrappers, all 12 masks and meshes, both AI models, project recovery and real PNG downloads in headless Chrome. The vehicle remains the final check for placement and compatibility.
 

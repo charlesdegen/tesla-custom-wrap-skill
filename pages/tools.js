@@ -1,4 +1,5 @@
 import { flightImage, isBackdrop } from "./flight-scenes.js";
+import { collectionEntry, collectionPicker } from "./collections.js";
 import { setupFreeform } from "./freeform.js";
 import { assetCanvas, canvasAsset } from "./artwork.js";
 import { generateDesigns } from "./designer.js";
@@ -270,8 +271,24 @@ function gallery(host, catalog) {
   let entries = [],
     flights = false;
   const cards = new Map();
+  const legacy = (show) => {
+    for (const id of ["galleryGrid", "galleryStatus", "galleryDownloads", "submitDesign"])
+      $(id).hidden = !show;
+  };
+  let revision = 0;
+  const hideCollection = collectionPicker(remix, () => {
+    revision++;
+    legacy(false);
+    $("galleryAll").setAttribute("aria-pressed", "false");
+    $("gallerySpaceX").setAttribute("aria-pressed", "false");
+    $("flightNote").hidden = true;
+  });
   function filter(active) {
+    revision++;
+    hideCollection();
+    legacy(true);
     flights = active;
+    populate();
     $("galleryAll").setAttribute("aria-pressed", String(!active));
     $("gallerySpaceX").setAttribute("aria-pressed", String(active));
     $("flightNote").hidden = !active;
@@ -280,7 +297,6 @@ function gallery(host, catalog) {
   }
   $("galleryAll").onclick = () => filter(false);
   $("gallerySpaceX").onclick = () => filter(true);
-  let revision = 0;
   $("galleryDialog").addEventListener("close", () => revision++);
   async function remix(entry, initialDoc) {
     const request = ++revision,
@@ -291,12 +307,16 @@ function gallery(host, catalog) {
       if (initialDoc && (initialDoc !== host.doc || !host.canGenerate)) return;
       if (!host.ready) throw new Error("Wait for the 3D vehicle to load.");
       host.install(doc, host.slug);
-      const url = "./gallery/?" + new URLSearchParams({ vehicle, design: entry.id });
+      const url = "./gallery/?" + new URLSearchParams(
+        entry.collection ? { vehicle } : { vehicle, design: entry.id },
+      );
+      history.replaceState(null, "", "?" + new URLSearchParams({ vehicle, design: entry.id }));
       $("downloads").href = $("galleryDownloads").href = url;
       close("galleryDialog");
-      if (entry.id.startsWith("spacex-")) host.side();
+      if (entry.collection || entry.id.startsWith("spacex-")) host.side();
     } catch (error) {
-      if ($("galleryDialog").open) status("galleryStatus", error.message);
+      if (request !== revision || vehicle !== host.slug) return;
+      if ($("galleryDialog").open) status(entry.collection ? "collectionCount" : "galleryStatus", error.message);
       else host.notice(error.message);
     }
   }
@@ -316,7 +336,7 @@ function gallery(host, catalog) {
     try {
       status("galleryStatus", "");
       for (const [i, entry] of entries.entries()) {
-        if (i >= 3 && !dialog.open) break;
+        if (i >= 3 && (!dialog.open || grid.hidden)) break;
         // Start the six downloads together on first open. Render in catalog
         // order, and retry only the missing cards if the user reopens it.
         if (i === 3) {
@@ -358,34 +378,59 @@ function gallery(host, catalog) {
   }
   $("allDesigns").onclick = $("gallery").onclick = () => {
     show("galleryDialog");
+    $("galleryDialog").scrollTop = 0;
+    prepareGallery();
     populate();
+  };
+  $("openCollections").onclick = () => {
+    if ($("gallery").disabled) return;
+    document.querySelector('[data-collection="MLB"]').click();
+    $("gallery").click();
   };
   $("submitDesign").onclick = () => {
     close("galleryDialog");
     $("projects").click();
   };
-  const ready = fetch("./gallery.json")
-    .then((response) => response.json())
-    .then((data) => {
-      entries = data;
-      return populate();
-    })
-    .catch(() => {
-      status("galleryStatus", "Could not load the gallery. Reload the page to retry.");
-      $("inspiration").hidden = true;
-    });
+  // Leave the initial download and paint budget to the vehicle. A click or
+  // saved link can still request the gallery immediately.
+  let ready;
+  function prepareGallery() {
+    return (ready ??= fetch("./gallery.json")
+      .then((response) => response.json())
+      .then((data) => {
+        entries = data;
+        return populate();
+      })
+      .catch(() => {
+        status("galleryStatus", "Could not load the gallery. Reload the page to retry.");
+        $("inspiration").hidden = true;
+      }));
+  }
 
   // Resolve only a bundled recipe ID. Ignore a late arrival if the visitor has started editing.
-  return async (id) => {
+  async function openDesign(id) {
     const initialDoc = host.doc,
+      request = ++revision,
       vehicle = host.slug;
+    const current = () =>
+      request === revision && vehicle === host.slug && initialDoc === host.doc && host.canGenerate;
     if (initialDoc.layers.length) return;
-    await ready;
-    if (vehicle !== host.slug || initialDoc !== host.doc || !host.canGenerate) return;
-    const entry = entries.find((candidate) => candidate.id === id);
+    let entry;
+    try {
+      entry = await collectionEntry(id);
+    } catch {
+      if (current()) host.notice("Could not load the template. Try the Gallery again.");
+      return;
+    }
+    if (!entry && current()) {
+      await prepareGallery();
+      entry = entries.find((candidate) => candidate.id === id);
+    }
+    if (!current()) return;
     if (!entry) return host.notice("Design unavailable. Choose another in Gallery.");
     await remix(entry, initialDoc);
-  };
+  }
+  return { openDesign, prepareGallery };
 }
 
 export function setupTools(host) {
@@ -463,7 +508,7 @@ export function setupTools(host) {
   return {
     setup(data) {
       catalog = data;
-      return { openDesign: gallery(host, data) };
+      return gallery(host, data);
     },
     stopGeneration: generation.suspend,
     resetGeneration: generation.reset,

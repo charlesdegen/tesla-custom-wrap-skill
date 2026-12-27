@@ -133,7 +133,7 @@ async function exercise(browser, mobile) {
     sceneRequests = new Set();
   page.on("request", (request) => {
     const url = new URL(request.url());
-    if (url.pathname.endsWith(".webp")) sceneRequests.add(url.href);
+    if (url.pathname.includes("/flights/") && url.pathname.endsWith(".webp")) sceneRequests.add(url.href);
   });
   page.on("pageerror", (err) => errors.push(err.message));
   const json = async (path) => (await page.request.get(new URL(path, base).href)).json();

@@ -18,7 +18,7 @@ const assets = [
   "site.css",
   "studio.css",
   "site.js",
-  "studio.js",
+  "studio.js?v=2",
   "catalog.json",
   "gallery.json",
   "viewer.js",
@@ -64,6 +64,9 @@ async function watchNetwork(page, catalog, errors) {
     const sample = new URL("samples/" + slug + ".png", base).href;
     assert.equal(new URL(meta.sample, base).href, sample);
     local.add(sample);
+    const preview = new URL("samples/" + slug + ".webp", base).href;
+    assert.equal(new URL(meta.preview, base).href, preview);
+    local.add(preview);
   }
 
   // Observe the whole context, including requests from dedicated inference workers.

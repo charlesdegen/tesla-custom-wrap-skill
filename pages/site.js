@@ -146,9 +146,25 @@ async function selectVehicle(slug, restoreFile, retryMesh = false) {
   const sample = prepared?.sample || new Image();
   if (!prepared) sample.src = meta.sample;
   try {
-    await sample.decode();
-    if (id !== selection) return;
+    let sampleBitmap;
+    try {
+      await sample.decode();
+      // Keep the source alpha straight until canvas composition. Chromium's
+      // default WebP decode rounds semitransparent edge pixels differently.
+      if (prepared && meta.preview && id === selection)
+        sampleBitmap = await createImageBitmap(sample, { premultiplyAlpha: "none" });
+    } catch (error) {
+      if (id !== selection) return;
+      if (!meta.preview || !prepared) throw error;
+      sample.src = meta.sample;
+      await sample.decode();
+    }
+    if (id !== selection) {
+      sampleBitmap?.close();
+      return;
+    }
     viewer = mountViewer(meta, sample, sample, {
+      sampleBitmap,
       retryMesh,
       prepared,
       useAlpha: true,
@@ -158,14 +174,20 @@ async function selectVehicle(slug, restoreFile, retryMesh = false) {
         controls(true);
         editor.attach(api, slug, viewer.swap);
         $("view").dataset.state = "ready";
+        requestAnimationFrame(() => setTimeout(prepareGallery, 0));
         if (!startupPending) return;
         startupPending = false;
-        if (startup.has("design") || startup.get("gallery") === "spacex") {
+        const group = startup.get("gallery")?.toLowerCase();
+        const filter = [...document.querySelectorAll("[data-collection]")].find(
+          (button) => button.dataset.collection.toLowerCase() === group,
+        );
+        if (startup.has("design") || group === "spacex" || filter) {
           if (retryMesh) $("createTab").click();
           if (startup.has("design")) openDesign(startup.get("design"));
           else {
+            if (filter) filter.click();
             $("gallery").click();
-            $("gallerySpaceX").click();
+            if (!filter) $("gallerySpaceX").click();
           }
         }
       },
@@ -190,6 +212,7 @@ async function selectVehicle(slug, restoreFile, retryMesh = false) {
 
 const startup = new URLSearchParams(location.search);
 let openDesign,
+  prepareGallery,
   startupPending = true;
 model.onchange = () => selectVehicle(defaults[model.value]);
 trim.onchange = () => selectVehicle(trim.value);
@@ -202,7 +225,7 @@ try {
     if (!response.ok) throw new Error("Catalog unavailable");
     catalog = await response.json();
   }
-  ({ openDesign } = editor.setup(catalog, selectVehicle));
+  ({ openDesign, prepareGallery } = editor.setup(catalog, selectVehicle));
   await selectVehicle(startup.get("vehicle"));
 } catch {
   status.textContent = "Couldn’t load the vehicle list.";

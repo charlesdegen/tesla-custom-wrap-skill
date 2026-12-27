@@ -130,6 +130,14 @@ For free-form generation, open **AI artwork** and describe the subject, backgrou
 - **Editable project** — Choose **Convert design** or select another model and trim. Positions scale with the body dimensions. Reposition lettering and inspect the new seams. Save the result as a separate project. This gives you the most control.
 - **Flat PNG** — Open the file in **Check wrap** on its original model. Choose **Convert wrap to another Tesla**, select the target and review the direct match percentage. The editor estimates colors where no corresponding surface exists. A matching mask does not establish correct artwork alignment. Inspect all sides and choose **Download converted PNG**.
 
+### Customize a team or tech template
+
+Open **Gallery** and select **MLB**, **NBA**, **NFL** or **Tech**. The search box filters the selected collection. Pick a card to replace your current design. Undo restores the prior project. Move and scale the artwork as one layer. Add a separate text layer for a name or jersey number. The title is drawn on each side, with a smaller treatment on the hood and rear. Check the camera views after moving the artwork.
+
+Use `?vehicle=cybertruck&gallery=nfl` for a collection or `?vehicle=cybertruck&design=nfl-49ers` for a specific template. The URL opens the starting design. Save a project to preserve your subsequent edits. Supported IDs and palettes are in [collections.json](../pages/collections.json). Saved projects store a fixed recipe ID and placement. The browser draws the illustration locally with system fonts, so lettering can vary between devices.
+
+The standalone download gallery contains the 15 original designs per trim and links to the team and tech collections for the chosen trim. Generate team and tech PNGs in Studio. Its 102 new designs are separate from the 180-file download ZIP.
+
 ### Check a PNG in Wrap Studio
 
 1. Open [Wrap Studio](https://charlesdegen.github.io/tesla-custom-wrap-skill/) and choose **Model** and **Year & trim**. **Get template** links to Tesla’s layout. Changing the selection reloads that vehicle’s sample.
@@ -179,7 +187,9 @@ Open [localhost](http://127.0.0.1:8000/) and rerun the build after edits. The bu
 
 The build also stages all 12 [Wrap Factory preview models](https://github.com/bowiehole/wrap-factory/tree/c625ae67988e70226bfdc07feab5882939c95f01/docs/models) under `models/<source-commit>/` in the site output. To reuse verified files, set `TESLA_MESH_DIR` to a directory containing the 12 original `<vehicle-slug>.glb` files before building. CI uses a sparse checkout of that revision. Missing or mismatched local files stop the build before it updates the site. Without the variable, the build downloads about 100 MB. Use a fresh output directory when changing the source revision or pack format.
 
-The [Pages packer](../pages/mesh_pack.py) stores differences between consecutive triangle indices, groups bytes by place value and compresses the file with Zstandard. The browser fetches two to eight parts in parallel for the selected trim while it loads the editor and Three.js as one module. It checks each part, reverses the transform and verifies the original GLB digest before parsing. Across all 12 trims the compressed payloads total 24,398,646 bytes. The original files total 101,671,256 bytes before HTTP compression. The startup script ships inside the page, with a [pinned decoder](https://www.npmjs.com/package/zstddec/v/0.3.4) and [license](https://charlesdegen.github.io/tesla-custom-wrap-skill/vendor/zstddec-LICENSE.txt) on the same origin.
+The [Pages packer](../pages/mesh_pack.py) stores differences between consecutive triangle indices, groups bytes by place value and compresses the file with Zstandard. For Cybertruck, Model Y Premium, Performance and L the packer also separates sign bits from vertex attributes. Three of those meshes group components in triples. Performance keeps interleaved runs for better compression. Both transforms preserve every bit of the original vertices, normals and UV coordinates. The browser fetches two to five parts in parallel for the selected trim while it loads the editor and Three.js as one module. It checks each part, reverses the transform and verifies the original GLB digest before parsing. Across all 12 trims the compressed payloads total 23,582,376 bytes. The original files total 101,671,256 bytes before HTTP compression. The startup script ships inside the page, with a [pinned decoder](https://www.npmjs.com/package/zstddec/v/0.3.4) and [license](https://charlesdegen.github.io/tesla-custom-wrap-skill/vendor/zstddec-LICENSE.txt) on the same origin.
+
+Each sample has a lossless WebP preview and the original PNG. The build compares all RGBA bytes. Chrome decodes the preview with straight alpha before canvas compositing. If that fails the viewer loads the original PNG. Edge padding runs while the mesh is in transit. The featured gallery waits for the first 3D frame unless a direct link or visitor requests a design sooner. The browser can retry a single failed transfer without redownloading the other parts.
 
 If WebAssembly is unavailable, a part fails verification or the decoder fails, the viewer requests the full GLB on Pages. When browser storage is available, the viewer saves one copy per visited trim and checks its SHA-256 again before reuse. The cache holds about 100 MB if you visit every trim. Clearing site data removes it. Storage restrictions do not prevent 3D preview. If the Pages copy is missing or fails SHA-256 verification, the viewer tries GitHub raw, jsDelivr and the [GitHub contents endpoint](https://docs.github.com/en/rest/repos/contents#get-repository-content) with the same digest. Model Y Performance skips jsDelivr because of its size. If all sources fail, the viewer keeps a flat preview. **Retry** bypasses the mesh cache and restores the linked design if you have kept the same vehicle and sample.
 
@@ -193,7 +203,7 @@ PAGES_EVIDENCE_DIR=output/public node tests/startup.cjs https://charlesdegen.git
 PAGES_EVIDENCE_DIR=output/local node tests/startup.cjs http://127.0.0.1:8000/ --rounds=3 --broadband --budget-ms=1000
 ```
 
-The test opens a fresh browser context per navigation, waits for an enabled camera and a painted body pixel, then switches to the side view. It reports each trim’s median, every individual result and resource timings in `startup.json`. The optional budget fails the command if any trim’s median reaches the threshold. One second is the target. Network throughput, server latency and GPU startup affect the result. The heaviest trim alone requires nearly 38 megabits of mesh data on its first visit.
+The test opens a fresh browser context per navigation, waits for an enabled camera and a painted body pixel, then switches to the side view. It reports each trim’s median, every individual result and resource timings in `startup.json`. The optional budget fails the command if any trim’s median reaches the threshold. One second is the target. Network throughput, server latency and GPU startup affect the result. The heaviest trim alone requires about 36.3 megabits of mesh data on its first visit.
 
 ### Publish the download gallery
 
@@ -302,6 +312,22 @@ done
 ```
 
 The `--full-body` switch also checks Cybertruck’s sharp folds. Omit it when testing the older, separately framed layouts.
+
+#### Test all team and tech combinations
+
+From the checkout, with the local site and verified meshes configured, use a fresh output directory. The smoke run without a flag exports eight PNGs. `--sample` covers one design per collection across all 12 trims. `--all` downloads all 1,224 combinations.
+
+```bash
+export PAGES_EVIDENCE_DIR=output/collections
+export EDITOR_OUTPUT_DIR="$PAGES_EVIDENCE_DIR/wraps"
+node tests/collections_browser.cjs http://127.0.0.1:8000/ --all
+node tests/export_pairs.mjs --full-body "$EDITOR_OUTPUT_DIR"/*
+for folder in "$EDITOR_OUTPUT_DIR"/*; do
+  python tests/editor_exports.py "$folder" --all --studio || exit 1
+done
+```
+
+The browser verifies selection, search, six camera positions, project round trips and native PNG downloads. The two independent export checks compare registered seam RGB, dimensions, exact Tesla alpha and the file size limit. These checks do not validate physical installation or firmware.
 
 #### Test the SpaceX gallery
 

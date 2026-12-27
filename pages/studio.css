@@ -269,6 +269,7 @@ dialog textarea {
   font-size: 16px;
   font-weight: 450;
 }
+#collectionSearch,
 #words,
 textarea {
   border: 1px solid #c5cfde;
@@ -885,4 +886,32 @@ dialog.review[open] {
 #otherLooks {
   max-width: 40%;
   text-align: right;
+}
+#openCollections {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+}
+#galleryDialog .collections {
+  flex-wrap: wrap;
+}
+#galleryDialog .collections button {
+  padding-inline: 14px;
+}
+#teamPicker .collectionCaption {
+  font-size: 12px;
+  margin: 10px 0 16px;
+}
+#collectionGrid button strong {
+  white-space: normal;
+  line-height: 1.3;
+}
+@media (max-width: 600px) {
+  #collectionGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #galleryDialog .collections {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
