@@ -1,4 +1,4 @@
-// node tests/collections_browser.cjs URL/ [--sample | --all]
+// node tests/collections_browser.cjs URL/ [--sample | --all] [--race]
 // Smoke: two trims × four groups. --sample: all trims × four groups.
 // --all: 12 × 102 real editor downloads. For either twelve-trim run, follow with
 // node tests/export_pairs.mjs --full-body "$EDITOR_OUTPUT_DIR"/*
@@ -14,6 +14,8 @@ const base = new URL(process.argv[2]);
 assert.ok(base.pathname.endsWith("/") && !base.search, "Supply the studio root with a trailing slash");
 const { CHROME_BIN, EDITOR_OUTPUT_DIR, PAGES_EVIDENCE_DIR } = process.env;
 const all = process.argv.includes("--all");
+const race = process.argv.includes("--race");
+const edition = race ? "race" : "signature";
 const counts = { MLB: 30, NBA: 30, NFL: 32, Tech: 10 };
 const examples = ["mlb-yankees", "nba-lakers", "nfl-49ers", "tech-nvidia"];
 const first = "modely-2025-premium";
@@ -59,7 +61,7 @@ async function roundTrip(page, slug, id) {
   assert.equal(project.layers.length, 1);
   const [layer] = project.layers;
   assert.equal(layer.kind, "pattern");
-  assert.deepEqual(layer.recipe, { style: "livery-v1", id });
+  assert.deepEqual(layer.recipe, { style: "livery-v2", id, ...(race && { edition }) });
   await page.click("#projectDialog .closeDialog");
   await page.selectOption("#muralPanel", "sides");
   assert.notEqual(await mapHash(page), before, id + " has no artwork beyond the sides");
@@ -67,6 +69,33 @@ async function roundTrip(page, slug, id) {
   await page.setInputFiles("#projectFile", { name: "team.wrap.json", mimeType: "application/json", buffer });
   await page.locator("#projectDialog").waitFor({ state: "hidden" });
   assert.equal(await mapHash(page), before, id + " changed on project reload");
+  return project;
+}
+
+async function legacyProject(page, project) {
+  const upload = async (doc) => {
+    await page.click("#projects");
+    await page.setInputFiles("#projectFile", {
+      name: "team.wrap.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(doc)),
+    });
+    await page.locator("#projectDialog").waitFor({ state: "hidden" });
+  };
+  const current = await mapHash(page);
+  const old = structuredClone(project);
+  old.layers[0].recipe.style = "livery-v1";
+  old.baseColor = "#0C2340"; // Original Yankees project before the palette update.
+  await upload(old);
+  assert.notEqual(await mapHash(page), current);
+  const png = await download(page, "#downloadWrap");
+  if (PAGES_EVIDENCE_DIR) await writeFile(resolve(PAGES_EVIDENCE_DIR, project.vehicle + "-legacy.png"), png);
+  await page.click("#projects");
+  const saved = JSON.parse(await download(page, "#saveProject"));
+  assert.deepEqual(saved.layers[0].recipe, old.layers[0].recipe);
+  await page.click("#projectDialog .closeDialog");
+  await upload(project);
+  assert.equal(await mapHash(page), current);
 }
 
 async function views(page, slug) {
@@ -97,6 +126,12 @@ async function browse(page, records, mobile) {
   for (const [group, count] of Object.entries(counts)) {
     await page.click(tab(group));
     await visible.nth(count - 1).waitFor();
+    await page.waitForFunction(
+      (n) => document.querySelectorAll('#collectionGrid [data-mark="ready"]').length === n,
+      count,
+      { timeout: 60000 },
+    );
+    assert.equal(await page.locator("#collectionGrid .teamColors i").count(), 3 * count);
     const expected = records.filter((r) => r.group === group).map((r) => r.id);
     const shown = await visible.evaluateAll((buttons) => buttons.map((b) => b.dataset.id));
     assert.deepEqual(shown.sort(), expected.sort(), group + " catalog mismatch");
@@ -126,6 +161,15 @@ async function browse(page, records, mobile) {
   await page.locator(card("tech-nvidia")).waitFor();
   await visible.nth(1).waitFor({ state: "hidden" });
   assert.equal(await visible.count(), 1);
+  assert.equal(await page.getAttribute('[data-edition="' + edition + '"]', "aria-pressed"), "true");
+  const preview = async () =>
+    page.locator(card("tech-nvidia") + '[data-mark="ready"] canvas').evaluate((el) => el.toDataURL());
+  const thumbnail = await preview();
+  await page.click('[data-edition="' + (race ? "signature" : "race") + '"]');
+  assert.notEqual(await preview(), thumbnail);
+  assert.equal(await visible.count(), 1);
+  await page.click('[data-edition="' + edition + '"]');
+  assert.equal(await preview(), thumbnail);
   await page.fill("#collectionSearch", "zzzz-no-match");
   await visible.first().waitFor({ state: "hidden" });
   await page.fill("#collectionSearch", "");
@@ -172,6 +216,7 @@ async function exercise(browser, catalog, records, slugs) {
     });
     await hostedMeshes(page, base, catalog, errors);
     const link = new URL(`?vehicle=${start}&design=mlb-yankees`, base);
+    if (race) link.searchParams.set("edition", "race");
     await page.goto(link.href, { timeout: 90000 });
     await page.waitForSelector("#downloadWrap:enabled", { timeout: 90000 });
     assert.match(await page.title(), /Wrap Studio/);
@@ -188,6 +233,7 @@ async function exercise(browser, catalog, records, slugs) {
         const { id, name } = entry;
         label = slug + "/" + id;
         await activate(page, entry);
+        assert.equal(new URL(page.url()).searchParams.get("edition"), race ? "race" : null);
         const state = await page.evaluate(() => {
           const $ = (id) => document.getElementById(id);
           return [
@@ -208,7 +254,8 @@ async function exercise(browser, catalog, records, slugs) {
         }
         if (slug === start && examples.includes(id)) {
           await capture(page, slug + "-" + id);
-          await roundTrip(page, slug, id);
+          const doc = await roundTrip(page, slug, id);
+          if (!race && id === "mlb-yankees") await legacyProject(page, doc);
         }
         const png = await download(page, "#downloadWrap");
         const { width, height } = catalog[slug];
@@ -243,10 +290,11 @@ async function main() {
     const api = await browser.newContext();
     const read = async (path) => (await api.request.get(new URL(path, base).href)).json();
     const catalog = await read("catalog.json"),
-      records = await read("collections.json");
+      records = await read("collections-v2.json");
     await api.close();
     assert.equal(Object.keys(catalog).length, 12);
     assert.equal(records.length, 102);
+    assert.equal(new Set(records.map((r) => r.revision)).size, 102);
     assert.equal(new Set(records.map((r) => r.id)).size, 102);
     for (const slug of Object.keys(catalog)) assert.match(slug, /^[a-z0-9-]+$/);
     for (const { id, group } of records) {

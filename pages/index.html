@@ -15,7 +15,7 @@
     />
     <script>/* BOOT */</script>
     <style>/* STYLES */</style>
-    <script type="module" src="./studio.js?v=2"></script>
+    <script type="module" src="./studio.js?v=3"></script>
   </head>
   <body>
     <header>
@@ -615,8 +615,14 @@
         <button data-collection="Tech" aria-pressed="false">Tech</button>
       </div>
       <div id="teamPicker" hidden>
-        <input type="search" id="collectionSearch" aria-label="Search this collection" autocomplete="off" />
-        <p class="collectionCaption"><span id="collectionCount" role="status"></span> · Independent fan artwork</p>
+        <div class="teamFilters">
+          <div class="editions" role="group" aria-label="Wrap style">
+            <button data-edition="signature" aria-pressed="true">Signature</button>
+            <button data-edition="race" aria-pressed="false">Racing</button>
+          </div>
+          <input type="search" id="collectionSearch" aria-label="Search this collection" autocomplete="off" />
+        </div>
+        <p class="collectionCaption"><span id="collectionCount" role="status"></span> · Independent fan designs · <a href="https://github.com/charlesdegen/tesla-custom-wrap-skill/tree/main/pages/marks" target="_blank" rel="noopener">Logo and color sources ↗</a></p>
         <div class="cards" id="collectionGrid"></div>
       </div>
       <p id="flightNote" hidden>Six full-body fan designs. Move, resize or hide the front, rear and side logos separately.</p>

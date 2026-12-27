@@ -21,12 +21,14 @@ if __package__:
     from .designer_build import vendor_designer
     from .freeform_build import vendor_freeform
     from .gallery_assets import install as install_gallery
+    from .marks_build import install_marks
     from .mesh_pack import pack_mesh, vendor_decoder
 else:
     from cutout_build import vendor_cutout
     from designer_build import vendor_designer
     from freeform_build import vendor_freeform
     from gallery_assets import install as install_gallery
+    from marks_build import install_marks
     from mesh_pack import pack_mesh, vendor_decoder
 
 PAGES = Path(__file__).resolve().parent
@@ -145,6 +147,7 @@ def build(output: Path) -> None:
             "collections.js",
             "collections.json",
             "livery.js",
+            "signature.js",
             "site.css",
             "studio.css",
             "tools.js",
@@ -171,6 +174,7 @@ def build(output: Path) -> None:
             shutil.copyfile(PAGES / name, stage / name)
         shutil.copyfile(ROOT / "tesla_wrap/assets/viewer.js", stage / "viewer.js")
         shutil.copyfile(ROOT / "community/gallery.json", stage / "gallery.json")
+        install_marks(stage)
         (stage / "flights").mkdir()
         for scene in ("starship", "mechazilla", "falcon", "dragon", "starbase", "mars"):
             image = PAGES / "flights" / f"{scene}.webp"

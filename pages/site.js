@@ -183,7 +183,7 @@ async function selectVehicle(slug, restoreFile, retryMesh = false) {
         );
         if (startup.has("design") || group === "spacex" || filter) {
           if (retryMesh) $("createTab").click();
-          if (startup.has("design")) openDesign(startup.get("design"));
+          if (startup.has("design")) openDesign(startup.get("design"), startup.get("edition"));
           else {
             if (filter) filter.click();
             $("gallery").click();

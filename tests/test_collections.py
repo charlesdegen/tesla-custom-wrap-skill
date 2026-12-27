@@ -24,3 +24,54 @@ def test_fan_collection_inventory():
             assert item[key].strip() and len(item[key]) <= 40
         assert len(item["colors"]) == 3
         assert all(re.fullmatch(r"#[0-9a-fA-F]{6}", color) for color in item["colors"])
+
+
+def test_signature_assets(tmp_path, monkeypatch):
+    import hashlib
+
+    monkeypatch.syspath_prepend(str(COLLECTIONS.parents[1]))
+    from pages.marks_build import MARKS, install_marks
+
+    install_marks(tmp_path)
+    entries = json.loads((tmp_path / "collections-v2.json").read_text())
+    legacy = json.loads(COLLECTIONS.read_text())
+    assert [r["id"] for r in entries] == [r["id"] for r in legacy]
+    assert len({r["revision"] for r in entries}) == len(entries) == 102
+    assert {p.name for p in MARKS.iterdir() if p.suffix in (".png", ".svg", ".webp")} == {
+        r["file"] for r in entries
+    }
+    for item in entries:
+        file = tmp_path / "marks" / item["file"]
+        assert file.stem == item["id"]
+        assert file.read_bytes() == (MARKS / item["file"]).read_bytes()
+        assert hashlib.sha256(file.read_bytes()).hexdigest().startswith(item["revision"])
+        assert len(set(item["colors"])) >= 2
+        assert item["file"].startswith(item["group"].lower() + "-")
+
+
+def test_missing_and_mismatched_plates(tmp_path, monkeypatch):
+    import pytest
+
+    monkeypatch.syspath_prepend(str(COLLECTIONS.parents[1]))
+    from pages import marks_build
+
+    monkeypatch.setattr(marks_build, "MARKS", tmp_path)
+    mlb = tmp_path / "mlb.json"
+    item = dict(
+        id="mlb-yankees",
+        source="https://www.mlb.com",
+        paletteSource="https://www.mlb.com",
+        colors=["#010203", "#040506", "#070809"],
+        file="mlb-yankees.svg",
+    )
+    for changed, msg in [
+        ({"file": "mlb-cubs.svg"}, "filename"),
+        ({"plate": "gray"}, "palette"),
+        ({"source": ""}, "source"),
+    ]:
+        mlb.write_text(json.dumps([{**item, **changed}]))
+        with pytest.raises(ValueError, match=msg):
+            marks_build.signature_catalog()
+    mlb.write_text(json.dumps([item]))
+    with pytest.raises(FileNotFoundError):
+        marks_build.signature_catalog()

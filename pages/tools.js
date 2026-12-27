@@ -310,7 +310,9 @@ function gallery(host, catalog) {
       const url = "./gallery/?" + new URLSearchParams(
         entry.collection ? { vehicle } : { vehicle, design: entry.id },
       );
-      history.replaceState(null, "", "?" + new URLSearchParams({ vehicle, design: entry.id }));
+      const link = new URLSearchParams({ vehicle, design: entry.id });
+      if (entry.racing) link.set("edition", "race");
+      history.replaceState(null, "", "?" + link);
       $("downloads").href = $("galleryDownloads").href = url;
       close("galleryDialog");
       if (entry.collection || entry.id.startsWith("spacex-")) host.side();
@@ -408,7 +410,7 @@ function gallery(host, catalog) {
   }
 
   // Resolve only a bundled recipe ID. Ignore a late arrival if the visitor has started editing.
-  async function openDesign(id) {
+  async function openDesign(id, edition) {
     const initialDoc = host.doc,
       request = ++revision,
       vehicle = host.slug;
@@ -417,7 +419,7 @@ function gallery(host, catalog) {
     if (initialDoc.layers.length) return;
     let entry;
     try {
-      entry = await collectionEntry(id);
+      entry = await collectionEntry(id, edition);
     } catch {
       if (current()) host.notice("Could not load the template. Try the Gallery again.");
       return;

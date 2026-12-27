@@ -915,3 +915,54 @@ dialog.review[open] {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+#collectionGrid .teamColors {
+  display: flex;
+  gap: 3px;
+  margin-top: 6px;
+}
+.teamColors i {
+  width: 20px;
+  height: 6px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #0c15371f;
+}
+#collectionGrid [data-mark="failed"] canvas {
+  opacity: 0.48;
+}
+.teamFilters, .editions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.teamFilters input {
+  min-width: 0;
+  flex: 1;
+}
+.editions {
+  background: #edf1f8;
+  border-radius: 10px;
+  padding: 4px;
+  gap: 2px;
+}
+.editions button {
+  color: #4b5a73;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 12px;
+  border-radius: 7px;
+}
+.editions [aria-pressed="true"] {
+  background: white;
+  color: var(--blue);
+  box-shadow: 0 1px 4px #25386326;
+}
+@media (max-width: 580px) {
+  .teamFilters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .editions button {
+    flex: 1;
+  }
+}

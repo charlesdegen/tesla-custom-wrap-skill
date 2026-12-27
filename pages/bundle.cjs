@@ -12,7 +12,7 @@ const result = esbuild.buildSync({
     three: resolve("vendor/three.module.js"),
   },
   bundle: true,
-  external: ["./vendor/ort/*", "./livery.js"],
+  external: ["./vendor/ort/*", "./livery.js", "./signature.js"],
   format: "esm",
   target: "es2022",
   minify: true,

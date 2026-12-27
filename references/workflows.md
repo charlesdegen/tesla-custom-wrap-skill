@@ -132,9 +132,13 @@ For free-form generation, open **AI artwork** and describe the subject, backgrou
 
 ### Customize a team or tech template
 
-Open **Gallery** and select **MLB**, **NBA**, **NFL** or **Tech**. The search box filters the selected collection. Pick a card to replace your current design. Undo restores the prior project. Move and scale the artwork as one layer. Add a separate text layer for a name or jersey number. The title is drawn on each side, with a smaller treatment on the hood and rear. Check the camera views after moving the artwork.
+Open **Gallery**, select **MLB**, **NBA**, **NFL** or **Tech** and search by name, city or abbreviation. Toggle **Signature** and **Racing** without losing your search. The swatches show the three design colors. Select a card to replace your current design. Undo restores the previous project.
 
-Use `?vehicle=cybertruck&gallery=nfl` for a collection or `?vehicle=cybertruck&design=nfl-49ers` for a specific template. The URL opens the starting design. Save a project to preserve your subsequent edits. Supported IDs and palettes are in [collections.json](../pages/collections.json). Saved projects store a fixed recipe ID and placement. The browser draws the illustration locally with system fonts, so lettering can vary between devices.
+Signature pairs the club or product name with its mark on both sides. Racing places the mark on a wider swept panel and adds checked center stripes. The hood and rear carry separate projections of the same unmirrored mark, with placement calibrated to the vehicle. Two lower stripes follow one continuous height around the painted body. They stay on the sill while you move the artwork. Choose **Full-body artwork → Full body → Seamless wrap** for this projection. Check all six angles after resizing or moving the layer, particularly near lamp cutouts. Add a separate text layer for a name or jersey number.
+
+Open `?vehicle=cybertruck&gallery=nfl` for a collection or `?vehicle=cybertruck&design=nfl-49ers&edition=race` for a specific Racing design. Omit `edition` for Signature. URLs open a starting design. Save a project to preserve edits.
+
+[Source records](../pages/marks/README.md) supply the local logo, colors and background for each ID. The build merges these with the original name and search metadata into `collections-v2.json`. The browser requests marks only after a collection, project or design is opened. New projects store an allowlisted `livery-v2` ID and optional Racing edition. The original [catalog](../pages/collections.json) and `livery-v1` renderer preserve the earlier artwork when loading saved projects. System fonts can affect lettering across devices.
 
 The standalone download gallery contains the 15 original designs per trim and links to the team and tech collections for the chosen trim. Generate team and tech PNGs in Studio. Its 102 new designs are separate from the 180-file download ZIP.
 
@@ -315,19 +319,24 @@ The `--full-body` switch also checks Cybertruck’s sharp folds. Omit it when te
 
 #### Test all team and tech combinations
 
-From the checkout, with the local site and verified meshes configured, use a fresh output directory. The smoke run without a flag exports eight PNGs. `--sample` covers one design per collection across all 12 trims. `--all` downloads all 1,224 combinations.
+From the checkout, with the local site and verified meshes configured, use a fresh output directory. The smoke run exports eight PNGs. `--sample` covers one design per collection on all 12 trims. `--all` downloads 1,224 combinations per layout. Use `--race` for the second layout.
 
 ```bash
-export PAGES_EVIDENCE_DIR=output/collections
-export EDITOR_OUTPUT_DIR="$PAGES_EVIDENCE_DIR/wraps"
-node tests/collections_browser.cjs http://127.0.0.1:8000/ --all
-node tests/export_pairs.mjs --full-body "$EDITOR_OUTPUT_DIR"/*
-for folder in "$EDITOR_OUTPUT_DIR"/*; do
-  python tests/editor_exports.py "$folder" --all --studio || exit 1
+set -e
+for edition in signature race; do
+  export PAGES_EVIDENCE_DIR="output/collections/$edition"
+  export EDITOR_OUTPUT_DIR="$PAGES_EVIDENCE_DIR/wraps"
+  args=(--all)
+  if [ "$edition" = race ]; then args+=(--race); fi
+  node tests/collections_browser.cjs http://127.0.0.1:8000/ "${args[@]}"
+  node tests/export_pairs.mjs --full-body "$EDITOR_OUTPUT_DIR"/*
+  for folder in "$EDITOR_OUTPUT_DIR"/*; do
+    python tests/editor_exports.py "$folder" --all --studio
+  done
 done
 ```
 
-The browser verifies selection, search, six camera positions, project round trips and native PNG downloads. The two independent export checks compare registered seam RGB, dimensions, exact Tesla alpha and the file size limit. These checks do not validate physical installation or firmware.
+The browser checks every gallery mark, palette swatches, style switching, deep links, six camera positions per trim, edited project round trips and native downloads. Signature also reopens an original illustrated recipe. The export checks compare registered seam RGB, exact Tesla alpha, dimensions and file size. These tests cover the on-screen preview and exported pixels. Physical installation and firmware need separate validation.
 
 #### Test the SpaceX gallery
 

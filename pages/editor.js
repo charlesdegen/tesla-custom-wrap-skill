@@ -255,7 +255,7 @@ function trimHistory() {
   let total = 0;
   for (let i = past.length; i >= 0; i--) {
     for (const l of (i === past.length ? doc : past[i]).layers) {
-      for (const p of [l.pixels, l.original?.pixels])
+      for (const p of [l.pixels, l.endArt, l.original?.pixels])
         if (p && !seen.has(p)) {
           seen.add(p);
           total += p.data.byteLength;

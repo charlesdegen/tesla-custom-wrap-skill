@@ -64,6 +64,7 @@ export function withinBudget(layers) {
   let total = 0;
   for (const layer of layers) {
     total += layer.pixels.width * layer.pixels.height;
+    if (layer.endArt) total += layer.endArt.width * layer.endArt.height;
     if (layer.original) total += layer.original.pixels.width * layer.original.pixels.height;
   }
   if (layers.length > MAX_LAYERS || total > MAX_PIXELS)
@@ -190,7 +191,7 @@ export async function parseProject(input, catalog, community = false) {
     } else if (layer.kind === "text") data = lettering(layer);
     else if (layer.kind === "pattern") {
       const name = label(layer.name, 100);
-      data = layer.recipe?.style === "livery-v1"
+      data = ["livery-v1", "livery-v2"].includes(layer.recipe?.style)
         ? await collectionLayer(layer.recipe)
         : (await flightLayer(layer.recipe, name)) ?? pattern(layer.recipe, name);
     } else bad();

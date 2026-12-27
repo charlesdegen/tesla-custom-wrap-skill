@@ -24,7 +24,7 @@ export function isPanorama(layer) {
 function repeating(layer) {
   return (
     layer.kind === "pattern" &&
-    layer.recipe.style !== "livery-v1" &&
+    !layer.recipe.style.startsWith("livery-") &&
     !layer.recipe.style.startsWith("flight-") &&
     !layer.recipe.style.startsWith("spacex-wordmark")
   );
@@ -135,7 +135,11 @@ function frame(surface, size) {
   join(surface, bodyPairs(surface, length), [sides, ends], mix);
   // Independent marks never borrow a center from a perpendicular face.
   join(surface, edgePairs(surface, length), [marks]);
-  const result = { sides, ends, marks, mix, doorHeight };
+  // Convert unfolded end coordinates to vehicle widths. They use the same
+  // physical scale along the center of the hood and across the fascia.
+  const frontWidth = Math.min(0.575, (0.95 * nose.height) / beam);
+  const rearWidth = Math.max(0.42, tail.height / beam);
+  const result = { sides, ends, marks, mix, doorHeight, frontWidth, rearWidth };
   frames.set(surface, result);
   return result;
 }
@@ -272,6 +276,7 @@ export function paintPanorama(surface, output, image, layer, size, focus) {
   const tile = repeating(layer);
   const flight = layer.recipe?.style?.startsWith("flight-v2-");
   const livery = layer.recipe?.style === "livery-v1";
+  const signature = layer.recipe?.style === "livery-v2";
   const aspect = image.width / image.height;
   const angle = (layer.rotate * Math.PI) / 180;
   // Keep square and portrait subjects proportional. Fit subject uses the
@@ -290,6 +295,24 @@ export function paintPanorama(surface, output, image, layer, size, focus) {
       samplePitch(surface) * zoom * (tile ? image.width / size.z : image.height / maps.doorHeight);
     image = filtered(image, footprint);
   }
+  const endArt =
+    signature && filtered(layer.endArt, (samplePitch(surface) * zoom * layer.endArt.width) / size.x);
+  const truck = surface.slug === "cybertruck";
+  const frontCenter = truck ? -0.068 : -0.154;
+  const rearCenter =
+    {
+      cybertruck: 0.006,
+      model3: 0.066,
+      "modely-2025-base": 0.142,
+      "modely-2025-premium": 0.164,
+      "modely-2025-performance": 0.164,
+      "models-2021": 0.091,
+      "models-2025-plaid": 0.091,
+    }[surface.slug] ?? 0.112;
+  const rearScale = truck ? 1.95 : surface.slug?.startsWith("models-") ? 2.52 : 2.23;
+  const belt = endArt && layer.stripe;
+  const band = belt && patternUV(surface, size);
+  const heightRatio = belt && size.z / maps.doorHeight;
   const side = new Float32Array(4),
     end = new Float32Array(4);
   const flank = layer.recipe?.style === "flight-v2-mars" ? 0.175 : 0.82;
@@ -316,7 +339,20 @@ export function paintPanorama(surface, output, image, layer, size, focus) {
         sy = cos * y - sin * x;
       if (flight && surface.positions[i * 3 + 2] > 0)
         sample(image, flank + 0.16 * Math.tanh(0.85 * sx), 0.5 + 0.85 * sy, end);
-      else if (livery) {
+      else if (endArt) {
+        // Keep the badge off the bumper and below rear lamps. Use a smaller
+        // lockup on the tailgate, but keep the center stripes at full length.
+        const rear = surface.positions[i * 3 + 2] > 0;
+        const width = rear ? maps.rearWidth : maps.frontWidth;
+        const center = rear ? rearCenter : frontCenter;
+        const scale = rear ? rearScale : truck ? 1.38 : 1;
+        sample(
+          endArt,
+          0.5 + scale * width * (sx - center * sin),
+          0.5 + scale * width * (sy - center * cos),
+          end,
+        );
+      } else if (livery) {
         // Clear rear light bars and hood shut lines without scaling the doors.
         const rear = surface.positions[i * 3 + 2] > 0;
         const scale = rear ? 1.36 : 1.18;
@@ -325,6 +361,18 @@ export function paintPanorama(surface, output, image, layer, size, focus) {
       } else sample(image, focus.u + sx / aspect, focus.v + sy, end);
     }
     for (let c = 0; c < 4; c++) dst[4 * i + c] = (1 - a) * side[c] + a * end[c];
+    if (band) {
+      // One unbroken pair of rocker stripes at a shared physical elevation.
+      // Fold the distance around the fascia and rear instead of restarting
+      // on each UV island. All other artwork remains movable on the car.
+      const y = (band[k + 1] - 0.5) * heightRatio;
+      if (y > 0.292 && y < 0.38) {
+        const color = y < 0.309 ? belt[1] : y < 0.325 ? belt[0] : belt[2];
+        dst[4 * i] = (color >> 16) & 255;
+        dst[4 * i + 1] = (color >> 8) & 255;
+        dst[4 * i + 2] = color & 255;
+      }
+    }
     if (dst[4 * i + 3]) count++;
   }
   return count;

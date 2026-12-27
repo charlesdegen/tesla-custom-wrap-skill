@@ -1,0 +1,392 @@
+[
+  {
+    "id": "mlb-diamondbacks",
+    "file": "mlb-diamondbacks.svg",
+    "colors": [
+      "#000000",
+      "#3EC1CC",
+      "#AA182C"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/109.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/109.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-athletics",
+    "file": "mlb-athletics.svg",
+    "colors": [
+      "#003831",
+      "#FFB819",
+      "#FFFFFF"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/133.svg",
+    "paletteSource": "https://www.mlb.com/athletics",
+    "note": "Green from the primary mark and gold from the club site.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-braves",
+    "file": "mlb-braves.svg",
+    "colors": [
+      "#13274F",
+      "#FFFFFF",
+      "#CE1141"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/144.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/144.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-orioles",
+    "file": "mlb-orioles.svg",
+    "colors": [
+      "#000000",
+      "#FFFFFF",
+      "#DF4601"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/110.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/110.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-red-sox",
+    "file": "mlb-red-sox.svg",
+    "colors": [
+      "#0D2B56",
+      "#FFFFFF",
+      "#BD3039"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/111.svg",
+    "paletteSource": "https://www.mlb.com/redsox",
+    "note": "Navy from the club site and red from the primary mark.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-cubs",
+    "file": "mlb-cubs.svg",
+    "colors": [
+      "#0E3386",
+      "#FFFFFF",
+      "#CC3433"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/112.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/112.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-white-sox",
+    "file": "mlb-white-sox.svg",
+    "colors": [
+      "#000000",
+      "#FFFFFF",
+      "#C4CED4"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/145.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/145.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-reds",
+    "file": "mlb-reds.svg",
+    "colors": [
+      "#C6011F",
+      "#FFFFFF",
+      "#000000"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/113.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/113.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-guardians",
+    "file": "mlb-guardians.svg",
+    "colors": [
+      "#002B5C",
+      "#FFFFFF",
+      "#E31937"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/114.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/114.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-rockies",
+    "file": "mlb-rockies.svg",
+    "colors": [
+      "#33006F",
+      "#C4CED4",
+      "#000000"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/115.svg",
+    "paletteSource": "https://www.mlb.com/rockies",
+    "note": "Purple from the club site and silver from the primary mark.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-tigers",
+    "file": "mlb-tigers.svg",
+    "colors": [
+      "#0C2C56",
+      "#FFFFFF",
+      "#FF4713"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/116.svg",
+    "paletteSource": "https://www.mlb.com/tigers",
+    "note": "Navy from the primary mark and orange from the club site.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-astros",
+    "file": "mlb-astros.svg",
+    "colors": [
+      "#002D62",
+      "#FFFFFF",
+      "#EB6E1F"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/117.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/117.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-royals",
+    "file": "mlb-royals.svg",
+    "colors": [
+      "#004687",
+      "#FFFFFF",
+      "#6EADF3"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/118.svg",
+    "paletteSource": "https://www.mlb.com/royals",
+    "note": "Royal blue from the primary mark and powder blue from the club site.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-angels",
+    "file": "mlb-angels.svg",
+    "colors": [
+      "#BA0021",
+      "#FFFFFF",
+      "#003263"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/108.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/108.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-dodgers",
+    "file": "mlb-dodgers.svg",
+    "colors": [
+      "#005A9C",
+      "#FFFFFF",
+      "#EF3E42"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/119.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/119.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-marlins",
+    "file": "mlb-marlins.svg",
+    "colors": [
+      "#000000",
+      "#00A3E0",
+      "#EF3340"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/146.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/146.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-brewers",
+    "file": "mlb-brewers.svg",
+    "colors": [
+      "#12284B",
+      "#FFC52F",
+      "#FFFFFF"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/158.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/158.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-twins",
+    "file": "mlb-twins.svg",
+    "colors": [
+      "#091F40",
+      "#FFFFFF",
+      "#E31E34"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/142.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/142.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-mets",
+    "file": "mlb-mets.svg",
+    "colors": [
+      "#002D72",
+      "#FFFFFF",
+      "#FF5910"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/121.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/121.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-yankees",
+    "file": "mlb-yankees.svg",
+    "colors": [
+      "#132448",
+      "#FFFFFF",
+      "#E4002B"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/147.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/147.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-phillies",
+    "file": "mlb-phillies.svg",
+    "colors": [
+      "#003278",
+      "#FFFFFF",
+      "#E81828"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/143.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/143.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-pirates",
+    "file": "mlb-pirates.svg",
+    "colors": [
+      "#000000",
+      "#FFCE34",
+      "#FFFFFF"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/134.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/134.svg",
+    "note": "MLB primary mark on light. Gold mark on a black plate for contrast.",
+    "plate": "#000000"
+  },
+  {
+    "id": "mlb-padres",
+    "file": "mlb-padres.svg",
+    "colors": [
+      "#2F241C",
+      "#FFC425",
+      "#FFFFFF"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/135.svg",
+    "paletteSource": "https://www.mlb.com/team",
+    "note": "Brown from the primary mark and gold from the MLB team directory.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-giants",
+    "file": "mlb-giants.svg",
+    "colors": [
+      "#242121",
+      "#FFFFFF",
+      "#FD5A1E"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/137.svg",
+    "paletteSource": "https://www.mlb.com/giants",
+    "note": "Charcoal from the primary mark and orange from the club site.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-mariners",
+    "file": "mlb-mariners.svg",
+    "colors": [
+      "#0C2C56",
+      "#C4CED4",
+      "#005C5C"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/136.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/136.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-cardinals",
+    "file": "mlb-cardinals.svg",
+    "colors": [
+      "#BE0A14",
+      "#FFFFFF",
+      "#FEDB00"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/138.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/138.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-rays",
+    "file": "mlb-rays.svg",
+    "colors": [
+      "#092C5C",
+      "#8FBCE6",
+      "#F5D130"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/139.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/139.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-rangers",
+    "file": "mlb-rangers.svg",
+    "colors": [
+      "#003278",
+      "#FFFFFF",
+      "#C0111F"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/140.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/140.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-blue-jays",
+    "file": "mlb-blue-jays.svg",
+    "colors": [
+      "#134A8E",
+      "#FFFFFF",
+      "#E8291C"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/141.svg",
+    "paletteSource": "https://www.mlbstatic.com/team-logos/team-primary-on-light/141.svg",
+    "note": "MLB primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "mlb-nationals",
+    "file": "mlb-nationals.svg",
+    "colors": [
+      "#AB0003",
+      "#FFFFFF",
+      "#041E42"
+    ],
+    "source": "https://www.mlbstatic.com/team-logos/team-primary-on-light/120.svg",
+    "paletteSource": "https://www.mlb.com/nationals",
+    "note": "Red from the primary mark and navy from the club site.",
+    "plate": "#FFFFFF"
+  }
+]

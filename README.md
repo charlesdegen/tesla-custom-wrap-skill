@@ -27,9 +27,13 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 | [NFL](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=nfl) | 32 | [San Francisco 49ers on Model Y L](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-l&design=nfl-49ers) |
 | [Tech](https://charlesdegen.github.io/tesla-custom-wrap-skill/?gallery=tech) | 10 | [Grok on Cybertruck](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=cybertruck&design=tech-grok) |
 
-Pick your trim and open **Gallery**. Search a collection by team, city, abbreviation or product. Select a design to apply it to the doors, hood, painted bumpers and rear. Drag or resize the layer, add a number or lettering, then use **Review all six views** and **Download wrap PNG**. Save an editable copy under **Projects**.
+Pick your trim, open **Gallery** and search for a team, city, abbreviation or product. Choose **Signature** for a team or brand name alongside the logo. Choose **Racing** for a larger door mark, sweeping panels and checkered stripes. Try [Racing with the Raiders](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=modely-2025-performance&design=nfl-raiders&edition=race) or [Racing with NVIDIA](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=cybertruck&design=tech-nvidia&edition=race).
 
-The 102 new templates generate **1,224 design and trim combinations** in the browser, without an AI model download. Tech includes NVIDIA, Palantir, Tesla, Skunk Works, Grok, Anthropic, Codex, OpenAI, Gemini and Block. These are independent fan designs with original illustrations and custom palettes. The [catalog](pages/collections.json) follows the [MLB](https://www.mlb.com/team), [NBA](https://www.nba.com/teams/) and [NFL](https://www.nfl.com/teams/) team directories.
+Both layouts follow the doors, hood, painted bumpers and trunk or tailgate. Move and scale the artwork, add lettering or a jersey number, then choose **Review all six views** and **Download wrap PNG**. Save an editable copy under **Projects**. Earlier saved projects retain their original illustrated artwork.
+
+**102 designs × 2 layouts × 12 trims = 2,448 combinations.** Studio generates them locally without downloading an AI model. Tech covers NVIDIA, Palantir, Tesla, Skunk Works, Grok, Anthropic, Codex, OpenAI, Gemini and Block.
+
+The [logo and color sources](pages/marks/README.md) document the original league and company marks, team colors, sampled brand colors and contrast backgrounds. These independent fan designs have no affiliation with or endorsement from the brands, leagues or teams. Third-party marks remain the property of their respective owners.
 
 ## Download a ready-made wrap
 

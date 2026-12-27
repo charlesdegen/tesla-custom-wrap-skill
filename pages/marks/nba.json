@@ -1,0 +1,392 @@
+[
+  {
+    "id": "nba-hawks",
+    "file": "nba-hawks.svg",
+    "colors": [
+      "#000000",
+      "#FFFFFF",
+      "#E03A3E"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612737/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612737/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-celtics",
+    "file": "nba-celtics.svg",
+    "colors": [
+      "#008348",
+      "#FFFFFF",
+      "#BB9753"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612738/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612738/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-nets",
+    "file": "nba-nets.svg",
+    "colors": [
+      "#000000",
+      "#FFFFFF",
+      "#000000"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612751/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612751/primary/L/logo.svg",
+    "note": "NBA primary mark on light. Brooklyn uses a two-color black and white scheme.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-hornets",
+    "file": "nba-hornets.svg",
+    "colors": [
+      "#1D1160",
+      "#FFFFFF",
+      "#00788C"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612766/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612766/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-bulls",
+    "file": "nba-bulls.svg",
+    "colors": [
+      "#CD1F43",
+      "#FFFFFF",
+      "#000000"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612741/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612741/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-cavaliers",
+    "file": "nba-cavaliers.svg",
+    "colors": [
+      "#860038",
+      "#FFFFFF",
+      "#BC945C"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612739/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612739/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-mavericks",
+    "file": "nba-mavericks.svg",
+    "colors": [
+      "#061922",
+      "#BBC4CA",
+      "#0064B1"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612742/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612742/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-nuggets",
+    "file": "nba-nuggets.svg",
+    "colors": [
+      "#0D2240",
+      "#FFC627",
+      "#8B2332"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612743/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612743/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-pistons",
+    "file": "nba-pistons.svg",
+    "colors": [
+      "#1D428A",
+      "#FFFFFF",
+      "#C8102E"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612765/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612765/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-warriors",
+    "file": "nba-warriors.svg",
+    "colors": [
+      "#1D428A",
+      "#FDB927",
+      "#FFFFFF"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612744/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612744/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-rockets",
+    "file": "nba-rockets.svg",
+    "colors": [
+      "#CE0E2D",
+      "#FFFFFF",
+      "#FFD520"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612745/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612745/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-pacers",
+    "file": "nba-pacers.svg",
+    "colors": [
+      "#0C2340",
+      "#FFD520",
+      "#9EA2A2"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612754/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612754/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-clippers",
+    "file": "nba-clippers.svg",
+    "colors": [
+      "#12173F",
+      "#FFFFFF",
+      "#C8102E"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612746/global/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612746/global/L/logo.svg",
+    "note": "NBA global mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-lakers",
+    "file": "nba-lakers.svg",
+    "colors": [
+      "#542C81",
+      "#FAB624",
+      "#FFFFFF"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612747/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612747/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-grizzlies",
+    "file": "nba-grizzlies.svg",
+    "colors": [
+      "#12173F",
+      "#FFBB22",
+      "#5D76A9"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612763/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612763/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-heat",
+    "file": "nba-heat.svg",
+    "colors": [
+      "#961A31",
+      "#FFFFFF",
+      "#F9A11E"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612748/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612748/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-bucks",
+    "file": "nba-bucks.svg",
+    "colors": [
+      "#00471A",
+      "#EDE0C5",
+      "#FFFFFF"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612749/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612749/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-timberwolves",
+    "file": "nba-timberwolves.svg",
+    "colors": [
+      "#1D428A",
+      "#FFFFFF",
+      "#009A44"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612750/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612750/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-pelicans",
+    "file": "nba-pelicans.svg",
+    "colors": [
+      "#0A2240",
+      "#B4975A",
+      "#CE0E2D"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612740/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612740/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-knicks",
+    "file": "nba-knicks.svg",
+    "colors": [
+      "#1D428A",
+      "#FFFFFF",
+      "#F58426"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612752/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612752/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-thunder",
+    "file": "nba-thunder.svg",
+    "colors": [
+      "#1E3160",
+      "#FFFFFF",
+      "#057DC1"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612760/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612760/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-magic",
+    "file": "nba-magic.svg",
+    "colors": [
+      "#061922",
+      "#FFFFFF",
+      "#0050B5"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612753/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612753/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-76ers",
+    "file": "nba-76ers.svg",
+    "colors": [
+      "#C8102E",
+      "#FFFFFF",
+      "#1D428A"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612755/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612755/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-suns",
+    "file": "nba-suns.svg",
+    "colors": [
+      "#1D1160",
+      "#F9AD1B",
+      "#E56020"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612756/primary/L/logo.svg",
+    "paletteSource": "https://www.phoenixsunsbrand.com/suns/",
+    "note": "Purple, gold and orange from the Suns brand resource center.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-trail-blazers",
+    "file": "nba-trail-blazers.svg",
+    "colors": [
+      "#000000",
+      "#FFFFFF",
+      "#CF0A2C"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612757/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612757/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-kings",
+    "file": "nba-kings.svg",
+    "colors": [
+      "#592D81",
+      "#FFFFFF",
+      "#63717A"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612758/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612758/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-spurs",
+    "file": "nba-spurs.svg",
+    "colors": [
+      "#000000",
+      "#C2CCD2",
+      "#FFFFFF"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612759/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612759/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-raptors",
+    "file": "nba-raptors.svg",
+    "colors": [
+      "#BD1B21",
+      "#FFFFFF",
+      "#000000"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612761/global/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612761/global/L/logo.svg",
+    "note": "NBA global mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-jazz",
+    "file": "nba-jazz.svg",
+    "colors": [
+      "#4E008E",
+      "#FFFFFF",
+      "#000000"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612762/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612762/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  },
+  {
+    "id": "nba-wizards",
+    "file": "nba-wizards.svg",
+    "colors": [
+      "#002B5C",
+      "#FFFFFF",
+      "#E21936"
+    ],
+    "source": "https://cdn.nba.com/logos/nba/1610612764/primary/L/logo.svg",
+    "paletteSource": "https://cdn.nba.com/logos/nba/1610612764/primary/L/logo.svg",
+    "note": "NBA primary mark on light.",
+    "plate": "#FFFFFF"
+  }
+]
