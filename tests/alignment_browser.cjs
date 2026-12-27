@@ -92,7 +92,8 @@ async function inspectWrap({ sample, data }) {
 }
 
 async function review(page, label) {
-  await page.click("#sixViews");
+  // Software WebGL on shared CI runners may block the click while rendering six full-size views.
+  await page.click("#sixViews", { timeout: 90000 });
   await page.waitForSelector("#proofDialog[open] #proofGrid canvas");
   const hashes = await page.locator("#proofGrid canvas").evaluateAll(async (canvases) =>
     Promise.all(

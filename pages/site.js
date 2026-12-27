@@ -1,5 +1,6 @@
 import { editor } from "./editor.js";
 import { mountViewer } from "./viewer.js";
+export { editor };
 
 const $ = (id) => document.getElementById(id);
 const model = $("model"),
@@ -141,13 +142,15 @@ async function selectVehicle(slug, restoreFile, retryMesh = false) {
   $("uv").removeAttribute("src");
   $("coords").textContent = "";
   status.textContent = "Loading 3D preview…";
-  const sample = new Image();
-  sample.src = meta.sample;
+  const prepared = window.wrapBoot?.select(slug, retryMesh);
+  const sample = prepared?.sample || new Image();
+  if (!prepared) sample.src = meta.sample;
   try {
     await sample.decode();
     if (id !== selection) return;
     viewer = mountViewer(meta, sample, sample, {
       retryMesh,
+      prepared,
       useAlpha: true,
       transparentStage: true,
       onWrap: showFile,
@@ -177,6 +180,7 @@ async function selectVehicle(slug, restoreFile, retryMesh = false) {
     });
     if (restoreFile) await viewer.swap(restoreFile);
   } catch {
+    prepared?.cancel();
     if (id === selection) {
       status.textContent = "Couldn’t load this vehicle’s sample. Check your connection.";
       $("retry").hidden = false;
@@ -191,9 +195,13 @@ model.onchange = () => selectVehicle(defaults[model.value]);
 trim.onchange = () => selectVehicle(trim.value);
 for (const kind of ["dragover", "drop"]) document.addEventListener(kind, (e) => e.preventDefault());
 try {
-  const response = await fetch("./catalog.json");
-  if (!response.ok) throw new Error("Catalog unavailable");
-  catalog = await response.json();
+  catalog = window.wrapBoot?.catalog;
+  if (!catalog) {
+    // A previously cached HTML shell can outlive the matching JS during deployment.
+    const response = await fetch("./catalog.json");
+    if (!response.ok) throw new Error("Catalog unavailable");
+    catalog = await response.json();
+  }
   ({ openDesign } = editor.setup(catalog, selectVehicle));
   await selectVehicle(startup.get("vehicle"));
 } catch {

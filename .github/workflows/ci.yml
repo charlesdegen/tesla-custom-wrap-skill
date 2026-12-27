@@ -83,7 +83,7 @@ jobs:
         run: |
           export TESLA_MESH_DIR="$PWD/build/mesh-fixtures/docs/models"
           pytest -s tests/mesh_alignment.py
-          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/viewer" playwright-core@1.62.1
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/viewer" playwright-core@1.62.1 esbuild@0.28.2
           export NODE_PATH="$RUNNER_TEMP/viewer/node_modules"
           export CHROME_BIN="$(command -v google-chrome)"
           test -x "$CHROME_BIN"
@@ -96,6 +96,8 @@ jobs:
           url=http://127.0.0.1:8765/pages/
           curl --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 1 -o /dev/null "$url"
           node tests/hosted_meshes.cjs "$url"
+          # Collect cold frame times on the shared runner without a machine-specific deadline.
+          node tests/startup.cjs "$url" --rounds=1
           node tests/gallery_browser.cjs "$url" --all
           node tests/pages_browser.cjs "$url"
           export EDITOR_OUTPUT_DIR="$RUNNER_TEMP/editor-exports"

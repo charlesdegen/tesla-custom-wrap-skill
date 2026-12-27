@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -20,11 +21,13 @@ if __package__:
     from .designer_build import vendor_designer
     from .freeform_build import vendor_freeform
     from .gallery_assets import install as install_gallery
+    from .mesh_pack import pack_mesh, vendor_decoder
 else:
     from cutout_build import vendor_cutout
     from designer_build import vendor_designer
     from freeform_build import vendor_freeform
     from gallery_assets import install as install_gallery
+    from mesh_pack import pack_mesh, vendor_decoder
 
 PAGES = Path(__file__).resolve().parent
 ROOT = PAGES.parent
@@ -115,12 +118,22 @@ def vendor(directory: Path) -> None:
         target.write_bytes(preview3d._download(url))
 
 
+def write_index(stage: Path, catalog: dict) -> None:
+    """Start just the requested trim without waiting for the editor module graph."""
+    inline = (PAGES / "boot.js").read_text(encoding="utf-8")
+    manifest = json.dumps(catalog, separators=(",", ":")).replace("<", "\\u003c")
+    html = (PAGES / "index.html").read_text(encoding="utf-8")
+    styles = "\n".join((PAGES / name).read_text(encoding="utf-8") for name in ("site.css", "studio.css"))
+    html = html.replace("/* BOOT */", inline.replace("__VEHICLE_CATALOG__", manifest))
+    html = html.replace("/* STYLES */", styles)
+    (stage / "index.html").write_text(html, encoding="utf-8")
+
+
 def build(output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent, prefix="pages-build-") as temp:
         stage = Path(temp)
         for name in (
-            "index.html",
             "site.css",
             "studio.css",
             "tools.js",
@@ -157,12 +170,16 @@ def build(output: Path) -> None:
             shutil.copyfile(image, stage / "flights" / image.name)
         meshes = stage_meshes(stage)
         vendor(stage / "vendor")
+        vendor_decoder(stage / "vendor")
         vendor_cutout(stage)
         vendor_designer(stage)
         vendor_freeform(stage)
         catalog = {slug: sample(slug, stage) for slug in MODELS}
         for slug, meta in catalog.items():
             meta["urls"] = [meshes[slug], *meta["urls"]]
+            meta["pack"] = pack_mesh(stage, slug, (stage / meshes[slug]).read_bytes())
+        subprocess.run(["node", str(PAGES / "bundle.cjs")], cwd=stage, check=True)
+        write_index(stage, catalog)
         (stage / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
 
         install_gallery(stage, catalog)

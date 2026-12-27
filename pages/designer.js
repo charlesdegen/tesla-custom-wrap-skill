@@ -247,7 +247,7 @@ if (typeof DedicatedWorkerGlobalScope !== "undefined" && self instanceof Dedicat
 function infer(prompt, signal) {
   return new Promise((resolve, reject) => {
     signal?.throwIfAborted();
-    const worker = new Worker(import.meta.url, { type: "module" });
+    const worker = new Worker(new URL("./designer.js", import.meta.url), { type: "module" });
     const timeout = setTimeout(fail, 120_000);
     function close() {
       clearTimeout(timeout);

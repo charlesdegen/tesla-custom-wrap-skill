@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { mkdir, readFile } = require("node:fs/promises");
 const { resolve } = require("node:path");
 const { chromium } = require("playwright-core");
-const { hostedMeshes } = require("./mesh_routes.cjs");
+const { hostedMeshes, meshRequest } = require("./mesh_routes.cjs");
 const { EDITOR_OUTPUT_DIR, PAGES_EVIDENCE_DIR, FREEFORM_PROFILE, CHROME_BIN } = process.env;
 const base = new URL(process.argv[2]);
 const full = process.argv.includes("--all");
@@ -302,7 +302,7 @@ async function main() {
       if (
         req.method() !== "GET" ||
         req.postDataBuffer() ||
-        (!model && (/\.glb(?:\?|$)/.test(url) ? !meshes.has(url) : !src.url().startsWith(base.href))) ||
+        (!model && (meshRequest.test(url) ? !meshes.has(url) : !src.url().startsWith(base.href))) ||
         /phoenix|jellyfish|lotus|tropical|indigo/i.test(decodeURI(url))
       )
         errors.push("Unexpected request to " + new URL(url).hostname);
