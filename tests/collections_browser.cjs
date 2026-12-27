@@ -24,11 +24,17 @@ async function capture(page, name) {
   if (PAGES_EVIDENCE_DIR) await page.screenshot({ path: resolve(PAGES_EVIDENCE_DIR, name + ".png") });
 }
 
+// Keep sustained automated downloads below Chrome's burst limit. The exporter
+// can finish ten small PNGs in under a second on an accelerated desktop.
+let nextDownload = 0;
 async function download(page, selector) {
   // On phones the sticky WebGL preview covers the top half of the sidebar.
   if (selector === "#downloadWrap" && page.viewportSize().width < 840)
     await page.locator(selector).evaluate((el) => el.scrollIntoView({ block: "end" }));
+  const delay = nextDownload - performance.now();
+  if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
   const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click(selector)]);
+  nextDownload = performance.now() + 160;
   try {
     return await readFile(await file.path());
   } finally {
