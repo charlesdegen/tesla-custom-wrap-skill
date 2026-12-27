@@ -229,6 +229,25 @@ export function mountViewer(meta, initial, mask, options = {}) {
       return bytes.buffer;
     }
     const hash = btoa(String.fromCharCode(...meta.digest.match(/../g).map((hex) => parseInt(hex, 16))));
+    // Some browsers evict large GLBs from the HTTP cache even on a single trim cycle.
+    // Keep one verified body per trim and site path. Never store a wrap or the CLI's embedded data.
+    let cache, key;
+    if (meta.urls[0]?.startsWith("./models/") && self.crypto?.subtle) {
+      try {
+        key = new URL("./models/" + meta.model + ".glb", location.href).href;
+        cache = await caches.open("wrap-studio-meshes");
+        const saved = !options.retryMesh && (await cache.match(key));
+        if (saved) {
+          const bytes = await saved.arrayBuffer();
+          const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+          if (btoa(String.fromCharCode(...digest)) === hash) return bytes;
+          await cache.delete(key);
+        }
+      } catch {
+        // Private profiles, storage restrictions and quota limits must not block the viewer.
+        cache = null;
+      }
+    }
     for (const url of meta.urls) {
       signal.throwIfAborted();
       const request = new AbortController();
@@ -241,12 +260,17 @@ export function mountViewer(meta, initial, mask, options = {}) {
           headers: url.startsWith("https://api.github.com/")
             ? { Accept: "application/vnd.github.raw+json" }
             : undefined,
+          cache: cache ? "no-store" : options.retryMesh ? "reload" : "default",
           integrity: "sha256-" + hash,
           credentials: "omit",
           referrerPolicy: "no-referrer",
           signal: request.signal,
         });
-        if (response.ok) return await response.arrayBuffer();
+        if (response.ok) {
+          const bytes = await response.arrayBuffer();
+          if (cache) cache.put(key, new Response(bytes)).catch(() => {});
+          return bytes;
+        }
       } catch {
         /* Retry only with the same revision and digest. */
       } finally {
@@ -258,13 +282,15 @@ export function mountViewer(meta, initial, mask, options = {}) {
   }
 
   async function studio() {
-    const THREE = await import("three");
-    const [{ OrbitControls }, { RoomEnvironment }, { GLTFLoader }] = await Promise.all([
+    const [bytes, THREE, { OrbitControls }, { RoomEnvironment }, { GLTFLoader }] = await Promise.all([
+      meshBytes(),
+      import("three"),
       import("three/addons/controls/OrbitControls.js"),
       import("three/addons/environments/RoomEnvironment.js"),
       import("three/addons/loaders/GLTFLoader.js"),
     ]);
-    const model = await new GLTFLoader().parseAsync(await meshBytes(), "");
+    signal.throwIfAborted();
+    const model = await new GLTFLoader().parseAsync(bytes, "");
     signal.throwIfAborted();
     const car = model.scene;
     const bounds = new THREE.Box3().setFromObject(car, true);

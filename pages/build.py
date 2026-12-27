@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,6 +13,7 @@ from PIL import Image
 from tesla_wrap import data, preview3d
 from tesla_wrap.common import MODELS
 from tesla_wrap.utils import WrapTemplate
+from tesla_wrap.vehicles import MESH_REV, download_mesh, verify_mesh
 
 if __package__:
     from .cutout_build import vendor_cutout
@@ -74,6 +76,34 @@ def sample(slug: str, stage: Path) -> dict:
     return {**meta, "sample": relative}
 
 
+def stage_meshes(stage: Path) -> dict[str, str]:
+    """Publish only known, digest-checked GLBs in the temporary Pages tree."""
+    source = os.environ.get("TESLA_MESH_DIR")
+    directory = stage / "models" / MESH_REV
+    directory.mkdir(parents=True)
+    paths = {}
+    for slug in MODELS:
+        filename = f"{slug}.glb"
+        if source:
+            path = Path(source) / filename
+            try:
+                mesh = path.read_bytes()
+            except OSError as exc:
+                raise SystemExit(f"Could not read {path}: {exc}") from exc
+        else:
+            mesh = download_mesh(slug)
+        (directory / filename).write_bytes(verify_mesh(slug, mesh))
+        paths[slug] = f"./models/{MESH_REV}/{filename}"
+    (directory / "NOTICE.txt").write_text(
+        "Vehicle preview meshes by Wrap Factory (bowiehole), unchanged from\n"
+        f"https://github.com/bowiehole/wrap-factory/tree/{MESH_REV}/docs/models\n"
+        "For site previews only. These are third-party assets, outside the Wrap Studio MIT license.\n"
+        "They are neither official Tesla models nor Paint Shop wrap files.\n",
+        encoding="utf-8",
+    )
+    return paths
+
+
 def vendor(directory: Path) -> None:
     directory.mkdir()
     (directory / "LICENSE").write_bytes(preview3d._download(f"{preview3d.THREE_CDN}/LICENSE"))
@@ -125,11 +155,14 @@ def build(output: Path) -> None:
                     raise SystemExit(f"Unexpected flight panorama size for {scene}")
                 artwork.load()
             shutil.copyfile(image, stage / "flights" / image.name)
+        meshes = stage_meshes(stage)
         vendor(stage / "vendor")
         vendor_cutout(stage)
         vendor_designer(stage)
         vendor_freeform(stage)
         catalog = {slug: sample(slug, stage) for slug in MODELS}
+        for slug, meta in catalog.items():
+            meta["urls"] = [meshes[slug], *meta["urls"]]
         (stage / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
 
         install_gallery(stage, catalog)

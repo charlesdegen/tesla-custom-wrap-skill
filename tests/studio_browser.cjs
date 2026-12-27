@@ -1,18 +1,18 @@
 // node tests/studio_browser.cjs https://owner.github.io/repo/ [--all]
-// Exercise both real ONNX models. Only the pinned vehicle meshes can be served from fixtures.
+// Exercise both real ONNX models. Require the pinned vehicle meshes from the built site.
 const assert = require("node:assert/strict");
 const { mkdir, readFile } = require("node:fs/promises");
 const { resolve } = require("node:path");
 const { chromium } = require("playwright-core");
+const { hostedMeshes } = require("./mesh_routes.cjs");
 
 const base = new URL(process.argv[2]);
 assert.ok(base.pathname.endsWith("/") && !base.search, "Provide the site URL with a trailing slash");
-const { TESLA_MESH_DIR, EDITOR_OUTPUT_DIR, PAGES_EVIDENCE_DIR } = process.env;
+const { EDITOR_OUTPUT_DIR, PAGES_EVIDENCE_DIR } = process.env;
 const first = "modely-2025-premium",
   photo = "Dot.png",
   words = "ACE";
 const rows = "#layers .layerRow";
-const meshRevision = "c625ae67988e70226bfdc07feab5882939c95f01";
 const assets = [
   "",
   "site.css",
@@ -57,21 +57,8 @@ const assets = [
 
 async function watchNetwork(page, catalog, errors) {
   const local = new Set(assets.map((path) => new URL(path, base).href));
-  const meshes = new Map();
+  const meshes = await hostedMeshes(page, base, catalog, errors);
   for (const [slug, meta] of Object.entries(catalog)) {
-    assert.match(slug, /^[a-z0-9-]+$/);
-    assert.equal(meta.model, slug);
-    assert.match(meta.digest, /^[a-f0-9]{64}$/);
-    const file = slug + ".glb";
-    const urls = [
-      "https://raw.githubusercontent.com/bowiehole/wrap-factory/" + meshRevision + "/docs/models/" + file,
-      ...(slug === "modely-2025-performance"
-        ? []
-        : ["https://cdn.jsdelivr.net/gh/bowiehole/wrap-factory@" + meshRevision + "/docs/models/" + file]),
-      "https://api.github.com/repos/bowiehole/wrap-factory/contents/docs/models/" + file + "?ref=" + meshRevision,
-    ];
-    assert.deepEqual(meta.urls, urls);
-    for (const url of urls) meshes.set(url, file);
     const sample = new URL("samples/" + slug + ".png", base).href;
     assert.equal(new URL(meta.sample, base).href, sample);
     local.add(sample);
@@ -91,17 +78,6 @@ async function watchNetwork(page, catalog, errors) {
     if (msg.type() === "error") console.warn("Console error", msg.text().slice(0, 400));
   });
   page.on("requestfailed", (req) => console.warn("Request failed", req.url(), req.failure()?.errorText));
-  if (TESLA_MESH_DIR) {
-    await page.route(/\.glb(?:\?|$)/, (route) => {
-      const name = meshes.get(route.request().url());
-      if (!name || route.request().method() !== "GET") return route.abort();
-      return route.fulfill({
-        path: resolve(TESLA_MESH_DIR, name),
-        contentType: "model/gltf-binary",
-        headers: { "Access-Control-Allow-Origin": "*" },
-      });
-    });
-  }
 }
 
 async function capture(page, name) {

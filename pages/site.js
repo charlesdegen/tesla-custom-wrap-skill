@@ -73,9 +73,10 @@ $("guide").onclick = (e) => {
   if (e.target === $("guide")) $("guide").close();
 };
 $("clear").onclick = () => viewer?.reset();
-$("retry").onclick = () => (catalog ? selectVehicle(trim.value, currentFile) : location.reload());
+$("retry").onclick = () => (catalog ? selectVehicle(trim.value, currentFile, true) : location.reload());
 
 function showFile(file, fit) {
+  if (file) startupPending = false;
   currentFile = file;
   editor.preview(file);
   $("result").hidden = !file;
@@ -95,8 +96,10 @@ function controls(enabled) {
   cameraButtons.forEach((b) => (b.disabled = !enabled));
 }
 
-async function selectVehicle(slug, restoreFile) {
+async function selectVehicle(slug, restoreFile, retryMesh = false) {
   const id = ++selection;
+  // Keep a gallery link pending through an outage, unless the user picks another trim or file.
+  if (id > 1 && (!retryMesh || restoreFile)) startupPending = false;
   if (!Object.hasOwn(catalog, slug)) slug = defaults.modely;
   const meta = catalog[slug];
   const [year, edition] = trims[slug];
@@ -144,6 +147,7 @@ async function selectVehicle(slug, restoreFile) {
     await sample.decode();
     if (id !== selection) return;
     viewer = mountViewer(meta, sample, sample, {
+      retryMesh,
       useAlpha: true,
       transparentStage: true,
       onWrap: showFile,
@@ -151,11 +155,15 @@ async function selectVehicle(slug, restoreFile) {
         controls(true);
         editor.attach(api, slug, viewer.swap);
         $("view").dataset.state = "ready";
-        if (id === 1 && startup.has("design")) {
-          openDesign(startup.get("design"));
-        } else if (id === 1 && startup.get("gallery") === "spacex") {
-          $("gallery").click();
-          $("gallerySpaceX").click();
+        if (!startupPending) return;
+        startupPending = false;
+        if (startup.has("design") || startup.get("gallery") === "spacex") {
+          if (retryMesh) $("createTab").click();
+          if (startup.has("design")) openDesign(startup.get("design"));
+          else {
+            $("gallery").click();
+            $("gallerySpaceX").click();
+          }
         }
       },
       onFallback: () => {
@@ -177,7 +185,8 @@ async function selectVehicle(slug, restoreFile) {
 }
 
 const startup = new URLSearchParams(location.search);
-let openDesign;
+let openDesign,
+  startupPending = true;
 model.onchange = () => selectVehicle(defaults[model.value]);
 trim.onchange = () => selectVehicle(trim.value);
 for (const kind of ["dragover", "drop"]) document.addEventListener(kind, (e) => e.preventDefault());

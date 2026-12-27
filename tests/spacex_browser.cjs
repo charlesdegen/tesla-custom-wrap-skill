@@ -1,9 +1,10 @@
 // node tests/spacex_browser.cjs URL/ [--all] · 6 projects × 2 or 12 trims
 const assert = require("node:assert/strict");
 const { mkdir, readFile } = require("node:fs/promises");
-const { basename, resolve } = require("node:path");
+const { resolve } = require("node:path");
 const { chromium } = require("playwright-core");
-const { CHROME_BIN, TESLA_MESH_DIR, PAGES_EVIDENCE_DIR, EDITOR_OUTPUT_DIR } = process.env;
+const { hostedMeshes } = require("./mesh_routes.cjs");
+const { CHROME_BIN, PAGES_EVIDENCE_DIR, EDITOR_OUTPUT_DIR } = process.env;
 const base = new URL(process.argv[2]);
 assert.ok(base.pathname.endsWith("/"));
 const ids = [
@@ -158,18 +159,7 @@ async function exercise(browser, mobile) {
     );
     for (const logo of project.layers.slice(1)) assert.equal(logo.recipe.style, "spacex-wordmark-v2");
   }
-  const meshes = new Set(Object.values(catalog).flatMap((m) => m.urls));
-  if (TESLA_MESH_DIR)
-    await page.route(/\.glb(?:\?|$)/, (route) => {
-      const url = route.request().url();
-      return meshes.has(url)
-        ? route.fulfill({
-            path: resolve(TESLA_MESH_DIR, basename(new URL(url).pathname)),
-            contentType: "model/gltf-binary",
-            headers: { "Access-Control-Allow-Origin": "*" },
-          })
-        : route.abort();
-    });
+  await hostedMeshes(page, base, catalog, errors);
   const start = mobile ? "cybertruck" : first;
   const targets = [start];
   if (process.argv.includes("--all")) {

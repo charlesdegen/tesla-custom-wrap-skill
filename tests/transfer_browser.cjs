@@ -2,12 +2,13 @@
 // --all covers each vehicle once as a source and once as a destination.
 const assert = require("node:assert/strict");
 const { mkdir, readFile } = require("node:fs/promises");
-const { basename, resolve } = require("node:path");
+const { resolve } = require("node:path");
 const { chromium, request } = require("playwright-core");
+const { hostedMeshes } = require("./mesh_routes.cjs");
 
 const base = new URL(process.argv[2]);
 assert.ok(base.pathname.endsWith("/"), "Provide the site URL with a trailing slash");
-const { TESLA_MESH_DIR, EDITOR_OUTPUT_DIR, PAGES_EVIDENCE_DIR } = process.env;
+const { EDITOR_OUTPUT_DIR, PAGES_EVIDENCE_DIR } = process.env;
 const cycle = [
   "modely-2025-premium",
   "cybertruck",
@@ -141,17 +142,7 @@ async function check(browser, catalog, source, target, phone) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
-    if (TESLA_MESH_DIR) {
-      await page.route(/\.glb(\?|$)/, (route) => {
-        const file = basename(new URL(route.request().url()).pathname);
-        if (!Object.hasOwn(catalog, basename(file, ".glb"))) return route.abort();
-        return route.fulfill({
-          path: resolve(TESLA_MESH_DIR, file),
-          contentType: "model/gltf-binary",
-          headers: { "Access-Control-Allow-Origin": "*" },
-        });
-      });
-    }
+    await hostedMeshes(page, base, catalog, errors);
     const url = new URL(base);
     url.searchParams.set("vehicle", source);
     assert.ok((await page.goto(url.href)).ok(), url.href);

@@ -5,7 +5,8 @@ const assert = require("node:assert/strict");
 const { mkdir, readFile } = require("node:fs/promises");
 const { resolve } = require("node:path");
 const { chromium } = require("playwright-core");
-const { TESLA_MESH_DIR, EDITOR_OUTPUT_DIR, PAGES_EVIDENCE_DIR, FREEFORM_PROFILE, CHROME_BIN } = process.env;
+const { hostedMeshes } = require("./mesh_routes.cjs");
+const { EDITOR_OUTPUT_DIR, PAGES_EVIDENCE_DIR, FREEFORM_PROFILE, CHROME_BIN } = process.env;
 const base = new URL(process.argv[2]);
 const full = process.argv.includes("--all");
 const cpu = process.argv.includes("--cpu");
@@ -282,7 +283,7 @@ async function main() {
     approved = false;
   try {
     const catalog = await (await p.request.get(new URL("catalog.json", base).href)).json();
-    const meshes = new Set(Object.values(catalog).flatMap((meta) => meta.urls));
+    const meshes = await hostedMeshes(p, base, catalog, errors);
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("websocket", () => errors.push("Socket opened"));
     c.on("request", (req) => {
@@ -301,21 +302,11 @@ async function main() {
       if (
         req.method() !== "GET" ||
         req.postDataBuffer() ||
-        (!model && !meshes.has(src.url()) && !src.url().startsWith(base.href)) ||
+        (!model && (/\.glb(?:\?|$)/.test(url) ? !meshes.has(url) : !src.url().startsWith(base.href))) ||
         /phoenix|jellyfish|lotus|tropical|indigo/i.test(decodeURI(url))
       )
         errors.push("Unexpected request to " + new URL(url).hostname);
     });
-    if (TESLA_MESH_DIR)
-      await p.route(/\.glb(?:\?|$)/, (r) =>
-        meshes.has(r.request().url())
-          ? r.fulfill({
-              path: resolve(TESLA_MESH_DIR, new URL(r.request().url()).pathname.split("/").pop()),
-              contentType: "model/gltf-binary",
-              headers: { "Access-Control-Allow-Origin": "*" },
-            })
-          : r.abort(),
-      );
     if (!full)
       await c.route("https://huggingface.co/**", (r) =>
         r.fulfill({ body: "bad weights", headers: { "Access-Control-Allow-Origin": "*" } }),

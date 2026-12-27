@@ -18,6 +18,11 @@
     <script type="importmap">
       { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/" } }
     </script>
+    <link rel="preload" href="./catalog.json" as="fetch" crossorigin />
+    <link rel="modulepreload" href="./vendor/three.module.js" />
+    <link rel="modulepreload" href="./vendor/loaders/GLTFLoader.js" />
+    <link rel="modulepreload" href="./vendor/controls/OrbitControls.js" />
+    <link rel="modulepreload" href="./vendor/environments/RoomEnvironment.js" />
     <script type="module" src="./site.js"></script>
   </head>
   <body>

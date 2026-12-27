@@ -3,12 +3,13 @@
 // expose stretching and seam offsets for visual review at the same camera angles.
 const assert = require("node:assert/strict");
 const { mkdir, readFile, writeFile } = require("node:fs/promises");
-const { basename, resolve } = require("node:path");
+const { resolve } = require("node:path");
 const { chromium } = require("playwright-core");
+const { hostedMeshes } = require("./mesh_routes.cjs");
 
 const base = new URL(process.argv[2]);
 assert.ok(base.pathname.endsWith("/"), "Provide the site URL with a trailing slash");
-const { CHROME_BIN, TESLA_MESH_DIR, PAGES_EVIDENCE_DIR, EDITOR_OUTPUT_DIR } = process.env;
+const { CHROME_BIN, PAGES_EVIDENCE_DIR, EDITOR_OUTPUT_DIR } = process.env;
 const output = EDITOR_OUTPUT_DIR || PAGES_EVIDENCE_DIR;
 const modes = ["cover", "subject", "soft", "clear", "tile"];
 
@@ -188,18 +189,7 @@ async function main() {
     assert.ok(response.ok(), "Missing catalog");
     const catalog = await response.json();
     assert.equal(Object.keys(catalog).length, 12);
-    if (TESLA_MESH_DIR) {
-      const meshes = new Set(Object.values(catalog).flatMap((meta) => meta.urls));
-      await page.route(/\.glb(?:\?|$)/, (route) => {
-        const url = route.request().url();
-        if (!meshes.has(url)) return route.abort();
-        return route.fulfill({
-          path: resolve(TESLA_MESH_DIR, basename(new URL(url).pathname)),
-          contentType: "model/gltf-binary",
-          headers: { "Access-Control-Allow-Origin": "*" },
-        });
-      });
-    }
+    await hostedMeshes(page, base, catalog, errors);
     const grid = Buffer.from(await page.evaluate(drawGrid), "base64");
     if (PAGES_EVIDENCE_DIR) await writeFile(resolve(PAGES_EVIDENCE_DIR, "alignment.png"), grid);
     const slugs = process.argv.includes("--all")
