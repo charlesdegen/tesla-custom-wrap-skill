@@ -59,6 +59,8 @@ async function inspect(page, meta) {
     return [...ctx.getImageData(0, 0, 1, 1).data];
   });
   assert.ok(pixel && pixel[3] > 200 && pixel.slice(0, 3).some((c) => c > 0), meta.model + " blank WebGL");
+  const error = await canvas.evaluate((el) => (el.getContext("webgl2") || el.getContext("webgl")).getError());
+  assert.equal(error, 0, meta.model + " WebGL error after trim switch");
   const box = await canvas.boundingBox();
   await canvas.click({ position: { x: box.width * 0.41, y: box.height * 0.585 } });
   const coords = (await page.textContent("#coords")).match(/x\s*(\d+).*y\s*(\d+)/i);

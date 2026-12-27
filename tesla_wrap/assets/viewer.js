@@ -740,6 +740,13 @@ export function mountViewer(meta, initial, mask, options = {}) {
           for (const m of [o.material].flat()) m.dispose();
         }
       });
+      // The next trim reuses this canvas. Three.js creates 3D textures on startup,
+      // which WebGL rejects if a prior 2D upload left either unpack flag enabled.
+      const gl = renderer.getContext();
+      if (!gl.isContextLost()) {
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      }
       renderer.dispose();
     };
     listen(canvas, "webglcontextlost", (e) => {
