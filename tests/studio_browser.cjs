@@ -18,7 +18,7 @@ const assets = [
   "site.css",
   "studio.css",
   "site.js",
-  "studio.js?v=4",
+  "studio.js?v=5",
   "catalog.json",
   "gallery.json",
   "viewer.js",

@@ -1,6 +1,6 @@
-// node tests/collections_browser.cjs URL/ [--sample | --all] [--race]
-// Smoke: two trims × four groups. --sample: all trims × four groups.
-// --all: 12 × 102 real editor downloads. For either twelve-trim run, follow with
+// node tests/collections_browser.cjs URL/ [--sample | --all] [--race] [--nhl]
+// Smoke: two trims × five groups. --sample: all trims × five groups.
+// --all: 12 × 134 real editor downloads. For either twelve-trim run, follow with
 // node tests/export_pairs.mjs --full-body "$EDITOR_OUTPUT_DIR"/*
 // and tests/editor_exports.py --all --studio for each output folder.
 const assert = require("node:assert/strict");
@@ -14,10 +14,12 @@ const base = new URL(process.argv[2]);
 assert.ok(base.pathname.endsWith("/") && !base.search, "Supply the studio root with a trailing slash");
 const { CHROME_BIN, EDITOR_OUTPUT_DIR, PAGES_EVIDENCE_DIR } = process.env;
 const all = process.argv.includes("--all");
+const hockey = process.argv.includes("--nhl");
 const race = process.argv.includes("--race");
 const edition = race ? "race" : "signature";
-const counts = { MLB: 30, NBA: 30, NFL: 32, Tech: 10 };
-const examples = ["mlb-yankees", "nba-lakers", "nfl-49ers", "tech-nvidia"];
+const counts = { MLB: 30, NBA: 30, NFL: 32, NHL: 32, Tech: 10 };
+const examples = ["mlb-yankees", "nba-lakers", "nfl-49ers", "nhl-bruins", "tech-nvidia"];
+const linkedDesign = hockey ? "nhl-bruins" : "mlb-yankees";
 const first = "modely-2025-premium";
 const tab = (group) => `#galleryDialog [data-collection="${group}"]`;
 const card = (id) => `#collectionGrid [data-id="${id}"]`;
@@ -143,7 +145,12 @@ async function browse(page, records, mobile) {
         ),
       group + " horizontal overflow",
     );
-    if (group === "MLB") await capture(page, mobile ? "gallery-phone" : "gallery-desktop");
+    if (group === "NHL") {
+      await capture(page, mobile ? "gallery-phone" : "gallery-desktop");
+      await page.fill("#collectionSearch", "Montreal");
+      assert.equal(await visible.count(), 1);
+      assert.equal(await visible.first().getAttribute("data-id"), "nhl-canadiens");
+    }
   }
   // A click followed immediately by switching groups must cancel the pending remix.
   await page.evaluate(
@@ -154,7 +161,7 @@ async function browse(page, records, mobile) {
     [card("tech-nvidia"), tab("NFL")],
   );
   await visible.nth(counts.NFL - 1).waitFor();
-  assert.equal(await page.textContent("#artName"), "New York Yankees");
+  assert.equal(await page.textContent("#artName"), hockey ? "Boston Bruins" : "New York Yankees");
   await page.click(tab("Tech"));
   await visible.nth(counts.Tech - 1).waitFor();
   await page.fill("#collectionSearch", "nViDiA");
@@ -196,10 +203,14 @@ async function activate(page, { id, group }) {
   await page.locator("#galleryDialog").waitFor({ state: "hidden" });
 }
 
+function selected(records) {
+  return records.filter((r) => (!hockey || r.group === "NHL") && (all || examples.includes(r.id)));
+}
+
 async function exercise(browser, catalog, records, slugs) {
   const start = slugs[0];
   const mobile = start === "cybertruck";
-  const entries = all ? records : examples.map((id) => records.find((r) => r.id === id));
+  const entries = selected(records);
   const page = await browser.newPage({
     viewport: mobile ? { width: 390, height: 844 } : { width: 1360, height: 850 },
     isMobile: mobile,
@@ -215,12 +226,12 @@ async function exercise(browser, catalog, records, slugs) {
       if (msg.type() === "error") errors.push(msg.text());
     });
     await hostedMeshes(page, base, catalog, errors);
-    const link = new URL(`?vehicle=${start}&design=mlb-yankees`, base);
+    const link = new URL(`?vehicle=${start}&design=${linkedDesign}`, base);
     if (race) link.searchParams.set("edition", "race");
     await page.goto(link.href, { timeout: 90000 });
     await page.waitForSelector("#downloadWrap:enabled", { timeout: 90000 });
     assert.match(await page.title(), /Wrap Studio/);
-    assert.equal(await page.textContent("#artName"), "New York Yankees");
+    assert.equal(await page.textContent("#artName"), hockey ? "Boston Bruins" : "New York Yankees");
     for (const id of ["#downloads", "#galleryDownloads"])
       assert.equal(
         new URL(await page.getAttribute(id, "href"), base).href,
@@ -257,7 +268,7 @@ async function exercise(browser, catalog, records, slugs) {
           ];
         });
         assert.deepEqual(state, [slug, name, 1, "mural", "all", "seamless", "side", true], label);
-        if (id === "mlb-yankees") {
+        if (id === linkedDesign) {
           if (slug === start) assert.equal(await mapHash(page), linked, label + " differs via deep link");
           await views(page, slug);
         }
@@ -302,14 +313,14 @@ async function main() {
       records = await read("collections-v2.json");
     await api.close();
     assert.equal(Object.keys(catalog).length, 12);
-    assert.equal(records.length, 102);
-    assert.equal(new Set(records.map((r) => r.revision)).size, 102);
-    assert.equal(new Set(records.map((r) => r.id)).size, 102);
+    assert.equal(records.length, 134);
+    assert.equal(new Set(records.map((r) => r.revision)).size, 134);
+    assert.equal(new Set(records.map((r) => r.id)).size, 134);
     for (const slug of Object.keys(catalog)) assert.match(slug, /^[a-z0-9-]+$/);
     for (const { id, group } of records) {
       assert.ok(Object.hasOwn(counts, group));
       assert.match(id, new RegExp("^" + group.toLowerCase() + "-[a-z0-9-]+$"));
-      if (EDITOR_OUTPUT_DIR && (all || examples.includes(id)))
+      if (EDITOR_OUTPUT_DIR && (!hockey || group === "NHL") && (all || examples.includes(id)))
         await mkdir(resolve(EDITOR_OUTPUT_DIR, id), { recursive: true });
     }
     if (PAGES_EVIDENCE_DIR) await mkdir(PAGES_EVIDENCE_DIR, { recursive: true });
@@ -324,7 +335,8 @@ async function main() {
     for (const slugs of [...batches, ["cybertruck"]])
       results.push(...(await exercise(browser, catalog, records, slugs)));
 
-    const expected = all ? 1224 : process.argv.includes("--sample") ? 48 : 8;
+    const perTrim = hockey ? (all ? 32 : 1) : all ? 134 : 5;
+    const expected = (desktop.length + 1) * perTrim;
     assert.equal(results.length, expected);
     assert.equal(new Set(results.map(({ slug, id }) => slug + "/" + id)).size, expected);
     if (PAGES_EVIDENCE_DIR)

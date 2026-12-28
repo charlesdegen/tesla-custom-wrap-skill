@@ -912,7 +912,15 @@ dialog.review[open] {
   }
   #galleryDialog .collections {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #galleryDialog .collections button {
+    grid-column: span 3;
+    padding-inline: 2px;
+  }
+  #galleryDialog .collections button:nth-child(n + 5) {
+    grid-column: span 4;
   }
 }
 

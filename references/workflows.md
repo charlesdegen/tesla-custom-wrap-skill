@@ -132,7 +132,7 @@ For free-form generation, open **AI artwork** and describe the subject, backgrou
 
 ### Customize a team or tech template
 
-Open **Gallery**, select **MLB**, **NBA**, **NFL** or **Tech** and search by name, city or abbreviation. Toggle **Signature** and **Racing** without losing your search. The swatches show the three design colors. Select a card to replace your current design. Undo restores the previous project.
+Open **Gallery**, select **MLB**, **NBA**, **NFL**, **NHL** or **Tech** and search by name, city or abbreviation. Toggle **Signature** and **Racing** without losing your search. The swatches show the three design colors. Select a card to replace your current design. Undo restores the previous project.
 
 Signature pairs the club or product name with its mark on both sides. Racing places the mark on a wider swept panel and adds checked center stripes. The hood and rear carry separate projections of the same unmirrored mark, with placement calibrated to the vehicle. Two lower stripes follow one continuous height around the painted body. They stay on the sill while you move the artwork. Choose **Full-body artwork → Full body → Seamless wrap** for this projection. Check all six angles after resizing or moving the layer, particularly near lamp cutouts. Add a separate text layer for a name or jersey number.
 
@@ -140,7 +140,7 @@ Open `?vehicle=cybertruck&gallery=nfl` for a collection or `?vehicle=cybertruck&
 
 [Source records](../pages/marks/README.md) supply the local logo, colors and background for each ID. The build merges these with the original name and search metadata into `collections-v2.json`. The browser requests marks only after a collection, project or design is opened. New projects store an allowlisted `livery-v2` ID and optional Racing edition. The original [catalog](../pages/collections.json) and `livery-v1` renderer preserve the earlier artwork when loading saved projects. System fonts can affect lettering across devices.
 
-The [download gallery](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=cybertruck&design=nfl-49ers&edition=race) accepts the same team and trim parameters. Select any shot for the enlarged six-angle review. **Download PNG** runs the shared compositor on demand, using the selected mesh and mask without a WebGL context. **Edit in Studio** carries the vehicle, design and edition into the 3D editor. **All 204 for this trim** downloads both layouts for the chosen vehicle. ZIP files contain the original exports used for the review. Use the ZIP if your device cannot prepare the PNG or you need the exact archived file. Each vehicle still has a separate 15-design Studio and SpaceX pack.
+The [download gallery](https://charlesdegen.github.io/tesla-custom-wrap-skill/gallery/?vehicle=cybertruck&design=nfl-49ers&edition=race) accepts the same team and trim parameters. Select any shot for the enlarged six-angle review. **Download PNG** runs the shared compositor on demand, using the selected mesh and mask without a WebGL context. **Edit in Studio** carries the vehicle, design and edition into the 3D editor. The NHL pack contains 64 wraps for the chosen vehicle. The MLB, NBA, NFL and tech pack contains 204. Both include Signature and Racing. ZIP files contain the original exports used for the review. Use the ZIP if your device cannot prepare the PNG or you need the exact archived file. Each vehicle still has a separate 15-design Studio and SpaceX pack.
 
 ### Check a PNG in Wrap Studio
 
@@ -215,6 +215,8 @@ The test opens a fresh browser context per navigation, waits for an enabled came
 
 The [team release](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/team-gallery-v2) includes two edition ZIPs, twelve trim ZIPs, [a CSV index](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/download/team-gallery-v2/Gallery.csv), SHA-256 checksums and a preview bundle. The Pages build checks the bundle hash, vehicle masks, model revisions, mark catalog and expected paths. Set `WRAP_TEAM_BUNDLE` to a local copy of `Team-Tech-Views.zip` to avoid downloading it again. The gallery loads small WebP views for the selected wrap. Only individual PNG export needs the shared mesh loader. Browsing and bulk downloads work without it.
 
+The [NHL release](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/nhl-gallery-v1) is independent. Its [index](https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/download/nhl-gallery-v1/Gallery.csv) covers 32 clubs × 2 editions × 12 templates. Set `WRAP_NHL_BUNDLE` to a local copy of `NHL-Views.zip`. The build verifies each release against its own records in the shared catalog, so adding a league leaves the other downloads intact.
+
 To reproduce from an existing team release, use its pinned Studio build and both edition ZIPs. Put them in `$ARCHIVE` alongside the build’s `collections-v2.json`. For each edition, copy the ZIP’s `Catalog.csv` to `Signature-catalog.csv` or `Racing-catalog.csv` and copy its checksum line from `SHA256SUMS.txt` into a file with the ZIP’s basename and the extension `.sha256`. Use a fresh `$OUTPUT` directory. Serve the matching build at the URL below. The renderer uses the same Playwright and Chrome setup as the [browser checks](#test-the-package).
 
 ```bash
@@ -223,16 +225,18 @@ node scripts/render_team_gallery.cjs http://127.0.0.1:8000/ "$OUTPUT"
 python pages/team_assets.py views "$OUTPUT"
 ```
 
-The packer verifies the original PNG masks and catalog hashes, creates one 204-file ZIP per vehicle and writes the native PNGs for rendering. Chrome reopens each PNG on the selected vehicle and captures three-quarter, left, right, front, rear and top views as 768 × 512 WebPs. The last command checks each image against its capture log, rejects missing or duplicate angle sets and prints the bundle size and SHA-256. Repeating a render on another GPU or Chrome version can change the WebP bytes.
+For NHL, use a separate pair of input and output folders and append `--nhl` to **all three commands**. Use `NHL-Signature.zip` and `NHL-Racing.zip` as the source archives. Keep the CSV file names above.
 
-For a new release, use a new tag and update `RELEASE` in `pages/team_assets.py` before packaging. Use fresh verified exports for changed designs. Pin `SIZE` and `DIGEST` from the generated bundle, then rebuild and test before publishing. Keep large PNG archives in Releases. Check the expanded Pages build against [GitHub’s size limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+The packer verifies the original PNG masks and catalog hashes, creates one ZIP per vehicle (64 files for NHL or 204 for the other groups) and writes the native PNGs for rendering. Chrome reopens each PNG on the selected vehicle and captures three-quarter, left, right, front, rear and top views as 768 × 512 WebPs. The last command checks each image against its capture log, rejects missing or duplicate angle sets and prints the bundle size and SHA-256. Repeating a render on another GPU or Chrome version can change the WebP bytes.
+
+For a new release, use a new tag and update `RELEASE` in `pages/team_assets.py` before packaging. Use fresh verified exports for changed designs. Pin `SIZE` and `DIGEST` from the generated bundle. For hockey, update `NHL_RELEASE`, `NHL_SIZE` and `NHL_DIGEST` instead. Rebuild and test before publishing. Keep large PNG archives in Releases. Check the expanded Pages build against [GitHub’s size limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
 
 ```bash
 WRAP_TEAM_BUNDLE="$OUTPUT/release/Team-Tech-Views.zip" python pages/build.py --output dist/pages
 node tests/team_gallery.cjs http://127.0.0.1:8000/ --all
 ```
 
-The full run decodes 14,688 camera images and compares 2,448 real Chrome PNG downloads with the pinned release manifest. Use the original export environment for exact PNG bytes. Without `--all`, it checks 96 downloads covering both editions and all four groups on every trim. For a focused run, `--from=0 --to=1` checks the first trim only.
+The full run decodes 19,296 camera images and compares 3,216 real Chrome PNG downloads with the pinned manifests. Use the original export environment for exact PNG bytes. Without `--all`, it checks 120 downloads covering both editions and all five groups on every trim. Use `--all --nhl` for 768 downloads and 4,608 views. For a focused run, `--from=0 --to=1` checks the first trim only.
 
 #### Studio and SpaceX downloads
 
@@ -344,7 +348,7 @@ The `--full-body` switch also checks Cybertruck’s sharp folds. Omit it when te
 
 #### Test all team and tech combinations
 
-From the checkout, with the local site and verified meshes configured, use a fresh output directory. The smoke run exports eight PNGs. `--sample` covers one design per collection on all 12 trims. `--all` downloads 1,224 combinations per layout. Use `--race` for the second layout.
+From the checkout, with the local site and verified meshes configured, use a fresh output directory. The smoke run exports ten PNGs. `--sample` covers one design per collection on all 12 trims. `--all` downloads 1,608 combinations per layout. Add `--nhl` for 384 per layout from hockey alone. Use `--race` for the second layout.
 
 ```bash
 set -e

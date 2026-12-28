@@ -47,7 +47,7 @@ def signature_catalog() -> list[dict]:
     entries = json.loads((ROOT / "collections.json").read_text(encoding="utf-8"))
     by_id = {row["id"]: row for row in entries}
     seen: set[str] = set()
-    for group in ("MLB", "NBA", "NFL", "Tech"):
+    for group in ("MLB", "NBA", "NFL", "NHL", "Tech"):
         for item in json.loads((MARKS / f"{group.lower()}.json").read_text(encoding="utf-8")):
             key = item["id"]
             if not re.fullmatch(r"[a-z0-9-]{1,30}", key) or key not in by_id:

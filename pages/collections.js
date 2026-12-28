@@ -4,7 +4,7 @@ import { canvasAsset } from "./artwork.js";
 
 const records = new Map();
 function catalog(legacy = false) {
-  const url = legacy ? "./collections.json" : "./collections-v2.json";
+  const url = legacy ? "./collections.json" : "./collections-v2.json?v=3";
   if (records.has(url)) return records.get(url);
   const pending = fetch(new URL(url, import.meta.url))
     .then((response) => {
@@ -54,7 +54,7 @@ function entry(record, racing) {
 }
 
 export async function collectionEntry(id, edition) {
-  if (!/^(mlb|nba|nfl|tech)-[a-z0-9-]+$/.test(id)) return null;
+  if (!/^(mlb|nba|nfl|nhl|tech)-[a-z0-9-]+$/.test(id)) return null;
   const record = (await catalog()).find((r) => r.id === id);
   return record ? entry(record, edition === "race") : null;
 }
@@ -107,8 +107,10 @@ export function collectionPicker(remix, switchGroup) {
       reflectEdition();
       select(group, true);
     };
+  // Match both Montréal and Montreal without changing the displayed name.
+  const fold = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   function search() {
-    const terms = field.value.trim().toLowerCase().split(/\s+/);
+    const terms = fold(field.value.trim()).split(/\s+/);
     let matches = 0;
     for (const button of grid.children) {
       button.hidden = !terms.every((term) => button.dataset.search.includes(term));
@@ -141,9 +143,9 @@ export function collectionPicker(remix, switchGroup) {
         .map((record) => {
           const button = document.createElement("button");
           button.dataset.id = record.id;
-          button.dataset.search = [record.id, record.name, record.title, record.city, record.monogram]
-            .join(" ")
-            .toLowerCase();
+          button.dataset.search = fold(
+            [record.id, record.name, record.title, record.city, record.monogram].join(" "),
+          );
           const thumb = document.createElement("canvas");
           thumb.width = 480;
           thumb.height = 240;

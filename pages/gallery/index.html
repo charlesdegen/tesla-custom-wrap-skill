@@ -13,19 +13,19 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232654da'/%3E%3Cpath d='m5 12 11-6 11 6-11 6zM5 17l11 6 11-6M5 22l11 6 11-6' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E"
     />
-    <link rel="stylesheet" href="./gallery.css?v=2" />
+    <link rel="stylesheet" href="./gallery.css?v=3" />
     <script type="importmap">
       {
         "imports": {
           "three": "../vendor/three.module.js",
           "three/addons/": "../vendor/",
-          "../signature.js": "../signature.js?v=2",
-          "../collections.js": "../collections.js?v=2",
+          "../signature.js": "../signature.js?v=3",
+          "../collections.js": "../collections.js?v=3",
           "../viewer.js": "../viewer.js?v=2"
         }
       }
     </script>
-    <script type="module" src="./gallery.js?v=2"></script>
+    <script type="module" src="./gallery.js?v=3"></script>
   </head>
   <body>
     <header>
@@ -33,7 +33,7 @@
         <img id="badge" alt="" hidden />
         <div>
           <h1 id="name">Wrap gallery</h1>
-          <p id="description">219 designs per Tesla template. Select an angle to enlarge it.</p>
+          <p id="description">283 designs per Tesla template. Select an angle to enlarge it.</p>
         </div>
       </div>
       <nav aria-label="Selected wrap" hidden>
@@ -61,6 +61,7 @@
         <button data-group="mlb" aria-pressed="false">MLB</button>
         <button data-group="nba" aria-pressed="false">NBA</button>
         <button data-group="nfl" aria-pressed="false">NFL</button>
+        <button data-group="nhl" aria-pressed="false">NHL</button>
         <button data-group="tech" aria-pressed="false">Tech</button>
       </div>
       <section aria-label="Wrap selection" hidden>
@@ -90,7 +91,10 @@
     <noscript
       >Enable JavaScript to select a trim, or
       <a href="https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/team-gallery-v2"
-        >get the team and tech ZIPs</a
+        >get MLB, NBA, NFL and tech ZIPs</a
+      >,
+      <a href="https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/nhl-gallery-v1"
+        >get NHL ZIPs</a
       >
       or <a href="./Tesla-Gallery.zip" download>download the 180 Studio and SpaceX PNGs</a>.</noscript
     >
@@ -100,9 +104,12 @@
     <p id="loading" role="status">Loading the gallery…</p>
     <div id="message" role="status"></div>
     <p id="teamError" role="alert" hidden>
-      Team collections couldn’t load. <a href="">Retry</a> or
+      Some collections couldn’t load. <a href="">Retry</a> or
       <a href="https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/team-gallery-v2"
-        >browse the ZIPs</a
+        >get MLB, NBA, NFL and tech ZIPs</a
+      > or
+      <a href="https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/tag/nhl-gallery-v1"
+        >get NHL ZIPs</a
       >.
     </p>
     <main id="views" aria-label="Six views of the selected wrap"></main>

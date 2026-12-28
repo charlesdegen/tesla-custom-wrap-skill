@@ -8,6 +8,8 @@ Run `python pages/team_assets.py views OUTPUT` after rendering OUTPUT/views and
 OUTPUT/views.jsonl. Publish the edition, vehicle and preview ZIPs together, then
 pin the preview ZIP size and hash below. Set WRAP_TEAM_BUNDLE to build from a
 local copy of the same pinned release. Only the manifest and WebPs go on Pages.
+For the independent NHL release, append --nhl to both commands, use a separate
+OUTPUT directory and set WRAP_NHL_BUNDLE to NHL-Views.zip for local builds.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ import json
 import os
 import re
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -36,10 +39,39 @@ else:
 
 RELEASE = "https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/download/team-gallery-v2/"
 STUDIO = "https://charlesdegen.github.io/tesla-custom-wrap-skill/"
-BUNDLE = "Team-Tech-Views.zip"
+NHL_RELEASE = "https://github.com/charlesdegen/tesla-custom-wrap-skill/releases/download/nhl-gallery-v1/"
 SIZE = 272_360_455
 DIGEST = "e39806ac64c332160d392f96926a4ee780770da6214070df69a29da2b1fe37f2"
+NHL_SIZE = 89_330_360
+NHL_DIGEST = "f832bf0a6471195b911eaec71b56abe55ddada2a7c976f4507177839fb7381e1"
 EDITIONS = {"signature": "Signature", "race": "Racing"}
+
+
+@dataclass(frozen=True)
+class Gallery:
+    folder: str
+    prefix: str
+    groups: dict[str, int]
+    release: str
+    env: str
+    size: int
+    digest: str
+
+    @property
+    def bundle(self) -> str:
+        return f"{self.prefix}-Views.zip"
+
+
+TEAMS = Gallery(
+    "teams",
+    "Team-Tech",
+    {"MLB": 30, "NBA": 30, "NFL": 32, "Tech": 10},
+    RELEASE,
+    "WRAP_TEAM_BUNDLE",
+    SIZE,
+    DIGEST,
+)
+NHL = Gallery("nhl", "NHL", {"NHL": 32}, NHL_RELEASE, "WRAP_NHL_BUNDLE", NHL_SIZE, NHL_DIGEST)
 
 
 def sha(data: bytes) -> str:
@@ -61,18 +93,22 @@ def mask(stage: Path, meta: dict) -> bytes:
         return image.convert("RGBA").getchannel("A").tobytes()
 
 
-def records(stage: Path) -> list[dict]:
+def records(stage: Path, gallery: Gallery) -> list[dict]:
     rows = json.loads((stage / "collections-v2.json").read_bytes())
     if any(not re.fullmatch(r"[a-z0-9-]{1,24}", r["id"]) for r in rows):
         raise ValueError("Invalid design identifier")
-    if len(rows) != len({row["id"] for row in rows}) or Counter(row["group"] for row in rows) != {
-        "MLB": 30,
-        "NBA": 30,
-        "NFL": 32,
-        "Tech": 10,
-    }:
-        raise ValueError("Unexpected team and tech catalog")
-    return rows
+    if len(rows) != len({row["id"] for row in rows}):
+        raise ValueError("Duplicate design identifier")
+    cards = [row for row in rows if row["group"] in gallery.groups]
+    if Counter(row["group"] for row in cards) != gallery.groups:
+        raise ValueError(f"Unexpected {gallery.prefix} catalog")
+    return cards
+
+
+def catalog_digest(cards: list[dict]) -> str:
+    # Mirror marks_build.install_marks exactly. An independent release must
+    # keep its original pin when another league joins the shared catalog.
+    return sha(json.dumps(cards, separators=(",", ":")).encode())
 
 
 def native(data: bytes, path: str, meta: dict, alpha: bytes) -> None:
@@ -107,9 +143,16 @@ def edition_index(archive: Path, label: str, info: dict) -> dict:
 
 
 def vehicle_pack(
-    stage: Path, archive: Path, output: Path, slug: str, meta: dict, cards: list[dict], indexes: dict
+    stage: Path,
+    archive: Path,
+    output: Path,
+    slug: str,
+    meta: dict,
+    cards: list[dict],
+    indexes: dict,
+    gallery: Gallery,
 ) -> dict:
-    target = output / "release" / f"Team-Tech-{slug}.zip"
+    target = output / "release" / f"{gallery.prefix}-{slug}.zip"
     png_dir = output / "png" / slug
     png_dir.mkdir(parents=True, exist_ok=True)
     alpha = mask(stage, meta)
@@ -118,14 +161,16 @@ def vehicle_pack(
     text = io.StringIO()
     table = csv.writer(text)
     table.writerow(["Vehicle", "Edition", "Collection", "Name", "PNG path", "Bytes", "SHA256", "Edit link"])
-    readme = f"""Team and tech wraps for {meta["vehicle"]}
+    title = "NHL" if gallery.folder == "nhl" else "Team and tech"
+    example = "nhl-bruins" if gallery.folder == "nhl" else "mlb-yankees"
+    readme = f"""{title} wraps for {meta["vehicle"]}
 
 Choose an edition, collection and batch. For USB, copy one Wraps folder to the
 root of your drive. Keep up to ten PNGs in the folder. For mobile, save the
 original PNG. The names beginning with S and R indicate Signature and Racing.
 
 Catalog.csv lists every design, file location, SHA-256 checksum and edit link.
-Visit {STUDIO}gallery/?vehicle={slug}&design=mlb-yankees
+Visit {STUDIO}gallery/?vehicle={slug}&design={example}
 to preview a wrap from six angles. Check the fit in Paint Shop before saving.
 
 Independent fan designs. All trademarks belong to their respective owners.
@@ -135,7 +180,7 @@ https://github.com/charlesdegen/tesla-custom-wrap-skill/tree/main/pages/marks
         put(pack, "README.txt", readme.encode())
         for edition, label in EDITIONS.items():
             counts: Counter[str] = Counter()
-            with ZipFile(archive / f"Team-Tech-{label}.zip") as source:
+            with ZipFile(archive / f"{gallery.prefix}-{label}.zip") as source:
                 for card in cards:
                     key, group = card["id"], card["group"]
                     name = f"{label[0]}-{key}.png"
@@ -178,51 +223,58 @@ https://github.com/charlesdegen/tesla-custom-wrap-skill/tree/main/pages/marks
     return {**download(target), "maskSha256": sha(alpha), "meshSha256": meta["digest"], "wraps": wraps}
 
 
-def packs(archive: Path, output: Path, stage: Path) -> None:
+def packs(archive: Path, output: Path, stage: Path, gallery: Gallery = TEAMS) -> None:
     folder = output / "release"
     folder.mkdir(parents=True, exist_ok=True)
     catalog = json.loads((stage / "catalog.json").read_bytes())
-    cards = records(stage)
-    source = (archive / "collections-v2.json").read_bytes()
-    if catalog.keys() != MODELS.keys() or source != (stage / "collections-v2.json").read_bytes():
+    cards = records(stage, gallery)
+    if catalog.keys() != MODELS.keys() or catalog_digest(records(archive, gallery)) != catalog_digest(cards):
         raise ValueError("Vehicle or design catalog changed since export")
     editions = {}
     indexes = {}
     for edition, label in EDITIONS.items():
-        info = download(archive / f"Team-Tech-{label}.zip")
+        info = download(archive / f"{gallery.prefix}-{label}.zip")
         indexes[edition] = edition_index(archive, label, info)
         editions[edition] = info
     vehicles = {}
     for slug, meta in catalog.items():
-        info = vehicle_pack(stage, archive, output, slug, meta, cards, indexes)
+        info = vehicle_pack(stage, archive, output, slug, meta, cards, indexes, gallery)
         vehicles[slug] = info
         print(info["sha256"], info["zip"], info["bytes"], len(info["wraps"]), flush=True)
     hashes = {w["sha256"] for v in vehicles.values() for w in v["wraps"].values()}
     if any(indexes.values()) or len(hashes) != len(catalog) * len(cards) * len(EDITIONS):
         raise ValueError("Duplicate or unexpected team wraps")
-    manifest = {"release": RELEASE, "catalogSha256": sha(source), "editions": editions, "vehicles": vehicles}
+    manifest = {
+        "release": gallery.release,
+        "catalogSha256": catalog_digest(cards),
+        "editions": editions,
+        "vehicles": vehicles,
+    }
     with (output / "team-manifest.json").open("x", encoding="utf-8") as stream:
         json.dump(manifest, stream, separators=(",", ":"))
 
 
-def check_manifest(stage: Path, catalog: dict, manifest: dict) -> None:
+def check_manifest(stage: Path, catalog: dict, manifest: dict, gallery: Gallery) -> None:
+    cards = records(stage, gallery)
     if (
-        manifest["release"] != RELEASE
-        or manifest["catalogSha256"] != sha((stage / "collections-v2.json").read_bytes())
+        manifest["release"] != gallery.release
+        or manifest["catalogSha256"] != catalog_digest(cards)
         or manifest["editions"].keys() != EDITIONS.keys()
-        or any(manifest["editions"][e]["zip"] != f"Team-Tech-{label}.zip" for e, label in EDITIONS.items())
+        or any(
+            manifest["editions"][e]["zip"] != f"{gallery.prefix}-{label}.zip" for e, label in EDITIONS.items()
+        )
         or manifest["vehicles"].keys() != catalog.keys()
         or catalog.keys() != MODELS.keys()
     ):
         raise ValueError("Team gallery changed. Regenerate downloads and previews.")
-    expected = {f"{row['id']}-{edition}" for row in records(stage) for edition in EDITIONS}
+    expected = {f"{row['id']}-{edition}" for row in cards for edition in EDITIONS}
     for slug, vehicle in manifest["vehicles"].items():
         meta = catalog[slug]
         if (
             vehicle["wraps"].keys() != expected
             or vehicle["meshSha256"] != meta["digest"]
             or vehicle["maskSha256"] != sha(mask(stage, meta))
-            or vehicle["zip"] != f"Team-Tech-{slug}.zip"
+            or vehicle["zip"] != f"{gallery.prefix}-{slug}.zip"
         ):
             raise ValueError(f"Template or download mismatch for {slug}")
 
@@ -240,11 +292,11 @@ def check_view(data: bytes, path: str) -> None:
         frame.load()
 
 
-def views(output: Path, stage: Path) -> None:
+def views(output: Path, stage: Path, gallery: Gallery = TEAMS) -> None:
     """Bind all six rendered files, in camera order, to the verified source PNG."""
     raw = (output / "team-manifest.json").read_bytes()
     manifest = json.loads(raw)
-    check_manifest(stage, json.loads((stage / "catalog.json").read_bytes()), manifest)
+    check_manifest(stage, json.loads((stage / "catalog.json").read_bytes()), manifest, gallery)
     expected = {
         f"{slug}/{stem}": wrap["sha256"]
         for slug, meta in manifest["vehicles"].items()
@@ -269,10 +321,10 @@ def views(output: Path, stage: Path) -> None:
     if ledger.keys() != expected.keys():
         raise ValueError("Incomplete preview ledger")
 
-    target = output / "release" / BUNDLE
+    target = output / "release" / gallery.bundle
     # Do not leave partial release artifacts behind after a missing or corrupt render.
     with TemporaryDirectory(dir=target.parent) as temp:
-        draft = Path(temp) / BUNDLE
+        draft = Path(temp) / gallery.bundle
         with ZipFile(draft, "x") as bundle:
             put(bundle, "manifest.json", raw)
             for key in sorted(expected):
@@ -287,23 +339,31 @@ def views(output: Path, stage: Path) -> None:
     print(download(target))
 
 
-def source() -> Path | io.BytesIO:
-    path = os.environ.get("WRAP_TEAM_BUNDLE")
+def source(gallery: Gallery) -> Path | io.BytesIO:
+    path = os.environ.get(gallery.env)
     if not path:
-        return io.BytesIO(fetch_verified(RELEASE + BUNDLE, SIZE, DIGEST))
+        return io.BytesIO(fetch_verified(gallery.release + gallery.bundle, gallery.size, gallery.digest))
     bundle = Path(path)
-    if bundle.stat().st_size != SIZE or download(bundle)["sha256"] != DIGEST:
+    if bundle.stat().st_size != gallery.size or download(bundle)["sha256"] != gallery.digest:
         raise ValueError(f"Unexpected team preview bundle {path}")
     return bundle
 
 
 def install(stage: Path, catalog: dict) -> None:
+    _install(stage, catalog, TEAMS)
+
+
+def install_nhl(stage: Path, catalog: dict) -> None:
+    _install(stage, catalog, NHL)
+
+
+def _install(stage: Path, catalog: dict, gallery: Gallery) -> None:
     """Install only the preview images and manifest from the pinned archive."""
-    output = stage / "gallery" / "teams"
-    with ZipFile(source()) as bundle:
+    output = stage / "gallery" / gallery.folder
+    with ZipFile(source(gallery)) as bundle:
         raw = bundle.read("manifest.json")
         manifest = json.loads(raw)
-        check_manifest(stage, catalog, manifest)
+        check_manifest(stage, catalog, manifest, gallery)
         expected = {
             f"{slug}/{stem}-{angle}.webp"
             for slug, vehicle in manifest["vehicles"].items()
@@ -321,7 +381,7 @@ def install(stage: Path, catalog: dict) -> None:
         (output / "manifest.json").write_bytes(raw)
         # Browsing only needs pack links. Keep the full per-PNG hash index off the critical path.
         packs = {
-            "release": RELEASE,
+            "release": gallery.release,
             "editions": manifest["editions"],
             "vehicles": {
                 slug: {"zip": v["zip"], "bytes": v["bytes"]} for slug, v in manifest["vehicles"].items()
@@ -338,8 +398,10 @@ if __name__ == "__main__":
     for command in package, commands.add_parser("views"):
         command.add_argument("output", type=Path)
         command.add_argument("--site", type=Path, default=Path("dist/pages"))
+        command.add_argument("--nhl", action="store_true", help="Use the NHL release")
     args = parser.parse_args()
+    selected = NHL if args.nhl else TEAMS
     if args.command == "packs":
-        packs(args.archive, args.output, args.site)
+        packs(args.archive, args.output, args.site, selected)
     else:
-        views(args.output, args.site)
+        views(args.output, args.site, selected)

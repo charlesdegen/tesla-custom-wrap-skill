@@ -108,6 +108,7 @@ const featured = {
   mlb: "mlb-yankees",
   nba: "nba-lakers",
   nfl: "nfl-49ers",
+  nhl: "nhl-bruins",
   tech: "tech-nvidia",
 };
 
@@ -144,6 +145,10 @@ function previews(description, source) {
   );
 }
 
+function fold(text) {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
 function clubs(items, pick) {
   const field = $("search");
   field.value = "";
@@ -154,9 +159,7 @@ function clubs(items, pick) {
     ...items.map((item) => {
       const button = document.createElement("button");
       button.dataset.id = item.id;
-      button.dataset.search = [item.name, item.title, item.monogram, item.city, item.id]
-        .join(" ")
-        .toLowerCase();
+      button.dataset.search = fold([item.name, item.title, item.monogram, item.city, item.id].join(" "));
       const logo = new Image();
       logo.loading = "lazy";
       mark(logo, item);
@@ -170,7 +173,7 @@ function clubs(items, pick) {
     }),
   );
   field.oninput = () => {
-    const terms = field.value.trim().toLowerCase().split(/\s+/);
+    const terms = fold(field.value.trim()).split(/\s+/);
     let matches = 0;
     for (const button of $("clubs").children) {
       button.hidden = !terms.every((word) => button.dataset.search.includes(word));
@@ -186,7 +189,15 @@ function packLink(anchor, manifest, item, label) {
   anchor.title = "Download " + label;
 }
 
-function init({ vehicles, designs, bytes }, teams, manifest) {
+function packFolder(group) {
+  return group === "nhl" ? "nhl" : "teams";
+}
+
+function init({ vehicles, designs, bytes }, cards, packs) {
+  // One unavailable release must not disable the other league tabs.
+  const teams = cards.filter((card) => packs[packFolder(card.group.toLowerCase())]);
+  const available = new Set(["original", ...teams.map((card) => card.group.toLowerCase())]);
+  for (const button of $("categories").children) button.hidden = !available.has(button.dataset.group);
   const params = new URLSearchParams(location.search);
   const byDesign = new Map([...designs, ...teams].map((d) => [d.id, d]));
   const requested = byDesign.get(params.get("design"));
@@ -259,11 +270,16 @@ function init({ vehicles, designs, bytes }, teams, manifest) {
       for (const button of $("clubs").children)
         button.setAttribute("aria-pressed", String(button.dataset.id === item.id));
       const key = item.id + "-" + edition;
-      const vehicle = manifest.vehicles[slug];
-      packLink($("pack"), manifest, vehicle, "All 204 for this trim");
-      packLink($("allWraps"), manifest, manifest.editions.signature, "1,224 Signature");
-      packLink($("otherEdition"), manifest, manifest.editions.race, "1,224 Racing");
-      previews(description, (view) => "./teams/" + slug + "/" + key + "-" + view + ".webp");
+      const folder = packFolder(group);
+      const manifest = packs[folder];
+      const perEdition = teams.filter((t) => packFolder(t.group.toLowerCase()) === folder).length;
+      const count = (perEdition * model.options.length).toLocaleString("en-US");
+      const collection = folder === "nhl" ? "NHL" : "MLB, NBA, NFL & tech";
+      const trimLabel = 2 * perEdition + " " + collection + " for this trim";
+      packLink($("pack"), manifest, manifest.vehicles[slug], trimLabel);
+      packLink($("allWraps"), manifest, manifest.editions.signature, count + " Signature");
+      packLink($("otherEdition"), manifest, manifest.editions.race, count + " Racing");
+      previews(description, (view) => "./" + folder + "/" + slug + "/" + key + "-" + view + ".webp");
       // Only an explicit request loads geometry. Discard late results after any selection change.
       save.onclick = async () => {
         save.disabled = true;
@@ -322,33 +338,49 @@ function init({ vehicles, designs, bytes }, teams, manifest) {
     };
   const tab = params.get("gallery")?.toLowerCase();
   const initial = requested ? requested.group?.toLowerCase() : tab;
-  selectGroup(manifest && Object.hasOwn(featured, initial) ? initial : "original", requested?.id);
+  selectGroup(available.has(initial) ? initial : "original", requested?.id);
   $("fallback").hidden = !(
     (params.has("vehicle") && params.get("vehicle") !== model.value) ||
     (params.has("design") && !requested) ||
-    (tab && !Object.hasOwn(featured, tab)) ||
+    (tab && !available.has(tab)) ||
     (params.has("edition") && !["race", "signature"].includes(params.get("edition")))
   );
   $("loading").hidden = true;
-  $("categories").hidden = !manifest;
-  $("teamError").hidden = Boolean(manifest);
+  $("categories").hidden = available.size === 1;
+  $("teamError").hidden = available.size === Object.keys(featured).length;
   for (const el of document.querySelectorAll("nav, section, .packs")) el.hidden = false;
 }
 
-async function data(path) {
-  const response = await fetch(path);
+async function data(path, signal) {
+  const response = await fetch(path, { signal });
   if (!response.ok) throw new Error("Gallery unavailable");
   return response.json();
+}
+
+// Bound optional requests, including response bodies, so one stalled
+// collection cannot keep the original gallery and other leagues offline.
+async function optional(path, fallback) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    return await data(path, controller.signal);
+  } catch {
+    return fallback;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function start() {
   try {
     $("teamError").querySelector("a").href = location.href;
-    const [original, teams] = await Promise.all([
+    const [original, cards, teams, nhl] = await Promise.all([
       data("./manifest.json"),
-      Promise.all([data("../collections-v2.json"), data("./teams/packs.json")]).catch(() => [[], null]),
+      optional("../collections-v2.json?v=3", []),
+      optional("./teams/packs.json", null),
+      optional("./nhl/packs.json", null),
     ]);
-    init(original, ...teams);
+    init(original, cards, { teams, nhl });
   } catch {
     const retry = document.createElement("a");
     retry.href = location.href;

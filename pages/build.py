@@ -24,6 +24,7 @@ if __package__:
     from .marks_build import install_marks
     from .mesh_pack import pack_mesh, vendor_decoder
     from .team_assets import install as install_teams
+    from .team_assets import install_nhl
 else:
     from cutout_build import vendor_cutout
     from designer_build import vendor_designer
@@ -32,6 +33,7 @@ else:
     from marks_build import install_marks
     from mesh_pack import pack_mesh, vendor_decoder
     from team_assets import install as install_teams
+    from team_assets import install_nhl
 
 PAGES = Path(__file__).resolve().parent
 ROOT = PAGES.parent
@@ -204,6 +206,7 @@ def build(output: Path) -> None:
 
         install_gallery(stage, catalog)
         install_teams(stage, catalog)
+        install_nhl(stage, catalog)
         for name in ("index.html", "gallery.css", "gallery.js", "render.js"):
             shutil.copyfile(PAGES / "gallery" / name, stage / "gallery" / name)
 

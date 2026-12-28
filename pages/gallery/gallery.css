@@ -541,7 +541,7 @@ dialog img {
   #categories button {
     height: 36px;
     font-size: 14px;
-    padding: 0 clamp(5px, 2.6vw, 17px);
+    padding: 0 clamp(3px, calc(5vw - 13px), 17px);
     flex-shrink: 1;
   }
   #categories span {

@@ -117,7 +117,13 @@ function emblem(g, record, logo, x, y, size) {
   const outline = new Path2D();
   let boxW = 314,
     boxH = 303;
-  if (wide || tech) {
+  if (record.group === "NHL") {
+    // Rounded rink corners leave room for the tips of wide wings and shields.
+    const h = wide ? 145 : 179;
+    outline.roundRect(-199, -h, 398, h * 2, 78);
+    boxW = 343;
+    boxH = 2 * h - 48;
+  } else if (wide || tech) {
     const h = wide ? 145 : 190;
     outline.roundRect(-202, -h, 404, h * 2, tech ? 51 : 76);
     boxW = tech ? 290 : 348;
@@ -217,6 +223,48 @@ function gridiron(g, { base, type, trim }) {
   path(g, "M-200 129H486L464 157H-210Z", trim);
 }
 
+function ice(g, { base, type, trim }) {
+  // Jersey sleeve bands climb over each wheel. Keep the ice markings out
+  // of the nameplate and above the continuous hem projected on the rockers.
+  flipped(g, () => {
+    const sleeve = "M558 382L665 -176Q684 -274 825 -274H1040";
+    path(g, sleeve, type, 164);
+    path(g, sleeve, base, 129);
+    path(g, sleeve, trim, 92);
+    path(g, sleeve, base, 15);
+    g.translate(864, -22);
+    g.scale(0.87, 0.87);
+    path(g, circle(0, 0, 149), type, 10);
+    path(g, circle(0, 0, 22), type);
+    // Face-off hash marks, with opposing Ls around the dot.
+    for (const sign of [-1, 1]) {
+      g.save();
+      g.scale(1, sign);
+      path(g, "M-26 148V186M26 148V186M-98 26H-39V88M98 26H39V88", type, 10);
+      g.restore();
+    }
+  });
+  path(g, "M-107 127H481L469 156H-119Z", trim);
+  path(g, "M-107 127H481", type, 7);
+}
+
+function iceRacing(g, { base, trim, type }) {
+  // Tapered stick blades and paired skate cuts sweeping into a checkered flag.
+  path(g, "M-1040 -277L-382 -89V94L-1040 -35Z", trim);
+  for (let i = 0; i < 2; i++)
+    path(g, "M-1040 " + (-215 + 103 * i) + "l656 156", trim === type ? base : type, 14);
+  path(g, "M-246 103L129 17Q190 5 234 -41L520 -320H738L326 48Q261 102 179 109L-246 146Z", trim);
+  path(g, "M-124 49L113 -8Q162 -19 205 -63L468 -320", type, 21);
+  path(g, "M-60 -26L128 -88L390 -320", type, 8);
+  path(g, "M-164 176L206 134Q273 126 331 74L765 -320H816L336 98Q282 142 222 148Z", type);
+  g.save();
+  g.transform(1, -0.23, -0.36, 1, 323, 147);
+  for (let i = 0; i < 15; i++) {
+    for (let j = i % 2; j < 3; j += 2) rect(g, i * 52, j * 52, 52, 52, i % 4 ? trim : type);
+  }
+  g.restore();
+}
+
 function technology(g, record, { type, trim, base }) {
   const product = record.id.slice(5);
   const accent = gradient(g, -850, -290, 850, 290, trim, type, trim);
@@ -275,11 +323,7 @@ function technology(g, record, { type, trim, base }) {
   path(g, "M-162 137H483", accent, 8);
 }
 
-// The racing edition sets the mark into a swept panel. Keep the space
-// immediately behind it uniform, including on monochrome tech identities.
-function racingSide(g, record, logo) {
-  const { base, type, trim, plate } = inks(record);
-  rect(g, -1024, -320, 2048, 640, base);
+function racingStripes(g, { base, type, trim }) {
   path(g, "M-1100 -252L-516 -47L-180 -157L1010 -400V-88L240 118L-390 204L-1100 -63Z", trim);
   path(g, "M-1100 -123L-431 85L1100 -271V-202L-437 129L-1100 -83Z", type);
   for (let i = 0; i < 5; i++) {
@@ -296,6 +340,16 @@ function racingSide(g, record, logo) {
       path(g, "M" + x + " " + y + "l47 -11l-14 42l-47 11Z", i % 4 ? trim : type);
     }
   }
+}
+
+// The racing edition sets the mark into a swept panel. Keep the space
+// immediately behind it uniform, including on monochrome tech identities.
+function racingSide(g, record, logo) {
+  const colors = inks(record);
+  const { base, type, trim, plate } = colors;
+  rect(g, -1024, -320, 2048, 640, base);
+  if (record.group === "NHL") iceRacing(g, colors);
+  else racingStripes(g, colors);
   path(g, "M-496 -320H267L-85 320H-786Z", type);
   path(g, "M-522 -320H228L-124 320H-762Z", base);
   path(g, "M-460 -320H187L-165 320H-692Z", trim);
@@ -315,6 +369,7 @@ function side(g, record, logo, racing) {
   if (record.group === "MLB") pinstripes(g, colors);
   else if (record.group === "NBA") hardwood(g, colors);
   else if (record.group === "NFL") gridiron(g, colors);
+  else if (record.group === "NHL") ice(g, colors);
   else technology(g, record, colors);
   const tech = record.group === "Tech",
     baseball = record.group === "MLB";
@@ -341,6 +396,32 @@ function side(g, record, logo, racing) {
 function ends(g, record, logo, racing) {
   const { base, type, trim } = inks(record);
   rect(g, -512, -512, 1024, 1024, base);
+  if (record.group === "NHL") {
+    // The center line rolls from hood to nose and down the tailgate.
+    // Keep the crest clear of the shut lines when the rear chart shrinks.
+    if (racing) {
+      rect(g, -175, -512, 350, 1024, record.plate);
+      flipped(g, () => {
+        rect(g, 175, -512, 23, 1024, trim);
+        rect(g, 209, -512, 12, 1024, type);
+        for (let i = 0; i < 20; i++) {
+          const y = i * 56 - 560;
+          path(g, "M231 " + y + "l118 -67v29l-118 67Z", i % 2 ? type : trim);
+        }
+      });
+    } else {
+      rect(g, -44, -512, 88, 1024, trim);
+      for (let y = -510; y < 512; y += 60) rect(g, -17, y, 34, 34, base);
+      path(g, circle(0, 0, 222), type, 12);
+      flipped(g, () => {
+        path(g, "M50 -512V512M217 -30H253M217 30H253", type, 11);
+        rect(g, 281, -512, 12, 1024, type);
+        rect(g, 308, -512, 57, 1024, trim);
+      });
+    }
+    emblem(g, record, logo, 0, 0, 348);
+    return;
+  }
   if (racing) {
     rect(g, -212, -512, 424, 1024, type);
     rect(g, -193, -512, 386, 1024, base);

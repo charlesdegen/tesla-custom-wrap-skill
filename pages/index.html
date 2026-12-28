@@ -15,7 +15,8 @@
     />
     <script>/* BOOT */</script>
     <style>/* STYLES */</style>
-    <script type="module" src="./studio.js?v=4"></script>
+    <script type="importmap">{"imports":{"./signature.js":"./signature.js?v=3"}}</script>
+    <script type="module" src="./studio.js?v=5"></script>
   </head>
   <body>
     <header>
@@ -252,7 +253,7 @@
                 <button class="link" id="allDesigns">View gallery ↗</button>
               </div>
               <div id="featured"></div>
-              <button id="openCollections" class="link">Explore 92 teams &amp; 10 tech designs ↗</button>
+              <button id="openCollections" class="link">Explore 124 teams &amp; 10 tech designs ↗</button>
             </div>
             <button id="recoverProject" class="link" hidden>Undo last edit</button>
             <p class="hint" id="artHint">Drop a JPG, PNG or WebP to wrap the car. Images stay in this tab.</p>
@@ -612,6 +613,7 @@
         <button data-collection="MLB" aria-pressed="false">MLB</button>
         <button data-collection="NBA" aria-pressed="false">NBA</button>
         <button data-collection="NFL" aria-pressed="false">NFL</button>
+        <button data-collection="NHL" aria-pressed="false">NHL</button>
         <button data-collection="Tech" aria-pressed="false">Tech</button>
       </div>
       <div id="teamPicker" hidden>

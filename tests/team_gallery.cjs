@@ -1,5 +1,5 @@
-// node tests/team_gallery.cjs STUDIO_URL/ [--all] [--from=N] [--to=N]
-// Default: all trims, four collections and two editions. --all downloads every
+// node tests/team_gallery.cjs STUDIO_URL/ [--all] [--nhl] [--from=N] [--to=N]
+// Default: all trims, five collections and two editions. --all downloads every
 // PNG and decodes every angle. Run with WebGL disabled so regressions cannot
 // silently turn the gallery into a GPU-dependent application.
 const assert = require("node:assert/strict");
@@ -10,6 +10,7 @@ const { resolve } = require("node:path");
 const base = new URL(process.argv[2]);
 const gallery = new URL("gallery/", base);
 const angles = ["iso", "side", "right", "front", "rear", "top"];
+const hockey = process.argv.includes("--nhl");
 const all = process.argv.includes("--all");
 const { CHROME_BIN, PAGES_EVIDENCE_DIR } = process.env;
 const sha = (data) => createHash("sha256").update(data).digest("hex");
@@ -41,6 +42,18 @@ async function interaction(browser) {
     Promise.all([...document.querySelectorAll("#views img, #badge")].map((el) => el.decode())),
   );
   await capture(page, "team-desktop");
+  await page.click('[data-group="nhl"]');
+  assert.equal(await page.locator("#clubs button").count(), 32);
+  await page.fill("#search", "montreal");
+  assert.equal(await page.locator("#clubs button:visible").count(), 1);
+  await page.click('#clubs [data-id="nhl-canadiens"]');
+  assert.equal(await page.inputValue("#design"), "nhl-canadiens");
+  assert.match(await page.textContent("#pack"), /64 NHL/);
+  assert.match(await page.textContent("#otherEdition"), /384 Racing/);
+  await page.evaluate(() =>
+    Promise.all([...document.querySelectorAll("#views img, #badge")].map((el) => el.decode())),
+  );
+  await capture(page, "nhl-desktop");
   await page.click('[data-view="iso"]');
   await page.click("#nextView");
   await page.keyboard.press("ArrowRight");
@@ -76,6 +89,13 @@ async function interaction(browser) {
   assert.equal(await page.inputValue("#design"), "tech-nvidia");
   assert.ok(await page.isHidden("#png"));
   await capture(page, "team-mobile");
+  await page.goto(new URL("?gallery=nhl&vehicle=cybertruck", gallery).href);
+  await page.waitForSelector("#saveWrap");
+  assert.equal(await page.inputValue("#design"), "nhl-bruins");
+  await page.evaluate(() =>
+    Promise.all([...document.querySelectorAll("#views img, #badge")].map((el) => el.decode())),
+  );
+  await capture(page, "nhl-mobile");
   assert.ok(
     !requests.some((s) => /\.(glb|bin|onnx|wasm)(\?|$)|\/render\.js/.test(s)),
     "preview fetched model or renderer",
@@ -139,10 +159,19 @@ async function recovery(browser) {
   await page.route("**/teams/packs.json", (route) => route.fulfill({ status: 503 }), { times: 1 });
   await page.goto(url.href);
   await page.waitForSelector("#teamError:visible");
+  assert.ok(await page.isVisible('[data-group="nhl"]'));
+  assert.ok(await page.isHidden('[data-group="mlb"]'));
   await page.click("#teamError a:first-child");
   await page.waitForSelector("#saveWrap");
   assert.equal(page.url(), url.href);
   assert.equal(await page.inputValue("#model"), "model3");
+  // Hold the network request indefinitely. The optional manifest deadline
+  // must restore the remaining gallery without waiting for an HTTP failure.
+  await page.route("**/nhl/packs.json", () => {}, { times: 1 });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#teamError:visible", { timeout: 12000 });
+  assert.equal(await page.inputValue("#design"), "mlb-red-sox");
+  assert.ok(await page.isHidden('[data-group="nhl"]'));
   assert.deepEqual(errors, []);
   await page.close();
   console.log("PASS stale results discarded, interrupted export, ZIP recovery and link retry");
@@ -151,6 +180,7 @@ async function recovery(browser) {
 // Limit sustained click frequency so Chromium does not drop burst downloads.
 let last = 0;
 async function verify(page, slug, item, edition, vehicle, meta) {
+  const folder = item.group === "NHL" ? "nhl" : "teams";
   const stem = item.id + "-" + edition;
   const expected = vehicle.wraps[stem];
   const details = await page.evaluate(async () => {
@@ -167,7 +197,7 @@ async function verify(page, slug, item, edition, vehicle, meta) {
   assert.equal(details.selected, item.id);
   assert.deepEqual(
     details.photos,
-    angles.map((angle) => ["./teams/" + slug + "/" + stem + "-" + angle + ".webp", 768, 512]),
+    angles.map((angle) => ["./" + folder + "/" + slug + "/" + stem + "-" + angle + ".webp", 768, 512]),
   );
   assert.equal(details.studio, base.origin + base.pathname + new URL(page.url()).search);
   assert.equal(details.pack, meta.release + vehicle.zip);
@@ -201,17 +231,19 @@ async function main() {
     if (base.hostname === "127.0.0.1" || base.hostname === "localhost") await recovery(browser);
     const api = await browser.newContext();
     const read = async (path) => (await api.request.get(new URL(path, base).href)).json();
-    const meta = await read("gallery/teams/manifest.json"),
+    const teams = await read("gallery/teams/manifest.json"),
+      nhl = await read("gallery/nhl/manifest.json"),
       cards = await read("collections-v2.json");
     await api.close();
-    assert.equal(cards.length, 102);
-    assert.equal(Object.keys(meta.vehicles).length, 12);
-    const selected = all
-      ? cards
-      : cards.filter((c) => ["mlb-yankees", "nfl-raiders", "nba-lakers", "tech-nvidia"].includes(c.id));
+    assert.equal(cards.length, 134);
+    assert.equal(Object.keys(teams.vehicles).length, 12);
+    assert.deepEqual(Object.keys(nhl.vehicles).sort(), Object.keys(teams.vehicles).sort());
+    const examples = ["mlb-yankees", "nfl-raiders", "nba-lakers", "nhl-mammoth", "tech-nvidia"];
+    const selected = cards.filter((c) => (!hockey || c.group === "NHL") && (all || examples.includes(c.id)));
+    assert.equal(selected.length, hockey ? (all ? 32 : 1) : all ? 134 : 5);
     const seen = new Set();
-    const list = Object.entries(meta.vehicles).slice(flag("from", 0), flag("to", 12));
-    for (const [slug, vehicle] of list) {
+    const list = Object.keys(teams.vehicles).slice(flag("from", 0), flag("to", 12));
+    for (const slug of list) {
       const mobile = slug === "cybertruck";
       const page = await browser.newPage({
         viewport: mobile ? { width: 390, height: 844 } : { width: 1360, height: 850 },
@@ -225,7 +257,9 @@ async function main() {
       });
       await page.goto(new URL("?vehicle=" + slug + "&design=mlb-yankees", gallery).href);
       await page.waitForSelector("#saveWrap");
-      for (const group of ["MLB", "NBA", "NFL", "Tech"]) {
+      for (const group of new Set(selected.map((card) => card.group))) {
+        const meta = group === "NHL" ? nhl : teams;
+        const vehicle = meta.vehicles[slug];
         await page.click('[data-group="' + group.toLowerCase() + '"]');
         assert.equal(
           await page.locator("#design option").count(),
@@ -252,7 +286,7 @@ async function main() {
         "decoded views",
       );
     }
-    assert.equal(seen.size, list.length * (all ? 204 : 8));
+    assert.equal(seen.size, list.length * selected.length * 2);
     console.log("PASS", seen.size, "unique PNG downloads,", seen.size * 6, "decoded camera views");
   } finally {
     await browser.close();

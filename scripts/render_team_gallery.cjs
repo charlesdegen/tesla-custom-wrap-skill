@@ -1,4 +1,4 @@
-// node scripts/render_team_gallery.cjs STUDIO_URL/ ARCHIVE_ROOT
+// node scripts/render_team_gallery.cjs STUDIO_URL/ ARCHIVE_ROOT [--nhl]
 // Input png/{vehicle}/{id}-{signature|race}.png. Output views/ and views.jsonl.
 // Use a dedicated archive outside the tree. Reruns validate and skip recorded sets.
 const assert = require("node:assert/strict");
@@ -95,9 +95,12 @@ async function run(browser) {
     return r.json();
   };
   const catalog = await load("catalog.json");
-  const ids = (await load("collections-v2.json")).map(({ id }) => id);
+  const hockey = process.argv.includes("--nhl");
+  const ids = (await load("collections-v2.json"))
+    .filter(({ group }) => (group === "NHL") === hockey)
+    .map(({ id }) => id);
   assert.equal(Object.keys(catalog).length, 12);
-  assert.equal(ids.length, 102);
+  assert.equal(ids.length, hockey ? 32 : 102);
   assert.equal(new Set(ids).size, ids.length);
   const recorded = new Map();
   const existing = await readFile(ledger, "utf8").catch((e) => {
@@ -159,9 +162,9 @@ async function run(browser) {
     }
   }
   assert.equal(recorded.size, 0);
-  assert.equal(seen.size, 2448);
+  assert.equal(seen.size, hockey ? 768 : 2448);
   assert.deepEqual(errors, []);
-  assert.ok(bytes <= 335000000, "Preview budget exceeded");
+  assert.ok(bytes <= (hockey ? 110000000 : 335000000), "Preview budget exceeded");
   console.log("PASS", seen.size * angles.length, "WebP images,", bytes, "bytes");
 }
 

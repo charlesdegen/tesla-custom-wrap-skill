@@ -10,7 +10,13 @@ COLLECTIONS = Path(__file__).resolve().parents[1] / "pages" / "collections.json"
 
 def test_fan_collection_inventory():
     records = json.loads(COLLECTIONS.read_text(encoding="utf-8"))
-    assert Counter(item["group"] for item in records) == {"MLB": 30, "NBA": 30, "NFL": 32, "Tech": 10}
+    assert Counter(item["group"] for item in records) == {
+        "MLB": 30,
+        "NBA": 30,
+        "NFL": 32,
+        "NHL": 32,
+        "Tech": 10,
+    }
     assert {item["id"] for item in records if item["group"] == "Tech"} == {
         "tech-" + name
         for name in "nvidia palantir tesla skunk-works grok anthropic openai codex gemini block".split()
@@ -26,6 +32,23 @@ def test_fan_collection_inventory():
         assert all(re.fullmatch(r"#[0-9a-fA-F]{6}", color) for color in item["colors"])
 
 
+def test_nhl_marks_match_club_codes():
+    clubs = [r for r in json.loads(COLLECTIONS.read_bytes()) if r["group"] == "NHL"]
+    codes = (
+        "ANA BOS BUF CAR CBJ CGY CHI COL DAL DET EDM FLA LAK MIN MTL NJD NSH NYI NYR OTT "
+        "PHI PIT SEA SJS STL TBL TOR UTA VAN VGK WPG WSH"
+    )
+    assert {club["monogram"] for club in clubs} == set(codes.split())
+    marks = json.loads((COLLECTIONS.parent / "marks" / "nhl.json").read_bytes())
+    by_id = {m["id"]: m for m in marks}
+    for club in clubs:
+        mark = by_id[club["id"]]
+        code = club["monogram"]
+        assert mark["source"] == f"https://assets.nhle.com/logos/nhl/svg/{code}_light.svg"
+        assert mark["colors"] == club["colors"]
+        assert mark["plate"] == "#FFFFFF"
+
+
 def test_signature_assets(tmp_path, monkeypatch):
     import hashlib
 
@@ -36,7 +59,7 @@ def test_signature_assets(tmp_path, monkeypatch):
     entries = json.loads((tmp_path / "collections-v2.json").read_text())
     legacy = json.loads(COLLECTIONS.read_text())
     assert [r["id"] for r in entries] == [r["id"] for r in legacy]
-    assert len({r["revision"] for r in entries}) == len(entries) == 102
+    assert len({r["revision"] for r in entries}) == len(entries) == 134
     assert {p.name for p in MARKS.iterdir() if p.suffix in (".png", ".svg", ".webp")} == {
         r["file"] for r in entries
     }
