@@ -10,7 +10,7 @@ Create a custom PNG for your Tesla’s **on-screen Paint Shop visualization**. S
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![MIT license](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
-[3D editor](#design-on-the-car) · [CLI quickstart](#make-your-first-wrap) · [Agent setup](#install-as-an-agent-skill) · [12 vehicle templates](references/tesla-wrap-specs.md#vehicle-templates) · [Design recipes](references/workflows.md) · [Transfer to Tesla](references/tesla-wrap-specs.md#transfer-a-wrap)
+[3D editor](#design-on-the-car) · [CLI quickstart](#make-your-first-wrap) · [Custom audio](#custom-audio) · [Agent setup](#install-as-an-agent-skill) · [12 vehicle templates](references/tesla-wrap-specs.md#vehicle-templates) · [Design recipes](references/workflows.md) · [Transfer to Tesla](references/tesla-wrap-specs.md#transfer-a-wrap)
 
 [![Full-body gallery, AI and uploaded designs on Cybertruck and Model 3](docs/images/full-body.jpg)](https://charlesdegen.github.io/tesla-custom-wrap-skill/?vehicle=cybertruck)
 
@@ -118,6 +118,46 @@ Run validation and both previews again. The converter may reduce the color palet
 Save the original wrap PNG to your phone or computer. In Tesla app 4.59.0+, choose **Creations → Wrap → Upload**. Alternatively, place the PNG in **`Wraps/`** at the root of a compatible USB drive. On the parked car, open **Toybox → Paint Shop → Wraps**. [Tesla’s instructions](https://github.com/teslamotors/custom-wraps#how-to-use-custom-wraps) cover both routes.
 
 **If a file fails**, check the [limits and troubleshooting guide](references/tesla-wrap-specs.md). The CLI returns a nonzero exit code when validation fails. Passing without `--template` leaves panel coverage unchecked. Only the vehicle can confirm acceptance.
+
+## Custom audio
+
+Create a lock chime or an external Boombox sound offline. Both require a vehicle with the **Pedestrian Warning System (PWS)**. See [Tesla audio requirements, recommendations and sources](references/tesla-audio-specs.md) for model coverage and USB compatibility.
+
+```bash
+tesla-wrap audio synth --target lock --preset chime --notes D5 A5 E6 --duration 2.4 -o output/LockChime.wav
+tesla-wrap audio synth --target boombox --preset horn --frequencies 349.23 440 \
+  --duration 1.2 --fade-in 0.035 --fade-out 0.2 -o output/Horn.wav
+tesla-wrap audio validate output/LockChime.wav --json
+tesla-wrap audio validate output/Horn.wav --target boombox
+```
+
+- **Synthesize.** Use `chime` with one pitch for a bell or several for an arpeggio. `beep` and `horn` play simultaneous pitches. `sweep` takes a start and end frequency. Supply note names or Hz to `--notes` or `--frequencies`. Durations and fades are in seconds.
+- **Convert.** For example, `tesla-wrap audio convert clip.m4a --start 0.5 --duration 3 --normalize --stereo --target boombox -o output/Clip.mp3`. FFmpeg reads local clips and writes MP3. Without it, Python’s `wave` module handles PCM WAV input and output with the existing NumPy and SciPy dependencies. Omit `--stereo` for mono. `--normalize` sets the PCM peak to −1 dBFS before encoding.
+- **Speak.** Try `tesla-wrap audio speak "Vehicle locked" -o output/voice/LockChime.wav`. This uses macOS `say` with FFmpeg or `afconvert`. Local `espeak-ng` is a fallback when `say` is missing or fails. A specified `--voice` requires `say`. No cloud service is used.
+- **Validate.** Use a file or a Boombox folder. `--json` reports errors, warnings and the folder’s first five selectable names. Errors return a nonzero exit code. Without `ffprobe` the validator warns that MP3 content and duration are unchecked.
+
+The default target is `lock`. Use a fresh output path. The default WAV is mono, 44,100 Hz, 16-bit PCM. Set `--sample-rate` to change the rate. **`LockChime.wav` must be under 1,000,000 bytes** including its header. An oversized result fails unless you request `--auto-fit` to shorten it. The recommended 1–5 seconds is advisory. Boombox accepts WAV or MP3. In Park the horn plays only the first five seconds, even for a longer sound.
+
+### Stage a USB export
+
+Use a new or empty **local directory**. This example includes the wrap and template from the quickstart. Omit both `--wrap` and `--template` for audio alone. You can also omit `--lock` or supply multiple paths after `--boombox`.
+
+```bash
+tesla-wrap audio usb -o output/USB --wrap output/Contour.png --template "$template" \
+  --lock output/LockChime.wav --boombox output/Horn.wav --prefix --split-boombox-usb
+tesla-wrap audio validate output/USB/BoomboxUSB/Boombox --target boombox --json
+```
+
+The exporter checks inputs, sanitizes Boombox names, refuses collisions and leaves originals intact. `--prefix` numbers sounds in input order so your first five sort first. Keep `README.txt` on your computer.
+
+| Copy these contents to a drive root | Select in the parked vehicle |
+| --- | --- |
+| `Main/LockChime.wav` and `Main/Wraps/` | **Toybox → Boombox → Lock Sound → USB** and **Toybox → Paint Shop → Wraps** |
+| `BoomboxUSB/Boombox/` on a separate drive | **Toybox → Boombox** dropdown |
+
+Tesla specifies only one folder on the Boombox drive. Keep Dashcam separate. Omitting `--split-boombox-usb` stages a single layout and warns when sounds share it with a wrap or lock file. Transfer files manually. The command does not format drives.
+
+From source, use `python scripts/tesla_audio.py --help` or `python -m tesla_wrap audio --help`. Run `python -m pytest tests/test_audio.py` for offline audio tests. FFmpeg-specific tests skip when their tools are unavailable.
 
 ## Install as an agent skill
 
