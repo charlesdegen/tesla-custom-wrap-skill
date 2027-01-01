@@ -17,13 +17,14 @@ COMMANDS = {
     "panels": "inspect UV islands or place artwork on panels",
     "holiday": "generate a holiday wrap, decal and plate pack",
     "data": "generate topo, starmap or waveform wraps",
+    "audio": "create and check lock chimes, Boombox sounds and local USB exports",
 }
 
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="tesla-wrap",
-        description="Create, convert, validate, and preview Tesla Paint Shop wraps.",
+        description="Create Tesla Paint Shop wraps, lock chimes and Boombox sounds.",
         epilog="Use tesla-wrap COMMAND --help for options. Start with tesla-wrap fetch --list.",
     )
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
